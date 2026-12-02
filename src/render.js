@@ -17,7 +17,7 @@ import {
   animateNumber,
   escapeHtml,
 } from './utils';
-import { state, DEFAULT_CARDS } from './state';
+import { state, save, DEFAULT_CARDS } from './state';
 import { renderPortfolio } from './portfolioView';
 export { renderPortfolio };
 import { buildForecast, getCards, simulateWishPurchase } from './forecast';
@@ -658,6 +658,8 @@ function _renderCatInsightBanner() {
 // 홈
 // ════════════════════════════════════════════════════════
 export function renderHome() {
+  const monthBadge = document.getElementById('hero-month-badge');
+  if (monthBadge) monthBadge.textContent = `${today().getMonth() + 1}월`;
   const balEl = document.getElementById('balance-display');
   if (!balEl) return;
 
@@ -800,7 +802,8 @@ export function renderHome() {
       const remaining = monthlyIncome - monthlyExpense - checkTotal;
       chips += `<span class="info-chip ${remaining < 0 ? 'warning' : ''}" data-chip="space" style="cursor:pointer">📊 여유 ${remaining >= 0 ? fmtShort(remaining) : '-' + fmtShort(-remaining)}</span>`;
     }
-    chipsEl.innerHTML = chips;
+    // 연속 기록 칩 자리는 유지 (renderStreak가 채움)
+    chipsEl.innerHTML = '<span class="streak-chip" id="streak-chip-home" style="display:none"></span>' + chips;
     chipsEl.style.display = chips ? 'flex' : 'none';
   }
 
@@ -2016,7 +2019,7 @@ function _renderMonthlyStats() {
     donutLegend += `
       <div class="lstat-cat-row stagger-item" style="--stagger-idx:${ci}">
         <span class="lstat-cat-dot" style="background:${col}"></span>
-        <span class="lstat-cat-name">${cat}</span>
+        <span class="lstat-cat-name">${escapeHtml(cat)}</span>
         <div class="lstat-cat-bar"><div style="width:${pct}%;background:${col};height:100%;border-radius:4px;opacity:.85"></div></div>
         <span class="lstat-cat-amt">${fmtShort(amt)}</span>
       </div>`;
@@ -2675,7 +2678,7 @@ function _renderTrendChart() {
       return { x, y, v };
     });
     paths += `<polyline points="${pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>`;
-    dots += pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="${col}"><title>${cat}: ${fmtShort(p.v)}</title></circle>`).join('');
+    dots += pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="${col}"><title>${escapeHtml(cat)}: ${fmtShort(p.v)}</title></circle>`).join('');
   });
 
   // 범례
@@ -3508,7 +3511,7 @@ function _renderHomeInsights() {
         const ranks = ['🥇','🥈','🥉'];
         return `<div style="display:flex;align-items:center;gap:8px;${i > 0 ? 'margin-top:6px' : ''}">
           <span style="font-size:13px">${ranks[i]}</span>
-          <span style="font-size:11px;color:var(--text2);flex:1;font-weight:600">${cat}</span>
+          <span style="font-size:11px;color:var(--text2);flex:1;font-weight:600">${escapeHtml(cat)}</span>
           <div style="flex:1;max-width:80px;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden">
             <div style="height:100%;width:${pct}%;background:${col};border-radius:2px"></div>
           </div>
@@ -3527,23 +3530,25 @@ function _renderMonthlyRecap() {
   const now = today();
   const currentYm = now.getFullYear() * 100 + (now.getMonth() + 1);
   const lastSeen = state.lastSeenMonth || 0;
-  // 이번 달이 처음 열린 경우 (지난달 결산 표시)
-  if (lastSeen === currentYm || lastSeen === 0) {
-    if (lastSeen === 0) { state.lastSeenMonth = currentYm; }
+  // 첫 사용: 기준 달만 기록하고 결산은 다음 달부터
+  if (lastSeen === 0) {
+    state.lastSeenMonth = currentYm;
+    save();
     el.style.display = 'none';
     return;
   }
-  // 지난달 데이터 가져오기
-  const prevYm = lastSeen;
-  const prevY = Math.floor(prevYm / 100);
-  const prevM = (prevYm % 100) - 1;
-  const { expense, income, net, catTotals } = getLedgerMonth(prevY, prevM);
+  // 이번 달에 이미 결산을 확인했으면 숨김
+  if (lastSeen >= currentYm) { el.style.display = 'none'; return; }
+  // 결산 대상은 항상 직전 달 (마지막 접속 달이 아님)
+  const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const prevY = prevDate.getFullYear();
+  const prevM = prevDate.getMonth();
+  const { expense, income, catTotals } = getLedgerMonth(prevY, prevM);
   const savRate = income > 0 ? Math.max(0, Math.round(((income - expense) / income) * 100)) : 0;
   const topCat = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
+  const markSeen = () => { state.lastSeenMonth = currentYm; save(); };
 
-  state.lastSeenMonth = currentYm;
-
-  if (expense === 0 && income === 0) { el.style.display = 'none'; return; }
+  if (expense === 0 && income === 0) { markSeen(); el.style.display = 'none'; return; }
 
   el.style.display = '';
   el.innerHTML = `
@@ -3555,9 +3560,10 @@ function _renderMonthlyRecap() {
         <div><div style="font-size:9px;color:var(--text3);margin-bottom:2px">지출</div><div style="font-size:15px;font-weight:900;color:var(--red2);font-family:var(--mono)">${fmtShort(expense)}</div></div>
         <div><div style="font-size:9px;color:var(--text3);margin-bottom:2px">저축률</div><div style="font-size:15px;font-weight:900;color:${savRate >= 20 ? 'var(--green2)' : 'var(--orange)'};font-family:var(--mono)">${savRate}%</div></div>
       </div>
-      ${topCat ? `<div style="font-size:11px;color:var(--text2)">가장 많이 쓴 항목: <strong style="color:var(--text)">${topCat[0]}</strong> (${fmtShort(topCat[1])})</div>` : ''}
+      ${topCat ? `<div style="font-size:11px;color:var(--text2)">가장 많이 쓴 항목: <strong style="color:var(--text)">${escapeHtml(topCat[0])}</strong> (${fmtShort(topCat[1])})</div>` : ''}
     </div>`;
   document.getElementById('btn-close-recap')?.addEventListener('click', () => {
+    markSeen();
     el.style.display = 'none';
   });
 }
@@ -3597,7 +3603,7 @@ function _renderAnomalyCard() {
       <div style="font-size:10px;font-weight:700;color:var(--orange);letter-spacing:0.5px;margin-bottom:8px">⚠️ 지출 이상 감지 — 최근 3개월 평균 대비</div>
       ${anomalies.slice(0, 3).map(a => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
-          <span style="font-size:12px;color:var(--text2)">${a.cat}</span>
+          <span style="font-size:12px;color:var(--text2)">${escapeHtml(a.cat)}</span>
           <div style="text-align:right">
             <span style="font-size:12px;font-weight:700;color:var(--red2);font-family:var(--mono)">${fmtShort(a.amt)}</span>
             <span style="font-size:10px;color:var(--orange);margin-left:6px">▲${a.pct}%</span>
@@ -3634,7 +3640,7 @@ function _renderBillRemind() {
         <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
           <div>
             <span style="font-size:12px;color:var(--text)">${escapeHtml(entry.name)}</span>
-            <span style="font-size:10px;color:var(--text3);margin-left:6px">${entry.category || ''}</span>
+            <span style="font-size:10px;color:var(--text3);margin-left:6px">${escapeHtml(entry.category || '')}</span>
           </div>
           <div style="text-align:right">
             <div style="font-size:13px;font-weight:800;color:var(--red2);font-family:var(--mono)">${fmtShort(entry.amount)}</div>
@@ -3658,6 +3664,8 @@ export function renderStreak() {
 
   el.style.display = 'inline-flex';
   el.innerHTML = `🔥 ${count}일 연속 기록 중${hasToday ? ' ✓' : ''}`;
+  const chipsRow = document.getElementById('home-chips');
+  if (chipsRow) chipsRow.style.display = 'flex';
 }
 
 // ════════════════════════════════════════════════════════
@@ -4181,9 +4189,7 @@ const _financeLoading = {};
 let _finActiveTab = 'portfolio';
 let _finMarketFilter = 'all';
 
-export function setFinanceData(symbol, data) { _financeData[symbol] = data; }
 export function setFinActiveTab(tab) { _finActiveTab = tab; renderFinance(); }
-export function setFinMarketFilter(f) { _finMarketFilter = f; renderFinance(); }
 
 // ── 숫자 포맷 헬퍼 ──────────────────────────────────────
 function _fmtPrice(price, currency) {
@@ -4464,61 +4470,6 @@ function _attachFinCardEvents(container) {
   });
 }
 
-function _updateFinancePortfolioCard(watchlist) {
-  const card = document.getElementById('fin-portfolio-card');
-  if (!card) return;
-
-  if (!watchlist.length) { card.style.display = 'none'; return; }
-  card.style.display = 'block';
-
-  let totalInvested = 0, totalCurrent = 0, holdCount = 0;
-  let dayPnl = 0;
-  for (const item of watchlist) {
-    const data = _financeData[item.symbol];
-    if (!data?.price) continue;
-    if (item.buyPrice && item.quantity) {
-      const qty = Number(item.quantity);
-      totalInvested += Number(item.buyPrice) * qty;
-      totalCurrent += data.price * qty;
-      holdCount++;
-    }
-    if (data.change && item.quantity) {
-      dayPnl += data.change * Number(item.quantity || 0);
-    }
-  }
-
-  const pnl = totalCurrent - totalInvested;
-  const pnlPct = totalInvested > 0 ? (pnl / totalInvested * 100) : 0;
-  const pnlUp = pnl >= 0;
-  const dayUp = dayPnl >= 0;
-
-  const el = document.getElementById('fin-portfolio-inner');
-  if (!el) return;
-
-  if (holdCount === 0) {
-    el.innerHTML = `<div style="font-size:12px;color:var(--text3);padding:4px 0">매수가·수량 입력 시 수익률이 표시돼요</div>`;
-    return;
-  }
-
-  el.innerHTML = `
-    <div class="fin-port-stat">
-      <div class="fin-port-lbl">총 평가액</div>
-      <div class="fin-port-val">${_numFmt(totalCurrent)}<span class="fin-port-unit">원</span></div>
-    </div>
-    <div class="fin-port-div"></div>
-    <div class="fin-port-stat">
-      <div class="fin-port-lbl">평가손익</div>
-      <div class="fin-port-val ${pnlUp ? 'up' : 'down'}">${pnlUp ? '+' : ''}${_numFmt(pnl)}<span class="fin-port-unit">원</span></div>
-      <div class="fin-port-sub ${pnlUp ? 'up' : 'down'}">${pnlUp ? '+' : ''}${pnlPct.toFixed(2)}%</div>
-    </div>
-    <div class="fin-port-div"></div>
-    <div class="fin-port-stat">
-      <div class="fin-port-lbl">오늘 변동</div>
-      <div class="fin-port-val ${dayUp ? 'up' : 'down'}" style="font-size:18px">${dayUp ? '+' : ''}${_numFmt(dayPnl)}<span class="fin-port-unit">원</span></div>
-    </div>`;
-}
-
-function updateFinanceSummary() { /* deprecated */ }
 
 /**
  * 종목 시세 로드

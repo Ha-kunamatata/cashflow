@@ -733,7 +733,7 @@ initAuth(
     if (settingsEmail) settingsEmail.textContent = user.email || '-';
     if (settingsAvatar) {
       settingsAvatar.innerHTML = user.photoURL
-        ? `<img src="${user.photoURL}" referrerpolicy="no-referrer">`
+        ? `<img src="${escapeHtml(user.photoURL)}" alt="" referrerpolicy="no-referrer">`
         : (user.displayName || user.email || '?')[0].toUpperCase();
     }
 
@@ -1296,6 +1296,10 @@ document.getElementById('btn-reset')?.addEventListener('click', () => {
 document.getElementById('btn-balance-submit')?.addEventListener('click', submitBalanceSheet);
 document.getElementById('btn-balance-cancel')?.addEventListener('click', () => closeSheet('balance-sheet'));
 document.getElementById('balance-sheet')?.addEventListener('click', (e) => closeSheetOutside(e, 'balance-sheet'));
+document.getElementById('wish-analyze-sheet')?.addEventListener('click', (e) => closeSheetOutside(e, 'wish-analyze-sheet'));
+document.querySelectorAll<HTMLElement>('[data-close-sheet]').forEach((b) =>
+  b.addEventListener('click', () => closeSheet(b.dataset.closeSheet!)),
+);
 document.getElementById('balance-sheet-input')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') submitBalanceSheet();
 });
@@ -1518,7 +1522,7 @@ function _showSalaryDetailSheet() {
       }
       const rows = incomeEntries.map(e=>`
         <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
-          <div><div style="font-size:13px;font-weight:700;color:var(--text)">${e.name}</div>
+          <div><div style="font-size:13px;font-weight:700;color:var(--text)">${escapeHtml(e.name)}</div>
           <div style="font-size:11px;color:var(--text3)">매월 ${e.day}일 · ${e.category||'수입'}</div></div>
           <div style="font-family:var(--mono);font-size:14px;font-weight:800;color:var(--green2)">+${fmtShort(e.amount)}</div>
         </div>`).join('');

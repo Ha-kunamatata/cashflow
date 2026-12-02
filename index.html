@@ -153,7 +153,7 @@
           <div class="hero-account-row">
             <span class="hero-acct-dot"></span>
             <span class="balance-label">내 잔고</span>
-            <span class="hero-month-badge" id="hero-month-badge">5월</span>
+            <span class="hero-month-badge" id="hero-month-badge"></span>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
             <button class="balance-eye-btn" id="btn-toggle-balance" onclick="event.stopPropagation()" title="잔고 숨기기/보기">
@@ -1628,15 +1628,15 @@
 </div>
 
 <!-- ── 위시 다중선택 분석 시트 ── -->
-<div class="sheet-overlay" id="wish-analyze-sheet" onclick="if(event.target===this)closeSheet('wish-analyze-sheet')">
+<div class="sheet-overlay" id="wish-analyze-sheet" >
   <div class="sheet-panel" style="max-height:80vh;display:flex;flex-direction:column">
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
       <div class="sheet-title" style="margin:0">📊 선택 항목 합산 분석</div>
-      <button onclick="closeSheet('wish-analyze-sheet')" style="background:none;border:none;font-size:20px;color:var(--text3);cursor:pointer">×</button>
+      <button data-close-sheet="wish-analyze-sheet" aria-label="닫기" style="background:none;border:none;font-size:20px;color:var(--text3);cursor:pointer">×</button>
     </div>
     <div id="wish-analyze-content" style="flex:1;overflow-y:auto"></div>
-    <button onclick="closeSheet('wish-analyze-sheet')" style="margin-top:16px;width:100%;padding:14px;border-radius:14px;background:var(--accent);color:#fff;border:none;font-size:15px;font-weight:700;cursor:pointer">닫기</button>
+    <button data-close-sheet="wish-analyze-sheet" style="margin-top:16px;width:100%;padding:14px;border-radius:14px;background:var(--accent);color:#fff;border:none;font-size:15px;font-weight:700;cursor:pointer">닫기</button>
   </div>
 </div>
 

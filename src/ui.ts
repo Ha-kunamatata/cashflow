@@ -77,7 +77,6 @@ const PAGE_MAP = {
   wishlist: 'page-wishlist',
   finance: 'page-finance',
   portfolio: 'page-portfolio',
-  view: 'page-view',
   settings: 'page-settings',
 };
 // 바텀 탭 순서 (슬라이드 방향 결정용)
@@ -102,13 +101,9 @@ export function navigate(page, btn) {
     if (dirCls) nextEl.addEventListener('animationend', () => nextEl.classList.remove(dirCls), { once: true });
   }
 
-  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
-  if (btn) {
-    btn.classList.add('active');
-  } else {
-    const idx = Object.keys(PAGE_MAP).indexOf(page);
-    document.querySelectorAll('.nav-btn')[idx]?.classList.add('active');
-  }
+  // 자금 바텀 탭만 갱신 (건강 탭은 건드리지 않음). data-page로 정확히 매칭
+  document.querySelectorAll('#bottom-nav .nav-btn').forEach((b) => b.classList.remove('active'));
+  (btn || document.querySelector(`#bottom-nav .nav-btn[data-page="${page}"]`))?.classList.add('active');
 
   if (page === 'forecast') renderModule.renderForecast();
   if (page === 'ledger') renderModule.renderLedger();
@@ -181,7 +176,7 @@ export function openProfileSheet() {
 
   if (avatar) {
     avatar.innerHTML = user?.photoURL
-      ? `<img src="${user.photoURL}" referrerpolicy="no-referrer">`
+      ? `<img src="${escapeHtml(user.photoURL)}" alt="" referrerpolicy="no-referrer">`
       : (user?.displayName || user?.email || '?')[0].toUpperCase();
   }
 
@@ -247,7 +242,7 @@ export function showForm(entry) {
   const cardSel = document.getElementById('f-card');
   if (cardSel) {
     cardSel.innerHTML = '<option value="">없음</option>' +
-      cards.map(c => `<option value="${c.id}">${c.name} (${c.payDay}일)</option>`).join('');
+      cards.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${c.payDay}일)</option>`).join('');
     cardSel.value = entry?.card || '';
   }
 
@@ -995,12 +990,6 @@ export function deleteLedgerCurrentDayItem(itemId) {
   deleteLedgerItem(_ledgerDayDate, itemId);
 }
 
-// 구버전 호환 alias (app.js에서 직접 참조할 경우)
-export const openLedgerEditor     = openLedgerDaySheet;
-export const closeLedgerEditor    = closeLedgerDaySheet;
-export const saveLedgerExpense    = () => {};
-export const clearLedgerExpense   = () => {};
-
 // ── 데이터 관리 ────────────────────────────────────────
 export function exportData() {
   const a = document.createElement('a');
@@ -1711,7 +1700,7 @@ export function saveCard() {
   if (cardSel) {
     const allCards = state.cards;
     cardSel.innerHTML = '<option value="">없음</option>' +
-      allCards.map(c => `<option value="${c.id}">${c.name} (${c.payDay}일)</option>`).join('');
+      allCards.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${c.payDay}일)</option>`).join('');
   }
 }
 
@@ -1879,7 +1868,9 @@ export async function createHouseholdUI() {
   const btn = document.getElementById('btn-create-household');
   if (btn) { btn.disabled = true; btn.textContent = '생성 중...'; }
   try {
-    const code = await createHousehold({ ...state });
+    // API 키는 기기 로컬 전용: 공유 문서에 절대 올리지 않음
+    const { geminiKey: _g, alphaVantageKey: _a, ...shared } = state;
+    const code = await createHousehold(shared);
     if (!code) { alert('가계 생성에 실패했어요. 다시 시도해주세요.'); return; }
     showBadge(`🏠 공유 코드: ${code}`);
     await renderModule.renderHouseholdSection();
@@ -1978,12 +1969,6 @@ export function saveCurrentAsTemplate() {
   save();
   renderLedgerTemplates();
   showBadge('⭐ 즐겨찾기에 저장됐어요');
-}
-
-export function deleteTemplate(tplId) {
-  state.ledgerTemplates = (state.ledgerTemplates || []).filter(t => t.id !== tplId);
-  save();
-  renderLedgerTemplates();
 }
 
 // ════════════════════════════════════════════════════════
