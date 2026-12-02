@@ -117,6 +117,37 @@ export function startSync(callback: (data: unknown) => void): void {
   });
 }
 
+// ── 건강 데이터 ───────────────────────────────────────
+// 가계 공유 중이어도 건강 기록은 공유하지 않는다: 항상 본인 문서(users/{uid}/data/health)에 저장.
+// 기존 규칙 match /users/{uid}/data/{doc} 로 본인만 읽고 쓸 수 있다.
+function healthRef(): DocumentReference | null {
+  const user = auth.currentUser;
+  return user ? doc(db, 'users', user.uid, 'data', 'health') : null;
+}
+
+export async function saveHealthToFirebase(data: unknown): Promise<boolean> {
+  const ref = healthRef();
+  if (!ref) return true;
+  try {
+    // Firestore는 undefined 값을 거부하므로 JSON 왕복으로 제거
+    await setDoc(ref, JSON.parse(JSON.stringify(data)) as Record<string, unknown>);
+    return true;
+  } catch (e) {
+    console.warn('건강 데이터 저장 실패:', e);
+    return false;
+  }
+}
+
+/** 건강 문서 실시간 구독. 콜백의 exists=false면 클라우드에 아직 문서가 없음 */
+export function watchHealth(cb: (data: unknown, exists: boolean) => void): () => void {
+  const ref = healthRef();
+  if (!ref) return () => {};
+  return onSnapshot(ref, (snap) => {
+    if (snap.metadata.hasPendingWrites) return; // 내 기기에서 보낸 쓰기의 메아리
+    cb(snap.exists() ? snap.data() : null, snap.exists());
+  }, (e) => console.warn('건강 동기화 오류:', e));
+}
+
 export async function publishSharedGoal(code: string, goalSnapshot: unknown): Promise<boolean> {
   try {
     const user = auth.currentUser;

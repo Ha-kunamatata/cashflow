@@ -3,6 +3,7 @@
 // ════════════════════════════════════════════════════════
 // @ts-nocheck
 import './styles/style.css';
+import { initHealth, onHealthLogin, onHealthLogout } from './health';
 
 import {
   initAuth,
@@ -696,6 +697,9 @@ function _hideSplash() {
 // 유효한지 확인한다.
 let authGeneration = 0;
 
+// 건강 공간 이벤트 바인딩 (로그인 전 1회)
+initHealth();
+
 initAuth(
   async (user) => {
     const myGeneration = ++authGeneration;
@@ -705,6 +709,7 @@ initAuth(
     document.getElementById('topbar').style.display = 'flex';
     document.getElementById('bottom-nav').style.display = 'flex';
     document.getElementById('fab-speed-dial').style.display = '';
+    onHealthLogin(user.uid);
 
     // 아바타
     const img = document.getElementById('user-avatar-img');
@@ -805,6 +810,7 @@ initAuth(
   },
   () => {
     authGeneration++; // 진행 중이던 로그인 콜백이 있다면 이후 결과를 폐기시킴
+    onHealthLogout();
     // 로그아웃
     const _ls = document.getElementById('login-screen');
     _ls.classList.remove('splash-hiding');
