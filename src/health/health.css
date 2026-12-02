@@ -45,7 +45,7 @@ body.light-theme .space-switch { background: rgba(15,23,42,.05); border-color: r
   display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
   transition: background .2s, color .2s;
 }
-.space-switch button.on { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(59,130,246,.35); }
+.space-switch button.on { background: var(--accent); color: var(--c-on-accent, #fff); box-shadow: 0 4px 14px rgba(59,130,246,.35); }
 .space-switch button[data-space="health"].on { background: var(--hl-good); box-shadow: 0 4px 14px rgba(47,191,79,.3); }
 @media (max-width: 380px) { .space-switch button { padding: 6px 8px; font-size: 12px; } }
 
@@ -108,7 +108,7 @@ body.light-theme .space-switch { background: rgba(15,23,42,.05); border-color: r
 .hl-btn:hover { background: var(--bg4); }
 .hl-btn:active { transform: scale(.97); }
 .hl-btn:disabled { opacity: .4; cursor: default; transform: none; }
-.hl-btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+.hl-btn.primary { background: var(--accent); border-color: transparent; color: var(--c-on-accent, #fff); }
 .hl-btn.primary:hover { filter: brightness(1.08); }
 .hl-btn.block { width: 100%; }
 .hl-btn.grow { flex: 1; }
@@ -201,7 +201,7 @@ body.light-theme .space-switch { background: rgba(15,23,42,.05); border-color: r
 .hl-day .dnum { font-size: 15.5px; font-weight: 800; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-variant-numeric: tabular-nums; }
 .hl-day.is-today .dnum { color: var(--accent2); }
 .hl-day.sel { background: var(--hl-soft); }
-.hl-day.sel .dnum { background: var(--accent); color: #fff; }
+.hl-day.sel .dnum { background: var(--accent); color: var(--c-on-accent, #fff); }
 .hl-day .marks { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .ring-ph { width: 18px; height: 18px; }
 .wdot { width: 5px; height: 5px; border-radius: 50%; }
@@ -488,7 +488,7 @@ body.light-theme .space-switch { background: rgba(15,23,42,.05); border-color: r
   display: grid; place-items: center; aspect-ratio: 1; max-width: 46px; margin: 0 auto; border-radius: 50%;
   border: 1.5px solid var(--border); cursor: pointer; font-weight: 800; font-size: 14px; color: var(--text2); background: var(--bg3); transition: .15s;
 }
-.hl-dpick input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+.hl-dpick input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--c-on-accent, #fff); }
 .hl-dpick input:focus-visible + span { outline: 2px solid var(--accent2); outline-offset: 2px; }
 .hl-days-field .quick { display: flex; gap: 14px; margin-top: 8px; }
 .hl-days-field .quick .hl-link { font-size: 13px; }

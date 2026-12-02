@@ -347,11 +347,11 @@ export function renderReport() {
       <div class="report-hdr-grid">
         <div class="report-hdr-cell">
           <div class="report-hdr-label">수입</div>
-          <div class="report-hdr-val" style="color:#4ade80">${fmtShort(curMonth.income)}${trendBadge(vsInc)}</div>
+          <div class="report-hdr-val" style="color:var(--green2)">${fmtShort(curMonth.income)}${trendBadge(vsInc)}</div>
         </div>
         <div class="report-hdr-cell">
           <div class="report-hdr-label">지출</div>
-          <div class="report-hdr-val" style="color:#f87171">${fmtShort(curMonth.expense)}${trendBadge(vsExp, true)}</div>
+          <div class="report-hdr-val" style="color:var(--red2)">${fmtShort(curMonth.expense)}${trendBadge(vsExp, true)}</div>
         </div>
         <div class="report-hdr-cell">
           <div class="report-hdr-label">순현금</div>
@@ -379,11 +379,11 @@ export function renderReport() {
     const bW = Math.min(mW * 0.36, 28);
     const gap = 5;
 
-    const gridCol  = isLight ? 'rgba(30,58,138,0.08)'  : 'rgba(255,255,255,0.07)';
-    const axisCol  = isLight ? 'rgba(30,58,138,0.18)'  : 'rgba(255,255,255,0.15)';
-    const labelCol = isLight ? 'rgba(30,58,138,0.50)'  : 'rgba(255,255,255,0.40)';
-    const incCol   = isLight ? 'rgba(22,163,74,0.85)'  : 'rgba(74,222,128,0.85)';
-    const expCol   = isLight ? 'rgba(220,38,38,0.85)'  : 'rgba(248,113,113,0.85)';
+    const gridCol  = isLight ? 'color-mix(in srgb, var(--accent) 8%, transparent)'  : 'rgba(255,255,255,0.07)';
+    const axisCol  = isLight ? 'color-mix(in srgb, var(--accent) 18%, transparent)'  : 'rgba(255,255,255,0.15)';
+    const labelCol = isLight ? 'color-mix(in srgb, var(--accent) 50%, transparent)'  : 'rgba(255,255,255,0.40)';
+    const incCol   = isLight ? 'rgba(22,163,74,0.85)'  : 'color-mix(in srgb, var(--green2) 85%, transparent)';
+    const expCol   = isLight ? 'color-mix(in srgb, var(--red2) 85%, transparent)'  : 'color-mix(in srgb, var(--red2) 85%, transparent)';
     const FONT     = 'Noto Sans KR,sans-serif';
 
     // ── Y축 라인 ─────────────────────────────────────────
@@ -423,8 +423,8 @@ export function renderReport() {
       const net     = m.income - m.expense;
       const netSign = net >= 0 ? '+' : '';
       const netCol  = net >= 0
-        ? (isLight ? 'rgba(22,163,74,0.9)' : 'rgba(74,222,128,0.9)')
-        : (isLight ? 'rgba(220,38,38,0.9)' : 'rgba(248,113,113,0.9)');
+        ? (isLight ? 'rgba(22,163,74,0.9)' : 'color-mix(in srgb, var(--green2) 90%, transparent)')
+        : (isLight ? 'color-mix(in srgb, var(--red2) 90%, transparent)' : 'color-mix(in srgb, var(--red2) 90%, transparent)');
       const netY = (baseY + 34).toFixed(1);
       labels += `<text x="${cx.toFixed(1)}" y="${netY}" text-anchor="middle" font-size="9" fill="${netCol}" font-family="${FONT}" font-weight="700">${netSign}${fmtShort(net)}</text>`;
     });

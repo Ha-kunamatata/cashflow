@@ -4,7 +4,9 @@
 // @ts-nocheck
 import './styles/style.css';
 import { initHealth, onHealthLogin, onHealthLogout } from './health';
+import './styles/theme.css';
 import { hasGeminiKey } from './ai';
+import { normalizeTheme, type ThemeName } from './state';
 
 // ── 예전 주소(cashflow-6mn.pages.dev)로 들어오면 새 주소로 이동 ──
 // 미리보기 배포(xxxx.cashflow-6mn.pages.dev)는 그대로 둔다.
@@ -73,7 +75,9 @@ import {
 import {
   navigate,
   applyTheme,
-  toggleTheme,
+  setTheme,
+  paintTheme,
+  THEME_CACHE_KEY,
   openBalanceSheet,
   submitBalanceSheet,
   openProfileSheet,
@@ -183,6 +187,13 @@ import {
 
 // ── 리플 초기화 ────────────────────────────────────────
 initRipple();
+
+// 로그인 전 첫 화면도 지난번에 고른 테마로 보이게 한다
+{
+  let cached: string | null = null;
+  try { cached = localStorage.getItem(THEME_CACHE_KEY); } catch { /* 저장 불가 */ }
+  paintTheme(normalizeTheme(cached));
+}
 
 // ── AI 기능은 설정 > 고급 기능에서 키를 등록한 경우에만 노출 ──
 document.body.classList.toggle('no-ai', !hasGeminiKey());
@@ -421,51 +432,10 @@ document.body.classList.toggle('no-ai', !hasGeminiKey());
   }, { passive: true });
 }
 
-// ══════════════════════════════════════════════════════════════
-// 커스텀 테마 컬러
-// ══════════════════════════════════════════════════════════════
-const ACCENT_PRESETS = [
-  { label: '인디고',  accent: '#6366f1', accent2: '#818cf8', key: 'indigo'  },
-  { label: '블루',    accent: '#3b82f6', accent2: '#60a5fa', key: 'blue'    },
-  { label: '바이올렛',accent: '#8b5cf6', accent2: '#a78bfa', key: 'violet'  },
-  { label: '핑크',    accent: '#ec4899', accent2: '#f472b6', key: 'pink'    },
-  { label: '에메랄드',accent: '#10b981', accent2: '#34d399', key: 'emerald' },
-  { label: '앰버',    accent: '#f59e0b', accent2: '#fbbf24', key: 'amber'   },
-  { label: '로즈',    accent: '#f43f5e', accent2: '#fb7185', key: 'rose'    },
-  { label: '틸',      accent: '#14b8a6', accent2: '#2dd4bf', key: 'teal'    },
-];
-
-function applyAccentColor(preset) {
-  document.documentElement.style.setProperty('--accent',  preset.accent);
-  document.documentElement.style.setProperty('--accent2', preset.accent2);
-  document.documentElement.style.setProperty('--accent3', preset.accent2 + '88');
-  localStorage.setItem('accentPreset', preset.key);
-  _renderAccentSwatches();
-}
-
-function _renderAccentSwatches() {
-  const row = document.getElementById('accent-swatch-row');
-  if (!row) return;
-  const saved = localStorage.getItem('accentPreset') || 'blue';
-  row.innerHTML = ACCENT_PRESETS.map(p => `
-    <button class="accent-swatch ${p.key === saved ? 'active' : ''}"
-      data-key="${p.key}"
-      style="background:${p.accent};box-shadow:${p.key === saved ? `0 0 0 2px var(--bg), 0 0 0 4px ${p.accent}` : 'none'}"
-      title="${p.label}"></button>
-  `).join('');
-}
-
-{
-  const saved = ACCENT_PRESETS.find(p => p.key === (localStorage.getItem('accentPreset') || 'blue'))
-    || ACCENT_PRESETS.find(p => p.key === 'blue');
-  if (saved) applyAccentColor(saved);
-}
-
-document.addEventListener('click', e => {
-  const btn = e.target.closest('.accent-swatch[data-key]');
-  if (!btn) return;
-  const preset = ACCENT_PRESETS.find(p => p.key === btn.dataset.key);
-  if (preset) applyAccentColor(preset);
+// ── 테마 선택 (설정) ──
+document.addEventListener('click', (e) => {
+  const opt = (e.target as HTMLElement)?.closest?.('.theme-option[data-theme]') as HTMLElement | null;
+  if (opt) setTheme(opt.dataset.theme as ThemeName);
 });
 
 
@@ -864,7 +834,7 @@ document.getElementById('btn-report-cat-modal-close')?.addEventListener('click',
 document.querySelectorAll('.nav-btn[data-page]').forEach((btn) => {
   btn.addEventListener('click', () => {
     navigate(btn.dataset.page, btn);
-    if (btn.dataset.page === 'settings') { renderHouseholdSection(); _renderAccentSwatches(); }
+    if (btn.dataset.page === 'settings') { renderHouseholdSection(); }
   });
 });
 
@@ -1236,7 +1206,6 @@ document.getElementById('ledger-payment-list')?.addEventListener('click', (e) =>
 // 설정 탭
 document.getElementById('btn-settings-signout')?.addEventListener('click', () => openSheet('signout-sheet'));
 document.getElementById('setting-danger')?.addEventListener('change', (e) => saveSetting('dangerLine', e.target.value));
-document.getElementById('theme-toggle-btn')?.addEventListener('click', toggleTheme);
 document.getElementById('btn-export')?.addEventListener('click', exportData);
 document.getElementById('btn-export-csv')?.addEventListener('click', exportCsvData);
 document.getElementById('btn-import')?.addEventListener('click', importDataClick);
@@ -1354,7 +1323,7 @@ document.getElementById('btn-gemini-help')?.addEventListener('click', () => {
   if (!panel) return;
   const open = panel.style.display !== 'none';
   panel.style.display = open ? 'none' : 'block';
-  if (btn) btn.style.background = open ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.28)';
+  if (btn) btn.style.background = open ? 'color-mix(in srgb, var(--accent) 12%, transparent)' : 'color-mix(in srgb, var(--accent) 28%, transparent)';
 });
 document.getElementById('btn-ai-insight-refresh')?.addEventListener('click', () => refreshHomeInsight(true));
 document.getElementById('btn-ai-insight-expand')?.addEventListener('click', () => openSheet('ai-insight-full-sheet'));
@@ -1459,11 +1428,11 @@ function _showTodayDetailSheet() {
       if (!el) return;
       el.innerHTML = `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
-          <div style="padding:10px;border-radius:10px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);text-align:center">
+          <div style="padding:10px;border-radius:10px;background:color-mix(in srgb, var(--red2) 8%, transparent);border:1px solid color-mix(in srgb, var(--red2) 20%, transparent);text-align:center">
             <div style="font-size:10px;color:var(--red2);font-weight:700">오늘 지출</div>
             <div style="font-family:var(--mono);font-size:18px;font-weight:900;color:var(--text);margin-top:4px">${fmtShort(totalExp)}</div>
           </div>
-          <div style="padding:10px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);text-align:center">
+          <div style="padding:10px;border-radius:10px;background:color-mix(in srgb, var(--green2) 8%, transparent);border:1px solid color-mix(in srgb, var(--green2) 20%, transparent);text-align:center">
             <div style="font-size:10px;color:var(--green2);font-weight:700">오늘 수입</div>
             <div style="font-family:var(--mono);font-size:18px;font-weight:900;color:var(--text);margin-top:4px">${fmtShort(totalInc)}</div>
           </div>
@@ -1502,7 +1471,7 @@ function _showSalaryDetailSheet() {
           <div style="font-size:40px">💰</div>
           <div style="font-size:22px;font-weight:900;color:var(--green2);margin-top:6px">${fmtShort(totalMonthly)}</div>
           <div style="font-size:12px;color:var(--text3)">월 총 수입</div>
-          ${nextSalary?`<div style="margin-top:10px;padding:8px 14px;border-radius:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);display:inline-block"><div style="font-size:11px;color:var(--text3)">다음 수입일</div><div style="font-size:15px;font-weight:900;color:var(--green2)">${nextSalary} · D-${daysLeft}</div></div>`:''}
+          ${nextSalary?`<div style="margin-top:10px;padding:8px 14px;border-radius:10px;background:color-mix(in srgb, var(--green2) 10%, transparent);border:1px solid color-mix(in srgb, var(--green2) 25%, transparent);display:inline-block"><div style="font-size:11px;color:var(--text3)">다음 수입일</div><div style="font-size:15px;font-weight:900;color:var(--green2)">${nextSalary} · D-${daysLeft}</div></div>`:''}
         </div>
         ${rows||'<div style="text-align:center;padding:20px;color:var(--text3)">등록된 수입 항목이 없습니다</div>'}
         <button class="btn btn-ghost" data-nav="entries" style="width:100%;margin-top:12px;border-radius:10px;font-weight:700">📋 항목 관리 →</button>`;
@@ -1529,19 +1498,19 @@ function _showSpaceDetailSheet() {
         if(!el) return;
         el.innerHTML=`
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
-            <div style="padding:10px;border-radius:10px;background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);text-align:center">
+            <div style="padding:10px;border-radius:10px;background:color-mix(in srgb, var(--accent) 8%, transparent);border:1px solid color-mix(in srgb, var(--accent) 20%, transparent);text-align:center">
               <div style="font-size:10px;color:var(--accent2);font-weight:700">월 순이익</div>
               <div style="font-family:var(--mono);font-size:16px;font-weight:900;color:${remaining>=0?'var(--green2)':'var(--red2)'};margin-top:4px">${remaining>=0?'+':''}${fmtShort(remaining)}</div>
             </div>
-            <div style="padding:10px;border-radius:10px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);text-align:center">
+            <div style="padding:10px;border-radius:10px;background:color-mix(in srgb, var(--red2) 8%, transparent);border:1px solid color-mix(in srgb, var(--red2) 20%, transparent);text-align:center">
               <div style="font-size:10px;color:var(--red2);font-weight:700">위험 예측일</div>
               <div style="font-family:var(--mono);font-size:16px;font-weight:900;color:var(--text);margin-top:4px">${dangerDays}일</div>
             </div>
-            <div style="padding:10px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);text-align:center">
+            <div style="padding:10px;border-radius:10px;background:color-mix(in srgb, var(--green2) 8%, transparent);border:1px solid color-mix(in srgb, var(--green2) 20%, transparent);text-align:center">
               <div style="font-size:10px;color:var(--green2);font-weight:700">이달말 잔고</div>
               <div style="font-family:var(--mono);font-size:16px;font-weight:900;color:var(--text);margin-top:4px">${fcEnd?fmtShort(fcEnd.balance):'-'}</div>
             </div>
-            <div style="padding:10px;border-radius:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);text-align:center">
+            <div style="padding:10px;border-radius:10px;background:color-mix(in srgb, var(--yellow) 8%, transparent);border:1px solid color-mix(in srgb, var(--yellow) 20%, transparent);text-align:center">
               <div style="font-size:10px;color:var(--yellow);font-weight:700">최저 예측</div>
               <div style="font-family:var(--mono);font-size:16px;font-weight:900;color:${minBalance<s.dangerLine?'var(--red2)':'var(--text)'};margin-top:4px">${fmtShort(minBalance)}</div>
             </div>
@@ -1810,7 +1779,7 @@ document.getElementById('btn-wish-multianalyze')?.addEventListener('click', asyn
           <div style="font-size:16px;font-weight:800;color:${balAfter >= 0 ? 'var(--green2)' : 'var(--red2)'};font-family:var(--mono)">${balAfter >= 0 ? fmtShort(balAfter) : `-${fmtShort(Math.abs(balAfter))}`}</div>
         </div>
       </div>
-      <div style="background:${canAffordAll ? 'rgba(16,185,129,0.1)' : 'rgba(249,115,22,0.1)'};border:1px solid ${canAffordAll ? 'rgba(16,185,129,0.3)' : 'rgba(249,115,22,0.3)'};border-radius:12px;padding:14px;margin-bottom:16px;text-align:center">
+      <div style="background:${canAffordAll ? 'color-mix(in srgb, var(--green2) 10%, transparent)' : 'color-mix(in srgb, var(--yellow) 10%, transparent)'};border:1px solid ${canAffordAll ? 'color-mix(in srgb, var(--green2) 30%, transparent)' : 'color-mix(in srgb, var(--yellow) 30%, transparent)'};border-radius:12px;padding:14px;margin-bottom:16px;text-align:center">
         <div style="font-size:17px;font-weight:900;color:${canAffordAll ? 'var(--green2)' : 'var(--orange)'}">
           ${canAffordAll ? '✅ 지금 모두 구매 가능!' : '⏳ 잔고 부족'}
         </div>

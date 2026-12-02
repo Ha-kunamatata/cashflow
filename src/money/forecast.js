@@ -145,7 +145,7 @@ export function renderForecastChart() {
   let dangerHtml = '';
   if (state.dangerLine > min && state.dangerLine <= max) {
     dangerHtml = `
-      <rect x="${pL}" y="${dangerY.toFixed(1)}" width="${cW}" height="${Math.max(0, zeroY - dangerY).toFixed(1)}" fill="rgba(249,115,22,0.06)"/>
+      <rect x="${pL}" y="${dangerY.toFixed(1)}" width="${cW}" height="${Math.max(0, zeroY - dangerY).toFixed(1)}" fill="color-mix(in srgb, var(--yellow) 6%, transparent)"/>
       <line x1="${pL}" y1="${dangerY.toFixed(1)}" x2="${W - pR}" y2="${dangerY.toFixed(1)}" stroke="#f97316" stroke-width="1.2" stroke-dasharray="4 3"/>
       <text x="${pL + 4}" y="${(dangerY - 4).toFixed(1)}" fill="#f97316" font-size="8.5" font-family="monospace">위험</text>`;
   }

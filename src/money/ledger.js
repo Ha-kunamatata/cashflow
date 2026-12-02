@@ -129,7 +129,7 @@ export function renderLedgerForecast() {
     summaryEl.innerHTML = `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
         ${months.map(m => `
-          <div style="background:linear-gradient(135deg,rgba(59,130,246,0.10),rgba(139,92,246,0.07));border:1px solid rgba(96,165,250,0.18);border-radius:16px;padding:14px">
+          <div style="background:linear-gradient(135deg,color-mix(in srgb, var(--accent) 10%, transparent),color-mix(in srgb, var(--accent) 7%, transparent));border:1px solid color-mix(in srgb, var(--accent) 18%, transparent);border-radius:16px;padding:14px">
             <div style="font-size:10px;font-weight:700;color:var(--text3);letter-spacing:0.5px;margin-bottom:8px">${m.label} 예상</div>
             <div style="display:flex;justify-content:space-between;margin-bottom:3px">
               <span style="font-size:10px;color:var(--text3)">수입</span>
@@ -145,28 +145,28 @@ export function renderLedgerForecast() {
               <span style="font-size:17px;font-weight:900;font-family:var(--mono);color:${m.net >= 0 ? 'var(--green2)' : 'var(--red2)'}">${m.net >= 0 ? '+' : ''}${fmtShort(m.net)}</span>
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap">
-              <span style="font-size:9px;padding:2px 7px;border-radius:6px;background:rgba(99,102,241,0.12);color:#a78bfa;font-weight:700">${m.savRate}% 저축</span>
+              <span style="font-size:9px;padding:2px 7px;border-radius:6px;background:color-mix(in srgb, var(--accent) 12%, transparent);color:var(--accent2);font-weight:700">${m.savRate}% 저축</span>
               ${m.dangerDays > 0
-                ? `<span style="font-size:9px;padding:2px 7px;border-radius:6px;background:rgba(249,115,22,0.13);color:var(--orange);font-weight:700">⚠️ ${m.dangerDays}일 위험</span>`
-                : `<span style="font-size:9px;padding:2px 7px;border-radius:6px;background:rgba(16,185,129,0.10);color:var(--green2);font-weight:700">✅ 안전</span>`}
+                ? `<span style="font-size:9px;padding:2px 7px;border-radius:6px;background:color-mix(in srgb, var(--yellow) 13%, transparent);color:var(--orange);font-weight:700">⚠️ ${m.dangerDays}일 위험</span>`
+                : `<span style="font-size:9px;padding:2px 7px;border-radius:6px;background:color-mix(in srgb, var(--green2) 10%, transparent);color:var(--green2);font-weight:700">✅ 안전</span>`}
             </div>
           </div>`).join('')}
       </div>
 
       ${firstDanger ? `
-        <div style="background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.22);border-radius:14px;padding:13px 14px;margin-bottom:12px;display:flex;align-items:center;gap:12px">
+        <div style="background:color-mix(in srgb, var(--red2) 7%, transparent);border:1px solid color-mix(in srgb, var(--red2) 22%, transparent);border-radius:14px;padding:13px 14px;margin-bottom:12px;display:flex;align-items:center;gap:12px">
           <div style="flex:1;min-width:0">
             <div style="font-size:12px;font-weight:700;color:var(--red2);margin-bottom:4px">잔고 위험 구간 예측</div>
             <div style="font-size:11px;color:var(--text2)">최초 위험일 <strong style="color:var(--orange)">${firstDanger.date.getMonth()+1}/${firstDanger.date.getDate()}일</strong></div>
             <div style="font-size:10px;color:var(--text3);margin-top:2px">최저 예상 잔고: <span style="font-family:var(--mono);color:var(--red2)">${fmtShort(minDangerBal)}</span></div>
           </div>
-          <div style="text-align:center;flex-shrink:0;padding:8px 14px;background:rgba(239,68,68,0.10);border-radius:12px">
+          <div style="text-align:center;flex-shrink:0;padding:8px 14px;background:color-mix(in srgb, var(--red2) 10%, transparent);border-radius:12px">
             <div style="font-size:30px;font-weight:900;font-family:var(--mono);color:var(--red2);line-height:1">${dangerCount}</div>
             <div style="font-size:9px;color:var(--text3);margin-top:2px">위험일</div>
           </div>
         </div>` : `
-        <div style="background:rgba(16,185,129,0.07);border:1px solid rgba(16,185,129,0.16);border-radius:14px;padding:13px 14px;margin-bottom:12px;display:flex;align-items:center;gap:12px">
-          <div style="width:42px;height:42px;border-radius:50%;background:rgba(16,185,129,0.14);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">✅</div>
+        <div style="background:color-mix(in srgb, var(--green2) 7%, transparent);border:1px solid color-mix(in srgb, var(--green2) 16%, transparent);border-radius:14px;padding:13px 14px;margin-bottom:12px;display:flex;align-items:center;gap:12px">
+          <div style="width:42px;height:42px;border-radius:50%;background:color-mix(in srgb, var(--green2) 14%, transparent);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">✅</div>
           <div>
             <div style="font-size:13px;font-weight:700;color:var(--green2)">365일 전 구간 안전</div>
             <div style="font-size:11px;color:var(--text3);margin-top:3px">앞으로 1년간 잔고 위험 구간 없음</div>
@@ -178,7 +178,7 @@ export function renderLedgerForecast() {
           <div style="font-size:10px;font-weight:700;color:var(--text3);letter-spacing:0.5px;margin-bottom:10px">📌 30일 내 예정 지출 TOP</div>
           ${top3.map((e, i) => `
             <div style="display:flex;align-items:center;gap:10px;padding:8px 0;${i < top3.length-1 ? 'border-bottom:1px solid rgba(255,255,255,0.04)' : ''}">
-              <div style="width:22px;height:22px;border-radius:50%;background:rgba(239,68,68,0.10);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--red2);flex-shrink:0">${i+1}</div>
+              <div style="width:22px;height:22px;border-radius:50%;background:color-mix(in srgb, var(--red2) 10%, transparent);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--red2);flex-shrink:0">${i+1}</div>
               <div style="flex:1;min-width:0">
                 <div style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(e.name)}</div>
                 <div style="font-size:10px;color:var(--text3)">${e.date}</div>
@@ -230,7 +230,7 @@ export function renderLedgerForecast() {
     // 위험선
     const dangerY = py(state.dangerLine || 0);
     const dangerZone = (state.dangerLine || 0) > minVal ? `
-      <rect x="${PL}" y="${dangerY.toFixed(1)}" width="${cW}" height="${Math.max(0, py(minVal)-dangerY).toFixed(1)}" fill="rgba(239,68,68,0.05)"/>
+      <rect x="${PL}" y="${dangerY.toFixed(1)}" width="${cW}" height="${Math.max(0, py(minVal)-dangerY).toFixed(1)}" fill="color-mix(in srgb, var(--red2) 5%, transparent)"/>
       <line x1="${PL}" y1="${dangerY.toFixed(1)}" x2="${W-PR}" y2="${dangerY.toFixed(1)}" stroke="#f97316" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.65"/>` : '';
 
     chartEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -275,7 +275,7 @@ export function renderLedgerForecast() {
     const isDanger = f.balance < (state.dangerLine || 0);
     const dow = f.date.getDay();
     const names = f.events.slice(0, 2).map(e => escapeHtml(e.name)).join(', ');
-    return `<tr style="${isDanger ? 'background:rgba(239,68,68,0.06)' : ''}">
+    return `<tr style="${isDanger ? 'background:color-mix(in srgb, var(--red2) 6%, transparent)' : ''}">
       <td class="col-date">${f.date.getMonth()+1}/${p2(f.date.getDate())}</td>
       <td class="col-day${dow===0?' sun':dow===6?' sat':''}">${DAYS_KR[dow]}</td>
       <td class="col-in">${f.income > 0 ? '+'+fmtShort(f.income) : ''}</td>
@@ -435,7 +435,7 @@ function _renderMonthlyStats() {
     return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:1">
       <div style="font-size:9px;color:${isMax ? 'var(--red2)' : 'var(--text3)'};font-weight:${isMax ? 700 : 400}">${amt > 0 ? fmtShort(amt) : ''}</div>
       <div style="width:100%;background:var(--bg3);border-radius:5px;height:50px;display:flex;align-items:flex-end;overflow:hidden">
-        <div style="width:100%;height:${h}px;background:${isMax ? 'rgba(248,113,113,0.75)' : isWeekend ? 'rgba(139,92,246,0.45)' : 'rgba(96,165,250,0.5)'};border-radius:5px 5px 0 0;transition:height 0.4s ease"></div>
+        <div style="width:100%;height:${h}px;background:${isMax ? 'color-mix(in srgb, var(--red2) 75%, transparent)' : isWeekend ? 'color-mix(in srgb, var(--accent) 45%, transparent)' : 'color-mix(in srgb, var(--accent) 50%, transparent)'};border-radius:5px 5px 0 0;transition:height 0.4s ease"></div>
       </div>
       <div style="font-size:9px;color:${isWeekend ? '#a78bfa' : 'var(--text3)'};font-weight:${isWeekend ? 600 : 400}">${DOW_LABELS[di]}</div>
     </div>`;
@@ -490,7 +490,7 @@ function _renderMonthlyStats() {
     <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1">
       <div style="font-size:9px;color:${amt === Math.max(...weeks) && amt > 0 ? 'var(--red2)' : 'var(--text3)'};font-weight:700">${amt > 0 ? fmtShort(amt) : '-'}</div>
       <div style="width:100%;background:var(--bg3);border-radius:6px;height:60px;display:flex;align-items:flex-end">
-        <div style="width:100%;height:${((amt / maxWeek) * 100).toFixed(0)}%;background:${amt === Math.max(...weeks) && amt > 0 ? 'rgba(248,113,113,0.7)' : 'rgba(96,165,250,0.5)'};border-radius:6px;transition:height 0.4s ease"></div>
+        <div style="width:100%;height:${((amt / maxWeek) * 100).toFixed(0)}%;background:${amt === Math.max(...weeks) && amt > 0 ? 'color-mix(in srgb, var(--red2) 70%, transparent)' : 'color-mix(in srgb, var(--accent) 50%, transparent)'};border-radius:6px;transition:height 0.4s ease"></div>
       </div>
       <div style="font-size:9px;color:var(--text3)">${weekLabels[i]}</div>
     </div>`).join('');
@@ -517,8 +517,8 @@ function _renderMonthlyStats() {
 
   el.innerHTML = `
     ${isCurrentMonth && elapsedDays > 0 ? `
-    <div style="background:linear-gradient(135deg,rgba(99,102,241,0.12),rgba(139,92,246,0.08));border:1px solid rgba(129,140,248,0.2);border-radius:16px;padding:14px;margin-bottom:12px">
-      <div style="font-size:10px;font-weight:700;color:#a78bfa;letter-spacing:0.5px;margin-bottom:8px">이번 달 소비 속도</div>
+    <div style="background:linear-gradient(135deg,color-mix(in srgb, var(--accent) 12%, transparent),color-mix(in srgb, var(--accent) 8%, transparent));border:1px solid color-mix(in srgb, var(--accent) 20%, transparent);border-radius:16px;padding:14px;margin-bottom:12px">
+      <div style="font-size:10px;font-weight:700;color:var(--accent2);letter-spacing:0.5px;margin-bottom:8px">이번 달 소비 속도</div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
         <div>
           <div style="font-size:9px;color:var(--text3);margin-bottom:2px">경과</div>
@@ -551,8 +551,8 @@ function _renderMonthlyStats() {
               <div style="font-size:18px;font-weight:800;color:var(--green2);font-family:var(--mono)">${fmtShort(income)}</div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <span style="font-size:10px;padding:3px 9px;border-radius:8px;font-weight:700;background:${savRate >= 20 ? 'rgba(52,211,153,0.15)' : savRate >= 10 ? 'rgba(251,191,36,0.15)' : 'rgba(239,68,68,0.15)'};color:${savRate >= 20 ? 'var(--green2)' : savRate >= 10 ? 'var(--orange)' : 'var(--red2)'}">저축률 ${savRate}%</span>
-              <span style="font-size:10px;padding:3px 9px;border-radius:8px;font-weight:700;background:rgba(99,102,241,0.12);color:#a78bfa">순 ${fmtSigned(net)}</span>
+              <span style="font-size:10px;padding:3px 9px;border-radius:8px;font-weight:700;background:${savRate >= 20 ? 'color-mix(in srgb, var(--green2) 15%, transparent)' : savRate >= 10 ? 'color-mix(in srgb, var(--yellow) 15%, transparent)' : 'color-mix(in srgb, var(--red2) 15%, transparent)'};color:${savRate >= 20 ? 'var(--green2)' : savRate >= 10 ? 'var(--orange)' : 'var(--red2)'}">저축률 ${savRate}%</span>
+              <span style="font-size:10px;padding:3px 9px;border-radius:8px;font-weight:700;background:color-mix(in srgb, var(--accent) 12%, transparent);color:var(--accent2)">순 ${fmtSigned(net)}</span>
             </div>
           </div>
         </div>
@@ -587,7 +587,7 @@ function _renderMonthlyStats() {
           const cnt = tagCounts[tag];
           return `<div class="lstat-cat-row">
             <span class="lstat-cat-name">${TAG_EMOJI[tag] || ''}${tag}</span>
-            <div class="lstat-cat-bar"><div style="width:${pct}%;background:#6366f1;height:100%;border-radius:4px;opacity:.85"></div></div>
+            <div class="lstat-cat-bar"><div style="width:${pct}%;background:var(--accent);height:100%;border-radius:4px;opacity:.85"></div></div>
             <span class="lstat-cat-amt" style="min-width:80px;text-align:right">${cnt}건 · ${fmtShort(amt)}</span>
           </div>`;
         }).join('')}
@@ -675,8 +675,8 @@ function _renderAnnualStats() {
     const incY = PT + chartH - incH;
     const expY = PT + chartH - expH;
     if (mo.income > 0 || mo.expense > 0) {
-      svgBars += `<rect x="${(x - halfW * 2 - 1).toFixed(0)}" y="${incY}" width="${halfW}" height="${incH}" rx="2" fill="rgba(52,211,153,0.7)"/>`;
-      svgBars += `<rect x="${(x - 1).toFixed(0)}" y="${expY}" width="${halfW}" height="${expH}" rx="2" fill="rgba(248,113,113,0.7)"/>`;
+      svgBars += `<rect x="${(x - halfW * 2 - 1).toFixed(0)}" y="${incY}" width="${halfW}" height="${incH}" rx="2" fill="color-mix(in srgb, var(--green2) 70%, transparent)"/>`;
+      svgBars += `<rect x="${(x - 1).toFixed(0)}" y="${expY}" width="${halfW}" height="${expH}" rx="2" fill="color-mix(in srgb, var(--red2) 70%, transparent)"/>`;
       if (mo.income > 0) savRatePts.push([x, PT + chartH - Math.round((mo.savRate / 100) * chartH)]);
     }
     xLabels += `<text x="${x}" y="${H - 4}" fill="var(--text3)" font-size="8" text-anchor="middle">${mo.label}</text>`;
@@ -708,24 +708,24 @@ function _renderAnnualStats() {
     <div class="card" style="margin-bottom:12px">
       <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:1px;margin-bottom:10px">${y}년 연간 요약</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-        <div style="background:rgba(52,211,153,0.08);border-radius:10px;padding:10px">
+        <div style="background:color-mix(in srgb, var(--green2) 8%, transparent);border-radius:10px;padding:10px">
           <div style="font-size:9px;color:var(--text3);margin-bottom:2px">연간 수입</div>
           <div style="font-size:18px;font-weight:900;color:var(--green2);font-family:var(--mono)">${fmtShort(yearInc)}</div>
         </div>
-        <div style="background:rgba(248,113,113,0.08);border-radius:10px;padding:10px">
+        <div style="background:color-mix(in srgb, var(--red2) 8%, transparent);border-radius:10px;padding:10px">
           <div style="font-size:9px;color:var(--text3);margin-bottom:2px">연간 지출</div>
           <div style="font-size:18px;font-weight:900;color:var(--red2);font-family:var(--mono)">${fmtShort(yearExp)}</div>
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <span style="font-size:11px;padding:3px 10px;border-radius:8px;font-weight:700;background:${yearSavRate >= 20 ? 'rgba(52,211,153,0.15)' : 'rgba(251,191,36,0.15)'};color:${yearSavRate >= 20 ? 'var(--green2)' : 'var(--orange)'}">연 저축률 ${yearSavRate}%</span>
+        <span style="font-size:11px;padding:3px 10px;border-radius:8px;font-weight:700;background:${yearSavRate >= 20 ? 'color-mix(in srgb, var(--green2) 15%, transparent)' : 'color-mix(in srgb, var(--yellow) 15%, transparent)'};color:${yearSavRate >= 20 ? 'var(--green2)' : 'var(--orange)'}">연 저축률 ${yearSavRate}%</span>
         <span class="info-chip success">📉 최소: ${bestLabel}</span>
         <span class="info-chip warning">📈 최대: ${worstLabel}</span>
       </div>
     </div>
 
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">월별 수입 / 지출 <span style="float:right;font-size:9px;color:#a78bfa">-- 저축률 추이</span></div>
+      <div class="card-title">월별 수입 / 지출 <span style="float:right;font-size:9px;color:var(--accent2)">-- 저축률 추이</span></div>
       <div style="overflow-x:auto">
         <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="min-width:${W}px;display:block">
           <line x1="${PL}" y1="${PT + chartH}" x2="${W - PR}" y2="${PT + chartH}" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
@@ -735,9 +735,9 @@ function _renderAnnualStats() {
         </svg>
       </div>
       <div style="display:flex;gap:12px;margin-top:6px;font-size:9px;color:var(--text3)">
-        <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:8px;background:rgba(52,211,153,0.7);border-radius:2px;display:inline-block"></span>수입</span>
-        <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:8px;background:rgba(248,113,113,0.7);border-radius:2px;display:inline-block"></span>지출</span>
-        <span style="display:flex;align-items:center;gap:4px"><span style="width:16px;height:2px;background:#a78bfa;display:inline-block"></span>저축률</span>
+        <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:8px;background:color-mix(in srgb, var(--green2) 70%, transparent);border-radius:2px;display:inline-block"></span>수입</span>
+        <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:8px;background:color-mix(in srgb, var(--red2) 70%, transparent);border-radius:2px;display:inline-block"></span>지출</span>
+        <span style="display:flex;align-items:center;gap:4px"><span style="width:16px;height:2px;background:var(--accent2);display:inline-block"></span>저축률</span>
       </div>
     </div>
 

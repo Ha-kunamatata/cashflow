@@ -53,7 +53,7 @@ export function renderGoals() {
   const completedCount = goals.filter(g => (g.savedAmount || 0) >= (g.targetAmount || 1)).length;
 
   const summaryHtml = `
-    <div class="card" style="margin-bottom:12px;background:linear-gradient(135deg,rgba(99,102,241,0.12),rgba(139,92,246,0.08));border-color:rgba(99,102,241,0.2)">
+    <div class="card" style="margin-bottom:12px;background:linear-gradient(135deg,color-mix(in srgb, var(--accent) 12%, transparent),color-mix(in srgb, var(--accent) 8%, transparent));border-color:color-mix(in srgb, var(--accent) 20%, transparent)">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
         <div>
           <div style="font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.5px;margin-bottom:3px">전체 목표 달성률</div>
@@ -65,7 +65,7 @@ export function renderGoals() {
         </div>
       </div>
       <div class="goal-progress-track" style="height:8px">
-        <div class="goal-progress-fill" style="width:${overallPct}%;background:linear-gradient(90deg,var(--accent2),#8b5cf6)"></div>
+        <div class="goal-progress-fill" style="width:${overallPct}%;background:linear-gradient(90deg,var(--accent2),var(--accent))"></div>
       </div>
     </div>`;
 
@@ -109,10 +109,10 @@ export function renderGoals() {
     const paceOk = monthsToFinish !== null && monthsLeft > 0 && actualMonthlySavings >= monthlyRequired;
     const paceHtml = pct < 100 && validMonths3 > 0 ? (() => {
       if (!g.targetDate && monthsToFinish !== null && monthsToFinish > 0)
-        return `<div style="font-size:11px;padding:7px 10px;border-radius:10px;background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.15);margin-bottom:8px">
+        return `<div style="font-size:11px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb, var(--accent) 8%, transparent);border:1px solid color-mix(in srgb, var(--accent) 15%, transparent);margin-bottom:8px">
           💡 현재 속도(${fmtShort(actualMonthlySavings)}/월)라면 약 <strong>${monthsToFinish}개월</strong> 후 달성</div>`;
       if (g.targetDate && monthsLeft > 0)
-        return `<div style="font-size:11px;padding:7px 10px;border-radius:10px;background:${paceOk ? 'rgba(16,185,129,0.08)' : 'rgba(239,68,68,0.08)'};border:1px solid ${paceOk ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'};margin-bottom:8px">
+        return `<div style="font-size:11px;padding:7px 10px;border-radius:10px;background:${paceOk ? 'color-mix(in srgb, var(--green2) 8%, transparent)' : 'color-mix(in srgb, var(--red2) 8%, transparent)'};border:1px solid ${paceOk ? 'color-mix(in srgb, var(--green2) 20%, transparent)' : 'color-mix(in srgb, var(--red2) 20%, transparent)'};margin-bottom:8px">
           ${paceOk ? '✅' : '⚠️'} 현재 속도 ${fmtShort(actualMonthlySavings)}/월 ${paceOk ? '— 기한 내 달성 가능' : `— ${fmtShort(monthlyRequired - actualMonthlySavings)}/월 부족`}</div>`;
       return '';
     })() : '';
@@ -126,7 +126,7 @@ export function renderGoals() {
             ${g.targetDate ? `
               <div style="display:flex;gap:6px;align-items:center;margin-top:3px;flex-wrap:wrap">
                 <div class="goal-date">${g.targetDate.slice(0, 4)}년 ${parseInt(g.targetDate.slice(4), 10)}월 목표</div>
-                ${monthsLeft > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:6px;background:${urgency === 'urgent' ? 'rgba(239,68,68,0.15)' : urgency === 'warning' ? 'rgba(249,115,22,0.15)' : 'rgba(255,255,255,0.07)'};color:${urgency === 'urgent' ? 'var(--red2)' : urgency === 'warning' ? 'var(--orange)' : 'var(--text3)'}">D-${daysLeft}</span>` : ''}
+                ${monthsLeft > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:6px;background:${urgency === 'urgent' ? 'color-mix(in srgb, var(--red2) 15%, transparent)' : urgency === 'warning' ? 'color-mix(in srgb, var(--yellow) 15%, transparent)' : 'rgba(255,255,255,0.07)'};color:${urgency === 'urgent' ? 'var(--red2)' : urgency === 'warning' ? 'var(--orange)' : 'var(--text3)'}">D-${daysLeft}</span>` : ''}
               </div>` : ''}
           </div>
           <div style="display:flex;gap:6px;margin-left:auto;align-items:flex-start">
@@ -166,10 +166,10 @@ export function renderGoals() {
             <div style="font-family:var(--mono);font-size:14px;font-weight:900;color:var(--text)">${monthsLeft}개월</div>
           </div>
         </div>
-        ${urgency === 'urgent' ? `<div style="font-size:11px;color:var(--red2);padding:8px 10px;border-radius:10px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);margin-bottom:8px">⚠️ 목표 기간이 얼마 남지 않았습니다</div>` : ''}
+        ${urgency === 'urgent' ? `<div style="font-size:11px;color:var(--red2);padding:8px 10px;border-radius:10px;background:color-mix(in srgb, var(--red2) 8%, transparent);border:1px solid color-mix(in srgb, var(--red2) 20%, transparent);margin-bottom:8px">⚠️ 목표 기간이 얼마 남지 않았습니다</div>` : ''}
         ${paceHtml}
         ` : pct >= 100 ? `
-        <div style="font-size:13px;color:var(--green2);padding:10px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);margin-bottom:10px;text-align:center">
+        <div style="font-size:13px;color:var(--green2);padding:10px;border-radius:10px;background:color-mix(in srgb, var(--green2) 8%, transparent);border:1px solid color-mix(in srgb, var(--green2) 20%, transparent);margin-bottom:10px;text-align:center">
           🎉 목표를 달성했어요! 훌륭합니다!
         </div>
         ` : paceHtml ? paceHtml : ''}

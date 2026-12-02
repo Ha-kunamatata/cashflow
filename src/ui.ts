@@ -5,7 +5,7 @@
 import { INCOME_CATS, EXPENSE_CATS, LEDGER_CATEGORIES, LEDGER_INCOME_CATEGORIES, LEDGER_CAT_COLORS, CAT_ICONS } from './config';
 import { uid, today, dateKey, fmtFull, fmtShort, fmtSigned, escapeHtml, showBadge, openSheet, closeSheet } from './utils';
 import { publishSharedGoal, fetchSharedGoalByCode, createHousehold, joinHousehold, leaveHousehold, getCurrentHouseholdCode } from './firebase';
-import { state, save, syncLedgerToBalance, DEFAULT_CARDS } from './state';
+import { state, save, syncLedgerToBalance, DEFAULT_CARDS, normalizeTheme, THEMES, type ThemeName } from './state';
 import * as renderModule from './render';
 import { getGeminiKey, setGeminiKey, hasGeminiKey, getHomeInsight, getLedgerAnalysis, chatWithAI, renderMarkdown } from './ai';
 import { ASSET_TYPES, ASSET_PURPOSES, PURPOSE_COLORS } from './assets';
@@ -146,20 +146,35 @@ export function navigate(page, _btn?) {
 }
 
 // ── 테마 ───────────────────────────────────────────────
-export function applyTheme() {
-  document.body.classList.toggle('light-theme', (state.theme || 'dark') === 'light');
+export const THEME_CACHE_KEY = 'jalsalja_theme';
 
-  const btn = document.getElementById('theme-toggle-btn');
-  if (btn) {
-    btn.textContent = state.theme === 'light' ? '라이트 모드' : '다크 모드';
-  }
+/** 테마를 화면에 적용한다. 로그인 전 첫 화면도 같은 테마로 보이도록 기기에 기억해 둔다 */
+export function applyTheme() {
+  const t = normalizeTheme(state.theme);
+  state.theme = t;
+  paintTheme(t);
+  try { localStorage.setItem(THEME_CACHE_KEY, t); } catch { /* 저장 불가 */ }
+  document.querySelectorAll<HTMLElement>('.theme-option').forEach((b) => {
+    const on = b.dataset.theme === t;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  });
 }
 
-export function toggleTheme() {
-  state.theme = state.theme === 'light' ? 'dark' : 'light';
+export function paintTheme(t: ThemeName) {
+  document.body.dataset.theme = t;
+  // 라이트 계열 테마는 기존 라이트 보정 스타일도 함께 쓴다
+  document.body.classList.toggle('light-theme', t !== 'dark');
+  document.documentElement.style.colorScheme = t === 'dark' ? 'dark' : 'light';
+  const meta = THEMES.find((x) => x.key === t)?.meta;
+  if (meta) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', meta);
+}
+
+export function setTheme(t: ThemeName) {
+  if (state.theme === t) return;
+  state.theme = t;
   applyTheme();
   save();
-  showBadge(state.theme === 'light' ? '☀️ 라이트 모드' : '🌙 다크 모드');
 }
 
 // ── 잔고 시트 ──────────────────────────────────────────
@@ -1956,7 +1971,7 @@ function _showOcrOverlay(dataUrl: string) {
   ov.innerHTML = `
     <img src="${dataUrl}" style="max-width:280px;max-height:360px;border-radius:12px;object-fit:contain;opacity:0.7;border:1px solid rgba(255,255,255,0.15)"/>
     <div style="display:flex;align-items:center;gap:10px;color:#fff">
-      <div style="width:18px;height:18px;border:2px solid rgba(165,180,252,0.6);border-top-color:#a5b4fc;border-radius:50%;animation:spin 0.8s linear infinite"></div>
+      <div style="width:18px;height:18px;border:2px solid color-mix(in srgb, var(--accent) 60%, transparent);border-top-color:var(--accent2);border-radius:50%;animation:spin 0.8s linear infinite"></div>
       <span style="font-size:13px;font-weight:600">영수증 분석 중…</span>
     </div>`;
 }

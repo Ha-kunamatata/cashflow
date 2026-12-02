@@ -82,7 +82,7 @@ export function renderBudget() {
 
     return `
       <div class="budget-cat-row" id="budget-row-${escapeHtml(cat)}" data-cat="${escapeHtml(cat)}"
-        style="${over ? 'background:rgba(239,68,68,0.06);border-radius:10px;margin:2px -4px;padding:6px 4px;' : ''}">
+        style="${over ? 'background:color-mix(in srgb, var(--red2) 6%, transparent);border-radius:10px;margin:2px -4px;padding:6px 4px;' : ''}">
         <span class="lstat-cat-dot" style="background:${col}"></span>
         <span style="flex:1;font-size:12px;font-weight:600;color:var(--text)">${escapeHtml(cat)}</span>
         <div style="flex:1.5;min-width:80px">
@@ -116,13 +116,13 @@ export function renderBudget() {
       ${totalBudget > 0 && isCurrentMonth ? `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
         ${remainingDays > 0 ? `
-        <div style="background:rgba(99,102,241,0.1);border-radius:10px;padding:10px">
+        <div style="background:color-mix(in srgb, var(--accent) 10%, transparent);border-radius:10px;padding:10px">
           <div style="font-size:9px;color:var(--text3);margin-bottom:2px">오늘부터 일 한도</div>
-          <div style="font-size:17px;font-weight:900;color:#a78bfa;font-family:var(--mono)">${fmtShort(dailyAllowance)}</div>
+          <div style="font-size:17px;font-weight:900;color:var(--accent2);font-family:var(--mono)">${fmtShort(dailyAllowance)}</div>
           <div style="font-size:9px;color:var(--text3);margin-top:1px">남은 ${remainingDays}일</div>
         </div>` : ''}
         ${elapsedDays > 0 ? `
-        <div style="background:${projected > totalBudget ? 'rgba(239,68,68,0.08)' : 'rgba(52,211,153,0.08)'};border-radius:10px;padding:10px">
+        <div style="background:${projected > totalBudget ? 'color-mix(in srgb, var(--red2) 8%, transparent)' : 'color-mix(in srgb, var(--green2) 8%, transparent)'};border-radius:10px;padding:10px">
           <div style="font-size:9px;color:var(--text3);margin-bottom:2px">월말 예상 지출</div>
           <div style="font-size:17px;font-weight:900;color:${projected > totalBudget ? 'var(--red2)' : 'var(--green2)'};font-family:var(--mono)">${fmtShort(projected)}</div>
           <div style="font-size:9px;color:var(--text3);margin-top:1px">${projected > totalBudget ? `초과 ${fmtShort(projected - totalBudget)} 예상` : '예산 내 유지 중'}</div>
@@ -149,7 +149,7 @@ export function renderBudget() {
       if (!totalCarry) return '';
       const ym = `${budgetYear}-${p2(budgetMonth + 1)}`;
       const alreadyApplied = !!(state.budgetCarryover?.[ym]);
-      return `<div class="card" style="margin-bottom:12px;background:rgba(99,102,241,0.06);border-color:rgba(99,102,241,0.2)">
+      return `<div class="card" style="margin-bottom:12px;background:color-mix(in srgb, var(--accent) 6%, transparent);border-color:color-mix(in srgb, var(--accent) 20%, transparent)">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
           <div>
             <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.5px">전월 미사용 예산 이월</div>
@@ -160,7 +160,7 @@ export function renderBudget() {
           </button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:5px">
-          ${carryItems.slice(0, 6).map(x => `<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(99,102,241,0.1);color:var(--accent2)">${escapeHtml(x.cat)} +${fmtShort(x.leftover)}</span>`).join('')}
+          ${carryItems.slice(0, 6).map(x => `<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:color-mix(in srgb, var(--accent) 10%, transparent);color:var(--accent2)">${escapeHtml(x.cat)} +${fmtShort(x.leftover)}</span>`).join('')}
         </div>
       </div>`;
     })()}
