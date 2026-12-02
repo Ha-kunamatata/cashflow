@@ -1,6 +1,6 @@
-# 라이프 매니저 — 구글 플레이 배포 가이드 (TWA)
+# 잘살자 — 구글 플레이 배포 가이드 (TWA)
 
-라이프 매니저는 웹앱(https://cashflow-6mn.pages.dev)을 **TWA(Trusted Web Activity)** 로 감싸 안드로이드 앱으로 올립니다.
+잘살자는 웹앱(https://cashflow-6mn.pages.dev)을 **TWA(Trusted Web Activity)** 로 감싸 안드로이드 앱으로 올립니다.
 웹을 고치면(푸시 → Cloudflare 자동 배포) 앱도 바로 바뀌므로, 스토어 재심사는 아이콘·이름·권한을 바꿀 때만 필요합니다.
 
 > ⚠️ 아래 단계 중 🔑 표시는 **본인만** 할 수 있습니다(결제, 서명 키 비밀번호, 개인 정보 입력).
@@ -24,8 +24,8 @@
 
 1. https://www.pwabuilder.com 에 `https://cashflow-6mn.pages.dev` 입력 → **Package for stores → Android**
 2. 옵션
-   - Package ID: `com.hakunamatata.lifemanager` (한 번 정하면 못 바꿉니다)
-   - App name: `라이프 매니저`, Launcher name: `라이프 매니저`
+   - Package ID: `com.hakunamatata.jalsalja` (한 번 정하면 못 바꿉니다)
+   - App name: `잘살자`, Launcher name: `잘살자`
    - Version code `1`, Version name `1.0.0`
    - Display mode `standalone`, Status bar color `#050b19`
    - Signing key: **Create new** 🔑 — 비밀번호를 직접 정하고, 받은 `signing.keystore`와 `signing-key-info.txt`를 안전한 곳(클라우드 비공개 폴더 등)에 백업. 잃어버리면 업데이트가 어려워집니다.
@@ -35,7 +35,7 @@
 
 ## 3. 앱 만들고 내부 테스트로 올리기 (나만 쓰기)
 
-1. 플레이 콘솔 → **앱 만들기** → 이름 `라이프 매니저`, 기본 언어 한국어, 앱, 무료
+1. 플레이 콘솔 → **앱 만들기** → 이름 `잘살자`, 기본 언어 한국어, 앱, 무료
 2. **테스트 → 내부 테스트 → 새 버전 만들기** → `.aab` 업로드
 3. **Play 앱 서명** 사용(기본값) 동의
 4. 테스터 목록에 본인 구글 계정 추가 → 저장 → 검토 후 출시
@@ -56,7 +56,7 @@
      "relation": ["delegate_permission/common.handle_all_urls"],
      "target": {
        "namespace": "android_app",
-       "package_name": "com.hakunamatata.lifemanager",
+       "package_name": "com.hakunamatata.jalsalja",
        "sha256_cert_fingerprints": ["여기에_SHA-256_붙여넣기"]
      }
    }]
