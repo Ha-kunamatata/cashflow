@@ -3,10 +3,14 @@
 // ════════════════════════════════════════════════
 // Vite가 매 빌드마다 hashed 파일명을 생성하므로 precache 리스트는 사용하지 않고
 // 런타임 캐싱만 합니다. HTML은 항상 네트워크 우선, 나머지는 stale-while-revalidate.
-const CACHE = 'cashflow-runtime-v8';
+const CACHE = 'cashflow-runtime-v9';
+
+// 앱 껍데기(첫 화면)를 미리 캐시해, 한 번 설치한 뒤에는 오프라인에서도 열리게 한다
+const SHELL = ['/', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
 });
 
 self.addEventListener('activate', e => {

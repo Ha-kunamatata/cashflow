@@ -2,7 +2,7 @@
 // firebase.ts — Firebase 인증 & Firestore (순환참조 없음)
 // ════════════════════════════════════════════════════════
 import { initializeApp } from 'firebase/app';
-import { getFirestore, doc, setDoc, getDoc, onSnapshot, type DocumentReference } from 'firebase/firestore';
+import { getFirestore, doc, setDoc, getDoc, deleteDoc, onSnapshot, collection, query, where, getDocs, type DocumentReference } from 'firebase/firestore';
 import {
   getAuth,
   GoogleAuthProvider,
@@ -11,6 +11,8 @@ import {
   getRedirectResult,
   signOut,
   onAuthStateChanged,
+  deleteUser,
+  reauthenticateWithPopup,
   type User,
 } from 'firebase/auth';
 import { FIREBASE_CONFIG } from './config';
@@ -273,4 +275,54 @@ export async function initAuth(
     if (user) onLogin(user);
     else onLogout();
   });
+}
+
+// ── 계정 삭제 (Play 정책: 앱 안에서 계정과 데이터를 지울 수 있어야 함) ──
+// 1) 실시간 동기화 중단  2) 가계 공유 정리(마지막 멤버면 공유 데이터까지 삭제)
+// 3) 내가 게시한 공유 목표 삭제  4) 개인 문서(가계부, 건강) 삭제  5) 인증 계정 삭제
+export type DeleteAccountResult = 'deleted' | 'cancelled' | 'failed';
+
+export async function deleteAccount(): Promise<DeleteAccountResult> {
+  const user = auth.currentUser;
+  if (!user) return 'failed';
+  if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+
+  try {
+    // 최근 로그인 확인을 먼저 받아 두면, 데이터만 지워지고 계정은 남는 상황을 피할 수 있다
+    try {
+      await reauthenticateWithPopup(user, provider);
+    } catch (e) {
+      const code = (e as { code?: string })?.code || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'cancelled';
+      // 팝업을 못 띄우는 환경이면 그대로 진행하고, 아래 deleteUser에서 재로그인 요구 시 실패 처리
+    }
+
+    const hCode = getCurrentHouseholdCode();
+    if (hCode) {
+      const metaRef = doc(db, 'households', hCode);
+      const metaSnap = await getDoc(metaRef);
+      if (metaSnap.exists()) {
+        const members: string[] = metaSnap.data().members || [];
+        if (members.length <= 1 && members.includes(user.uid)) {
+          await deleteDoc(doc(db, 'households', hCode, 'data', 'main'));
+          await deleteDoc(metaRef);
+        } else {
+          await leaveHousehold();
+        }
+      }
+    }
+
+    const goals = await getDocs(query(collection(db, 'sharedGoals'), where('publisherUid', '==', user.uid)));
+    await Promise.all(goals.docs.map((d) => deleteDoc(d.ref)));
+
+    await deleteDoc(doc(db, 'users', user.uid, 'data', 'main'));
+    await deleteDoc(doc(db, 'users', user.uid, 'data', 'health'));
+
+    await deleteUser(user);
+    try { localStorage.clear(); } catch { /* 저장소 접근 불가 */ }
+    return 'deleted';
+  } catch (e) {
+    console.warn('계정 삭제 실패:', e);
+    return 'failed';
+  }
 }

@@ -11,7 +11,8 @@ import {
   signInWithGoogle,
   signOutUser,
   loadFromFirebase,
-  startSync
+  startSync,
+  deleteAccount,
 } from './firebase';
 
 import {
@@ -1235,6 +1236,24 @@ document.getElementById('import-file')?.addEventListener('change', importData);
 document.getElementById('btn-reset')?.addEventListener('click', () => {
   if (confirm('모든 데이터를 초기화할까요?')) resetAll();
 });
+document.getElementById('btn-delete-account')?.addEventListener('click', async () => {
+  const typed = prompt('계정과 모든 데이터를 영구히 삭제해요. 되돌릴 수 없어요.\n계속하려면 "삭제"라고 입력하세요.');
+  if (typed?.trim() !== '삭제') return;
+  const btn = document.getElementById('btn-delete-account') as HTMLButtonElement | null;
+  if (btn) { btn.disabled = true; btn.textContent = '삭제 중...'; }
+  // 삭제 도중 자동 저장이 데이터를 되살리지 않도록 동기화를 먼저 멈춘다
+  window.firebaseReady = false;
+  onHealthLogout();
+  const result = await deleteAccount();
+  if (result === 'deleted') {
+    alert('계정과 데이터가 삭제됐어요. 이용해 주셔서 감사합니다.');
+    location.reload();
+    return;
+  }
+  window.firebaseReady = true;
+  if (btn) { btn.disabled = false; btn.textContent = '계정 삭제'; }
+  if (result === 'failed') alert('계정을 삭제하지 못했어요. 다시 로그인한 뒤 한 번 더 시도해 주세요.\n계속 안 되면 개인정보처리방침의 문의처로 요청해 주세요.');
+});
 
 // 잔고 시트
 document.getElementById('btn-balance-submit')?.addEventListener('click', submitBalanceSheet);
@@ -1442,7 +1461,7 @@ function _showTodayDetailSheet() {
           </div>
         </div>
         ${rows}
-        <button class="btn btn-ghost" onclick="window._nav?.('ledger')" style="width:100%;margin-top:12px;border-radius:10px;font-weight:700">📅 가계부로 이동 →</button>`;
+        <button class="btn btn-ghost" data-nav="ledger" style="width:100%;margin-top:12px;border-radius:10px;font-weight:700">📅 가계부로 이동 →</button>`;
       openSheet('today-detail-sheet');
     });
   });
@@ -1478,7 +1497,7 @@ function _showSalaryDetailSheet() {
           ${nextSalary?`<div style="margin-top:10px;padding:8px 14px;border-radius:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);display:inline-block"><div style="font-size:11px;color:var(--text3)">다음 수입일</div><div style="font-size:15px;font-weight:900;color:var(--green2)">${nextSalary} · D-${daysLeft}</div></div>`:''}
         </div>
         ${rows||'<div style="text-align:center;padding:20px;color:var(--text3)">등록된 수입 항목이 없습니다</div>'}
-        <button class="btn btn-ghost" onclick="window._nav?.('entries')" style="width:100%;margin-top:12px;border-radius:10px;font-weight:700">📋 항목 관리 →</button>`;
+        <button class="btn btn-ghost" data-nav="entries" style="width:100%;margin-top:12px;border-radius:10px;font-weight:700">📋 항목 관리 →</button>`;
       openSheet('salary-detail-sheet');
     });
   });
@@ -1524,7 +1543,7 @@ function _showSpaceDetailSheet() {
             💚 월 수입: <strong style="color:var(--green2)">${fmtShort(monthlyIncome)}</strong> / 💸 월 지출: <strong style="color:var(--red2)">${fmtShort(monthlyExpense)}</strong><br>
             ${dangerDays>0?`⚠️ <strong style="color:var(--orange)">${dangerDays}일</strong> 위험선 이하 예측`:`✅ 60일 내 위험선 이하 예측 없음`}
           </div>
-          <button class="btn btn-ghost" onclick="window._nav?.('forecast')" style="width:100%;border-radius:10px;font-weight:700">📈 상세 예측 보기 →</button>`;
+          <button class="btn btn-ghost" data-nav="forecast" style="width:100%;border-radius:10px;font-weight:700">📈 상세 예측 보기 →</button>`;
         openSheet('space-detail-sheet');
       });
     });
@@ -1682,7 +1701,7 @@ document.getElementById('wish-list')?.addEventListener('click', (e) => {
   if (toGoalBtn) convertWishToGoal(toGoalBtn.dataset.id);
   if (linkBtn) {
     const url = linkBtn.dataset.url;
-    if (url) window.open(url, '_blank', 'noopener');
+    if (url && /^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener');
   }
 });
 
@@ -1851,6 +1870,31 @@ document.getElementById('fin-main-container')?.addEventListener('click', (e) => 
 
 // 시트 내부 navigate 버튼용 글로벌 핸들러
 window._nav = (page) => navigate(page);
+// 동적으로 그린 HTML 안의 이동 버튼: data-nav="페이지" (인라인 onclick 대신, CSP 대응)
+document.addEventListener('click', (e) => {
+  const t = (e.target as HTMLElement)?.closest?.('[data-nav]') as HTMLElement | null;
+  if (t?.dataset.nav) navigate(t.dataset.nav);
+});
+document.getElementById('goal-join-code-input')?.addEventListener('input', (e) => {
+  const el = e.target as HTMLInputElement;
+  el.value = el.value.toUpperCase();
+});
+
+// ── 서비스워커 등록 ──
+// 새 버전이 설치되면 페이지를 한 번 새로고침한다. 단, 처음 방문(기존 컨트롤러 없음)에는
+// 새로고침하지 않아 입력 중인 내용이 날아가지 않게 한다.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+  });
+}
 
 // 홈 최근 거래 빠른 추가 버튼 이벤트 델리게이션
 document.getElementById('home-recent-tx')?.addEventListener('click', (e) => {

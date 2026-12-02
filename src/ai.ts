@@ -61,9 +61,10 @@ async function callGemini(prompt: string, maxTokens = 2048): Promise<string> {
 
     let res: Response;
     try {
-      res = await fetch(`${GEMINI_API_BASE}?key=${key}`, {
+      res = await fetch(GEMINI_API_BASE, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // 키는 URL이 아니라 헤더로 보내 기록(로그, 프록시)에 남지 않게 한다
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
@@ -301,9 +302,9 @@ export async function analyzeReceipt(imageBase64: string, mimeType = 'image/jpeg
 }
 금액을 찾을 수 없으면 amount를 0으로 설정하세요.`;
 
-  const res = await fetch(`${GEMINI_API_BASE}?key=${key}`, {
+  const res = await fetch(GEMINI_API_BASE, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
       contents: [{
         parts: [
