@@ -1,6 +1,8 @@
-# 💰 내 자금 흐름 (CashFlow)
+# 🌿 라이프 매니저 (Life Manager)
 
-개인 현금 흐름을 추적하고, 미래 잔고를 예측하며, AI로 소비를 분석하는 **PWA(Progressive Web App)**입니다.
+**money · health** — 자금 흐름(CashFlow)과 건강 관리를 한 앱에서. 상단의 `자금 / 건강` 스위치로 공간을 전환합니다.
+
+자금 공간은 개인 현금 흐름을 추적하고, 미래 잔고를 예측하며, AI로 소비를 분석하는 **PWA(Progressive Web App)**입니다.
 PC · 태블릿 · 모바일 어디서나 동일한 경험으로 사용할 수 있으며, 구글 계정으로 로그인 시 기기 간 실시간 동기화됩니다.
 
 > 🌐 **라이브 데모:** [https://cashflow-6mn.pages.dev](https://cashflow-6mn.pages.dev)
@@ -18,6 +20,25 @@ npm test          # Vitest 유닛 테스트
 ```
 
 배포 가이드는 [`DEPLOY.md`](DEPLOY.md) 참고.
+
+## 🩺 건강 공간
+
+| 탭 | 기능 |
+|---|---|
+| 오늘 | 오늘의 링(체중·운동·물), 체중 기록(+체지방·근육·허리), 운동 체크, 물 컵, 기분·메모 |
+| 기록 | 달력/목록 보기, 날짜별 수정 |
+| 통계 | 실측 + 추세 체중(EMA) 차트, 자동 인사이트, 16주 히트맵, 주간 분석 |
+| 목표 | 마일스톤, 목표 도달 예측, 배지, 프로필·백업·삭제 |
+| 운동 | 운동 목표(횟수/분/km 등)와 요일 설정 |
+
+- 데이터: Firestore `users/{uid}/data/health` (가구 공유와 분리, 본인만 접근) + 기기 로컬 사본
+- 코드: `src/health/` (`model` · `analytics` · `charts` · `store` · `view` · `index`)
+- 이전 체중 앱(Weight-Management) 백업 JSON을 그대로 불러올 수 있습니다.
+
+## 📱 안드로이드 앱 (구글 플레이)
+
+TWA로 포장합니다 — [`docs/PLAY_STORE.md`](docs/PLAY_STORE.md). 개인정보처리방침: [`/privacy.html`](public/privacy.html)
+
 
 ---
 

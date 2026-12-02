@@ -11,6 +11,7 @@ import { getGeminiKey, setGeminiKey, hasGeminiKey, getHomeInsight, getLedgerAnal
 import { ASSET_TYPES, ASSET_PURPOSES, PURPOSE_COLORS } from './assets';
 import { setMonthBudget, getMonthBudget, getMonthActual } from './budget';
 import { computeStreak, checkBadges, BADGE_DEFS } from './streak';
+import { exitHealthSpace } from './health';
 
 // ── 목표 관련 ────────────────────────────────────────────
 let _editGoalId = null;
@@ -84,6 +85,7 @@ const NAV_ORDER = ['home','assets','ledger','entries','goals','wishlist','financ
 let _curNavPage = 'home';
 
 export function navigate(page, btn) {
+  exitHealthSpace(); // 자금 화면으로 이동하면 건강 공간에서 빠져나온다
   const prevIdx = NAV_ORDER.indexOf(_curNavPage);
   const nextIdx = NAV_ORDER.indexOf(page);
   _curNavPage = page;

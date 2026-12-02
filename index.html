@@ -6,10 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="캐플">
+<meta name="apple-mobile-web-app-title" content="라이프 매니저">
 <meta name="theme-color" content="#050b19">
 <meta name="color-scheme" content="dark">
-<title>캐플 : cashflow</title>
+<title>라이프 매니저</title>
+<meta name="description" content="돈과 건강을 한 곳에서 — 현금흐름 예측·가계부와 체중·운동·물 기록을 함께 관리하는 앱">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -53,11 +54,17 @@
           <circle cx="340" cy="258" r="9" fill="#60a5fa" opacity="0.7"/>
         </svg>
       </div>
-      <h1 class="login-title">캐플<span class="login-title-en"> : cashflow</span></h1>
+      <h1 class="login-title">라이프 매니저<span class="login-title-en"> : money · health</span></h1>
     </div>
 
     <!-- Feature list -->
     <div class="login-features">
+      <div class="login-feature">
+        <div class="login-feature-icon login-fi-teal">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M17 7.5a3.5 3.5 0 00-6-2.4L10 6l-1-.9A3.5 3.5 0 003 7.5c0 1 .4 1.9 1 2.5L10 16l6-6c.6-.6 1-1.5 1-2.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </div>
+        <span>체중 · 운동 · 물 · 컨디션 건강 기록</span>
+      </div>
       <div class="login-feature">
         <div class="login-feature-icon login-fi-blue">
           <svg viewBox="0 0 20 20" fill="none"><path d="M3 14l4-4 3 3 4-5 3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -102,8 +109,12 @@
 
 <div class="topbar" id="topbar" style="display:none">
   <div class="topbar-left" id="btn-topbar-home" style="cursor:pointer" role="button" tabindex="0" aria-label="홈으로 이동">
-    <div class="topbar-title">캐플</div>
-    <div class="topbar-sub">: cashflow</div>
+    <div class="topbar-title">라이프</div>
+    <div class="topbar-sub">: manager</div>
+  </div>
+  <div class="space-switch" role="group" aria-label="공간 전환">
+    <button type="button" data-space="money" class="on" aria-pressed="true">💰 자금</button>
+    <button type="button" data-space="health" aria-pressed="false">💪 건강</button>
   </div>
   <div class="topbar-right">
     <button class="topbar-search-btn" id="btn-open-search" title="검색" aria-label="검색">
@@ -131,6 +142,9 @@
 
       <!-- ── 이번 주 날짜 스트립 ── -->
       <div id="home-week-strip" style="margin-bottom:10px"></div>
+
+      <!-- ── 오늘의 건강 위젯 (건강 공간 요약) ── -->
+      <div id="home-health-widget"></div>
 
       <!-- ── 잔고 히어로 카드 ── -->
       <div class="balance-card" id="btn-open-balance">
@@ -867,7 +881,7 @@
         </div>
       </div>
       <div style="text-align:center;padding:20px;font-size:10px;color:var(--text3);line-height:1.8">
-        캐플 : cashflow · Ha-kunamatata<br>
+        라이프 매니저 · Ha-kunamatata<br>
         데이터는 Firebase에 동기화되어 저장됩니다
       </div>
     </div>
@@ -974,6 +988,11 @@
   <div id="portfolio-root"></div>
 </div>
 
+<!-- ⑩ 건강 공간 (라이프 매니저) -->
+<div class="page" id="page-health">
+  <div id="health-root"></div>
+</div>
+
 <!-- ── 바텀 탭 (9개 — 스크롤 가능) ── -->
 
 <nav class="bottom-nav" id="bottom-nav" style="display:none">
@@ -986,6 +1005,15 @@
   <button class="nav-btn" data-page="finance"><div class="nav-indicator"></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>투자</span></button>
   <button class="nav-btn" data-page="portfolio"><div class="nav-indicator"></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10H12z"/><line x1="12" y1="12" x2="12" y2="2"/></svg><span>관제</span></button>
   <button class="nav-btn" data-page="report"><div class="nav-indicator"></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>분석</span></button>
+</nav>
+
+<!-- ── 건강 공간 바텀 탭 ── -->
+<nav class="bottom-nav" id="health-nav" aria-label="건강 메뉴">
+  <button class="nav-btn active" data-htab="today"><div class="nav-indicator"></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M9 15.5l2 2 4-4"/></svg><span>오늘</span></button>
+  <button class="nav-btn" data-htab="records"><div class="nav-indicator"></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg><span>기록</span></button>
+  <button class="nav-btn" data-htab="stats"><div class="nav-indicator"></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg><span>통계</span></button>
+  <button class="nav-btn" data-htab="goals"><div class="nav-indicator"></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg><span>목표</span></button>
+  <button class="nav-btn" data-htab="exercise"><div class="nav-indicator"></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>운동</span></button>
 </nav>
 
 <!-- ── 시트들 ── -->

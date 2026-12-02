@@ -1,0 +1,510 @@
+// ════════════════════════════════════════════════════════
+// health/index.ts — 라이프 매니저 '건강' 공간
+//  · 자금 ⇄ 건강 공간 전환, 건강 하단 탭, 이벤트 처리
+//  · 데이터는 계정별 Firestore 문서(users/{uid}/data/health)와 실시간 동기화
+// ════════════════════════════════════════════════════════
+import './health.css';
+import * as D from './date';
+import * as A from './analytics';
+import { normalizeHealth, emptyHealth, uid as newId } from './model';
+import { getHealth, commitHealth, replaceHealth, startHealthSession, stopHealthSession, getSyncState } from './store';
+import { weightChart, completionChart, type Bar } from './charts';
+import * as V from './view';
+
+type Space = 'money' | 'health';
+const SPACE_KEY = 'lifemgr_space';
+
+const ui: V.UIState = {
+  tab: 'today',
+  date: D.today(),
+  range: 30,
+  editingEx: null,
+  draftEx: null,
+  recordLimit: 60,
+  recView: 'calendar',
+  month: D.today().slice(0, 7),
+  celebrate: false,
+};
+
+let loggedIn = false;
+const $ = (id: string) => document.getElementById(id);
+const h = () => getHealth();
+
+// ---------- toast ----------
+let toastEl: HTMLDivElement | null = null;
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
+function toast(msg: string, opts: { undo?: () => void; tone?: 'good' } = {}) {
+  if (!toastEl) {
+    toastEl = document.createElement('div');
+    toastEl.className = 'hl-toast';
+    toastEl.setAttribute('role', 'status');
+    toastEl.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toastEl);
+  }
+  const el = toastEl;
+  if (toastTimer) clearTimeout(toastTimer);
+  el.className = `hl-toast ${opts.tone || ''}`;
+  el.innerHTML = `<span>${V.esc(msg)}</span>${opts.undo ? '<button type="button">실행 취소</button>' : ''}`;
+  if (opts.undo) {
+    const undo = opts.undo;
+    (el.querySelector('button') as HTMLButtonElement).onclick = () => { undo(); el.classList.remove('show'); };
+  }
+  requestAnimationFrame(() => el.classList.add('show'));
+  toastTimer = setTimeout(() => el.classList.remove('show'), opts.undo ? 5000 : 2200);
+}
+
+function vibrate(p: number | number[] = 12) {
+  try { navigator.vibrate?.(p); } catch { /* 미지원 */ }
+}
+
+// ---------- commit ----------
+function checkBadges() {
+  const data = h();
+  const earned = A.badges(data).filter((b) => b.earned);
+  const fresh = earned.filter((b) => !data.prefs.seenBadges.includes(b.id));
+  if (!fresh.length) return null;
+  data.prefs.seenBadges = [...data.prefs.seenBadges, ...fresh.map((b) => b.id)];
+  return fresh[0];
+}
+
+function commit(msg?: string, opts?: { undo?: () => void; tone?: 'good' }) {
+  const badge = checkBadges();
+  if (!commitHealth()) toast('기기 저장 공간이 부족해요.');
+  else if (badge) toast(`🏅 배지 획득: ${badge.name}`, { tone: 'good' });
+  else if (msg) toast(msg, opts);
+  render();
+}
+
+function undoable(mutate: () => void, msg: string) {
+  const snap = JSON.stringify(h());
+  mutate();
+  commit(msg, {
+    undo: () => {
+      replaceHealth(normalizeHealth(JSON.parse(snap)));
+      render();
+      toast('되돌렸어요');
+    },
+  });
+}
+
+// ---------- render ----------
+function syncText() {
+  const s = getSyncState();
+  const base = '건강 기록은 구글 계정에 저장돼 휴대폰·PC에서 함께 쓸 수 있어요. 가계 공유 중이어도 건강 기록은 나만 볼 수 있어요.';
+  if (s === 'syncing') return `☁️ 동기화 중… ${base}`;
+  if (s === 'error') return `⚠️ 동기화 실패 — 인터넷 연결 후 자동으로 다시 시도해요. ${base}`;
+  if (s === 'synced') return `✅ 동기화됨. ${base}`;
+  return base;
+}
+
+function render() {
+  renderHomeWidget();
+  const root = $('health-root');
+  if (!root || !document.body.classList.contains('space-health')) return;
+  const data = h();
+  const views: Record<V.Tab, () => string> = {
+    today: () => V.viewToday(data, ui),
+    records: () => V.viewRecords(data, ui),
+    stats: () => V.viewStats(data, ui),
+    goals: () => V.viewGoals(data, ui, syncText()),
+    exercise: () => V.viewExercise(data, ui),
+  };
+  root.innerHTML = views[ui.tab]();
+  ui.celebrate = false;
+  document.querySelectorAll<HTMLElement>('#health-nav [data-htab]').forEach((b) => {
+    const on = b.dataset.htab === ui.tab;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  if (ui.tab === 'stats') drawStats();
+}
+
+function drawStats() {
+  const data = h();
+  const { start, end } = V.statRange(data, ui);
+  const pts = A.withTrend(A.weightSeries(data)).filter((p) => p.date >= start && p.date <= end);
+  const wEl = $('hl-chart-weight');
+  if (wEl) weightChart(wEl, pts, data.profile.goalWeight);
+  const eEl = $('hl-chart-ex');
+  if (!eEl) return;
+  const days = D.range(start, end);
+  let bars: Bar[];
+  if (days.length > 45) {
+    const groups = new Map<string, { s: number; d: number }>();
+    for (const d of days) {
+      const wk = D.weekStart(d);
+      if (!groups.has(wk)) groups.set(wk, { s: 0, d: 0 });
+      const c = A.dayCompletion(data, d);
+      groups.get(wk)!.s += c.scheduled;
+      groups.get(wk)!.d += c.done;
+    }
+    bars = [...groups].map(([wk, g]) => ({ label: D.short(wk), title: `${D.short(wk)} ~ ${D.short(D.add(wk, 6))}`, rate: g.s ? g.d / g.s : null, done: g.d, scheduled: g.s }));
+  } else {
+    bars = days.map((d) => {
+      const c = A.dayCompletion(data, d);
+      return { label: D.short(d), title: D.label(d), rate: c.scheduled ? c.done / c.scheduled : null, ...c };
+    });
+  }
+  completionChart(eEl, bars);
+}
+
+export function renderHomeWidget() {
+  const el = $('home-health-widget');
+  if (!el) return;
+  el.innerHTML = loggedIn ? V.homeWidget(h()) : '';
+}
+
+function setTab(tab: V.Tab) {
+  ui.tab = tab;
+  ui.editingEx = null;
+  ui.draftEx = null;
+  render();
+  const root = $('health-root');
+  if (root) { root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter'); }
+  window.scrollTo({ top: 0 });
+}
+
+// ---------- space ----------
+function applySpaceUI(space: Space) {
+  document.body.classList.toggle('space-health', space === 'health');
+  document.querySelectorAll<HTMLElement>('[data-space]').forEach((b) => {
+    const on = b.dataset.space === space;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  const nav = $('health-nav');
+  if (nav) nav.style.display = loggedIn && space === 'health' ? 'flex' : 'none';
+}
+
+export function setSpace(space: Space) {
+  try { localStorage.setItem(SPACE_KEY, space); } catch { /* 저장 불가 */ }
+  applySpaceUI(space);
+  if (space === 'health') {
+    document.querySelectorAll('.page').forEach((p) => p.classList.remove('active', 'nav-right', 'nav-left'));
+    $('page-health')?.classList.add('active');
+    setTab(ui.tab);
+  } else {
+    $('page-health')?.classList.remove('active');
+    // 자금 공간에서 마지막으로 보던 탭(없으면 홈)으로 복귀
+    const btn = (document.querySelector('#bottom-nav .nav-btn.active') || document.querySelector('#bottom-nav .nav-btn[data-page="home"]')) as HTMLElement | null;
+    btn?.click();
+  }
+}
+
+/** 자금 화면으로 이동하는 내비게이션이 일어나면 건강 공간을 빠져나온다 (ui.ts navigate에서 호출) */
+export function exitHealthSpace() {
+  if (!document.body.classList.contains('space-health')) return;
+  try { localStorage.setItem(SPACE_KEY, 'money'); } catch { /* 저장 불가 */ }
+  applySpaceUI('money');
+  $('page-health')?.classList.remove('active');
+}
+
+// ---------- 로그인 연동 ----------
+export function onHealthLogin(uid: string) {
+  loggedIn = true;
+  ui.date = D.today();
+  startHealthSession(uid, (reason) => {
+    render();
+    if (reason === 'sync') toast('🔄 다른 기기의 건강 기록을 반영했어요');
+  });
+  let saved: Space = 'money';
+  try { saved = (localStorage.getItem(SPACE_KEY) as Space) || 'money'; } catch { /* 저장 불가 */ }
+  if (saved === 'health') setSpace('health');
+  else applySpaceUI('money');
+  render();
+}
+
+export function onHealthLogout() {
+  loggedIn = false;
+  stopHealthSession();
+  document.body.classList.remove('space-health');
+  $('page-health')?.classList.remove('active');
+  const nav = $('health-nav');
+  if (nav) nav.style.display = 'none';
+  renderHomeWidget();
+}
+
+// ---------- 운동 기록 ----------
+function setExLog(id: string, next: { done: boolean; value?: number } | null) {
+  const data = h();
+  const before = A.dayCompletion(data, ui.date);
+  const log = (data.logs[ui.date] ||= {});
+  if (next == null) delete log[id];
+  else log[id] = next;
+  const after = A.dayCompletion(data, ui.date);
+  if (after.scheduled && after.done === after.scheduled && before.done < before.scheduled) {
+    ui.celebrate = true;
+    vibrate([20, 40, 20]);
+    commit('🎉 운동을 모두 완료했어요!', { tone: 'good' });
+  } else {
+    vibrate();
+    commit();
+  }
+}
+
+const numOf = (v: unknown) => {
+  const n = parseFloat(String(v ?? '').replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+};
+const roundTo = (v: number, step: number) => +v.toFixed((String(step).split('.')[1] || '').length);
+
+// ---------- events ----------
+function onClick(e: Event) {
+  const target = e.target as HTMLElement;
+  const sw = target.closest<HTMLElement>('[data-space]');
+  if (sw) { setSpace(sw.dataset.space as Space); return; }
+  const tabBtn = target.closest<HTMLElement>('[data-htab]');
+  if (tabBtn) { setTab(tabBtn.dataset.htab as V.Tab); return; }
+  const t = target.closest<HTMLElement>('[data-hact]');
+  if (!t || t.matches('input, textarea')) return;
+  const data = h();
+  switch (t.dataset.hact) {
+    case 'open-health': setSpace('health'); setTab('today'); break;
+    case 'tab': setTab(t.dataset.tab as V.Tab); break;
+    case 'pick-day': ui.date = t.dataset.date!; render(); break;
+    case 'week': {
+      const next = D.add(ui.date, Number(t.dataset.n));
+      ui.date = next > D.today() ? D.today() : next;
+      render();
+      break;
+    }
+    case 'go-today': ui.date = D.today(); render(); break;
+    case 'open-day': ui.date = t.dataset.date!; setTab('today'); break;
+    case 'more-records': ui.recordLimit += 60; render(); break;
+    case 'rec-view': ui.recView = t.dataset.v as 'calendar' | 'list'; render(); break;
+    case 'month': ui.month = D.shiftMonth(ui.month, Number(t.dataset.n)); render(); break;
+    case 'range': ui.range = t.dataset.v === 'all' ? 'all' : Number(t.dataset.v); render(); break;
+    case 'dismiss-onboarding': data.prefs.onboardingDismissed = true; commit(); break;
+    case 'w-step': {
+      const input = (t as HTMLButtonElement).form!.elements.namedItem('w') as HTMLInputElement;
+      const base = numOf(input.value) ?? numOf(input.placeholder) ?? 70;
+      input.value = Math.min(400, Math.max(20, base + Number(t.dataset.n))).toFixed(1);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      vibrate(5);
+      break;
+    }
+    case 'del-weight': {
+      const date = ui.date;
+      undoable(() => { delete data.weights[date]; }, `${D.short(date)} 체중 기록을 삭제했어요`);
+      break;
+    }
+    case 'toggle-ex': {
+      const ex = data.exercises.find((x) => x.id === t.dataset.id);
+      if (!ex) break;
+      const cur = data.logs[ui.date]?.[ex.id] || { done: false };
+      setExLog(ex.id, cur.done ? { ...cur, done: false } : { ...cur, done: true, value: cur.value ?? ex.target });
+      break;
+    }
+    case 'ex-step': {
+      const ex = data.exercises.find((x) => x.id === t.dataset.id);
+      if (!ex) break;
+      const cur = data.logs[ui.date]?.[ex.id];
+      const step = V.UNIT_STEP[ex.unit] ?? 1;
+      const v = Math.max(0, roundTo((cur?.value ?? 0) + step * Number(t.dataset.n), step));
+      setExLog(ex.id, { value: v, done: v >= ex.target });
+      break;
+    }
+    case 'water-set':
+    case 'water-add': {
+      const goal = data.profile.waterGoal || 8;
+      const before = data.water[ui.date] || 0;
+      const next = Math.max(0, Math.min(40, t.dataset.hact === 'water-set' ? Number(t.dataset.v) : before + Number(t.dataset.n)));
+      if (next === 0) delete data.water[ui.date];
+      else data.water[ui.date] = next;
+      vibrate(8);
+      if (before < goal && next >= goal) commit('💧 오늘 물 목표 달성!', { tone: 'good' });
+      else commit();
+      break;
+    }
+    case 'mood': {
+      const v = Number(t.dataset.v);
+      const j = (data.journal[ui.date] ||= {});
+      j.mood = j.mood === v ? null : v;
+      if (j.mood == null && !j.note) delete data.journal[ui.date];
+      vibrate(6);
+      commit();
+      break;
+    }
+    case 'preset': {
+      const p = V.PRESETS.find((x) => x.name === t.dataset.name);
+      if (!p) break;
+      ui.draftEx = { ...p, days: [0, 1, 2, 3, 4, 5, 6] };
+      render();
+      (document.querySelector('[data-hform="exercise"] [name="target"]') as HTMLInputElement | null)?.focus();
+      break;
+    }
+    case 'days': {
+      const sets: Record<string, number[]> = { all: [0, 1, 2, 3, 4, 5, 6], weekday: [1, 2, 3, 4, 5], mwf: [1, 3, 5], weekend: [0, 6] };
+      t.closest('form')!.querySelectorAll<HTMLInputElement>('input[name="days"]').forEach((c) => { c.checked = sets[t.dataset.v!].includes(Number(c.value)); });
+      break;
+    }
+    case 'edit-ex':
+      ui.editingEx = t.dataset.id!;
+      render();
+      $('hl-ex-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      break;
+    case 'cancel-edit': ui.editingEx = null; render(); break;
+    case 'del-ex': {
+      const ex = data.exercises.find((x) => x.id === t.dataset.id);
+      if (!ex) break;
+      undoable(() => {
+        const hasLogs = Object.values(data.logs).some((l) => l[ex.id]);
+        if (hasLogs) ex.archivedOn = D.today();
+        else data.exercises = data.exercises.filter((x) => x.id !== ex.id);
+        if (ui.editingEx === ex.id) ui.editingEx = null;
+      }, `'${ex.name}' 운동을 삭제했어요`);
+      break;
+    }
+    case 'export': exportData(); break;
+    case 'reset':
+      if (confirm('건강 기록(체중·운동·물·컨디션)과 목표를 모두 삭제할까요? 자금 데이터는 그대로예요.')) {
+        undoable(() => { replaceHealth(emptyHealth()); }, '건강 데이터를 모두 삭제했어요');
+      }
+      break;
+  }
+}
+
+function onInput(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const form = input.closest<HTMLFormElement>('[data-hform="weight"]');
+  if (!form) return;
+  const btn = form.querySelector('.save-btn') as HTMLElement;
+  const saved = numOf(form.dataset.saved);
+  const v = numOf(input.value);
+  const same = saved != null && v != null && Math.abs(saved - v) < 0.05;
+  form.closest('.hl-weight')?.classList.toggle('saved', same);
+  btn.innerHTML = same ? `${V.icon('check')}기록됨` : saved != null ? '수정 저장' : '기록하기';
+}
+
+function onChange(e: Event) {
+  const t = e.target as HTMLInputElement;
+  const data = h();
+  if (t.dataset.hact === 'ex-value') {
+    const ex = data.exercises.find((x) => x.id === t.dataset.id);
+    if (!ex) return;
+    const v = numOf(t.value);
+    setExLog(ex.id, v == null ? null : { value: Math.max(0, v), done: v >= ex.target });
+  } else if (t.dataset.hact === 'note') {
+    const note = t.value.trim();
+    const j = (data.journal[ui.date] ||= {});
+    j.note = note;
+    if (!note && j.mood == null) delete data.journal[ui.date];
+    commit('메모를 저장했어요');
+  } else if (t.dataset.hact === 'import') {
+    void importData(t.files?.[0]);
+    t.value = '';
+  }
+}
+
+function onSubmit(e: Event) {
+  const form = (e.target as HTMLElement).closest<HTMLFormElement>('[data-hform]');
+  if (!form) return;
+  e.preventDefault();
+  const fd = new FormData(form);
+  const data = h();
+  switch (form.dataset.hform) {
+    case 'weight': {
+      const w = numOf(fd.get('w'));
+      if (w == null) return toast('체중을 입력해주세요');
+      if (w < 20 || w > 400) return toast('20~400kg 사이로 입력해주세요');
+      const had = data.weights[ui.date] != null;
+      data.weights[ui.date] = Math.round(w * 10) / 10;
+      (document.activeElement as HTMLElement | null)?.blur();
+      vibrate();
+      commit(had ? '체중을 수정했어요' : '체중을 기록했어요');
+      break;
+    }
+    case 'body': {
+      const fat = numOf(fd.get('fat')), muscle = numOf(fd.get('muscle')), waist = numOf(fd.get('waist'));
+      if (fat != null && (fat < 2 || fat > 70)) return toast('체지방률은 2~70% 사이로 입력해주세요');
+      if (fat == null && muscle == null && waist == null) delete data.body[ui.date];
+      else data.body[ui.date] = { fat, muscle, waist };
+      commit('체성분을 저장했어요');
+      break;
+    }
+    case 'exercise': {
+      const name = String(fd.get('name') || '').trim();
+      const target = numOf(fd.get('target'));
+      const days = fd.getAll('days').map(Number);
+      if (!name) return toast('운동 이름을 입력해주세요');
+      if (!target || target <= 0) return toast('하루 목표량을 입력해주세요');
+      if (!days.length) return toast('요일을 하나 이상 선택해주세요');
+      const patch = { name, target, unit: String(fd.get('unit')), days };
+      const editing = data.exercises.find((x) => x.id === ui.editingEx);
+      if (editing) Object.assign(editing, patch);
+      else data.exercises.push({ id: newId(), ...patch, createdOn: D.today(), archivedOn: null });
+      ui.editingEx = null;
+      ui.draftEx = null;
+      commit(editing ? '운동을 수정했어요' : `'${name}' 운동을 추가했어요`);
+      break;
+    }
+    case 'profile': {
+      const g = numOf(fd.get('goalWeight')), hgt = numOf(fd.get('height')), s = numOf(fd.get('startWeight'));
+      const water = numOf(fd.get('waterGoal')), step = numOf(fd.get('milestoneStep'));
+      if ((g != null && (g < 20 || g > 400)) || (s != null && (s < 20 || s > 400))) return toast('체중은 20~400kg 사이로 입력해주세요');
+      if (hgt != null && (hgt < 100 || hgt > 250)) return toast('키는 100~250cm 사이로 입력해주세요');
+      Object.assign(data.profile, {
+        goalWeight: g, height: hgt, startWeight: s,
+        startDate: (fd.get('startDate') as string) || null,
+        goalDate: (fd.get('goalDate') as string) || null,
+        waterGoal: water && water >= 1 ? Math.round(water) : 8,
+        milestoneStep: step && step >= 0.5 ? step : 2,
+      });
+      commit('목표를 저장했어요');
+      break;
+    }
+  }
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(h(), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `life-manager-health-${D.today()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('백업 파일을 저장했어요');
+}
+
+async function importData(file?: File) {
+  if (!file) return;
+  try {
+    const raw = JSON.parse(await file.text());
+    if (!raw || typeof raw !== 'object' || !('weights' in raw || 'exercises' in raw)) throw new Error('건강 백업 파일이 아니에요.');
+    const next = normalizeHealth(raw);
+    if (!confirm('현재 건강 기록을 백업 파일 내용으로 바꿀까요?')) return;
+    undoable(() => { replaceHealth(next); }, '백업을 불러왔어요');
+  } catch (err) {
+    toast((err as Error).message || '불러오기에 실패했어요');
+  }
+}
+
+// ---------- init ----------
+export function initHealth() {
+  document.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('#page-health, #health-nav, #home-health-widget, .space-switch')) onClick(e);
+  });
+  const page = $('page-health');
+  page?.addEventListener('input', onInput);
+  page?.addEventListener('change', onChange);
+  page?.addEventListener('submit', onSubmit);
+  document.addEventListener('health:sync', () => { if (ui.tab === 'goals') render(); });
+
+  let resizeT: ReturnType<typeof setTimeout> | null = null;
+  window.addEventListener('resize', () => {
+    if (resizeT) clearTimeout(resizeT);
+    resizeT = setTimeout(() => { if (ui.tab === 'stats' && document.body.classList.contains('space-health')) drawStats(); }, 150);
+  });
+
+  // 자정 넘어 앱으로 돌아오면 '오늘'로 맞춤
+  let lastToday = D.today();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && D.today() !== lastToday) {
+      if (ui.date === lastToday) ui.date = D.today();
+      lastToday = D.today();
+      render();
+    }
+  });
+}
