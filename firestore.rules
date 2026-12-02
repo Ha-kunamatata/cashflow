@@ -53,7 +53,10 @@ service cloud.firestore {
       allow update: if isSignedIn() && ownerUnchanged() && (
         (onlyMemberFields() && (isJoin() || isLeave())) || isMemberEdit()
       );
-      allow delete: if false;
+      // 마지막 남은 멤버가 계정을 삭제할 때만 가계 자체를 지울 수 있다
+      allow delete: if isSignedIn()
+        && resource.data.members.size() == 1
+        && request.auth.uid in resource.data.members;
     }
 
     // 가계 공유 데이터: 해당 household의 멤버만 읽기/쓰기
@@ -67,7 +70,7 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create: if isSignedIn() && request.auth.uid == request.resource.data.publisherUid;
       allow update: if isSignedIn() && request.auth.uid == resource.data.publisherUid;
-      allow delete: if false;
+      allow delete: if isSignedIn() && request.auth.uid == resource.data.publisherUid;
     }
 
     match /{document=**} {

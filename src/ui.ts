@@ -1020,7 +1020,7 @@ export function exportData() {
   a.href = URL.createObjectURL(
     new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
   );
-  a.download = `cashflow_${dateKey(today())}.json`;
+  a.download = `lifemanager_${dateKey(today())}.json`;
   a.click();
 }
 
@@ -1039,7 +1039,7 @@ export function exportCsvData() {
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([BOM + rows.join('\n')], { type: 'text/csv;charset=utf-8;' }));
-  a.download = `cashflow_${dateKey(today())}.csv`;
+  a.download = `lifemanager_${dateKey(today())}.csv`;
   a.click();
 }
 
@@ -1180,7 +1180,7 @@ export function initGeminiKeyUI() {
   if (!hasGeminiKey()) {
     const content = document.getElementById('ai-insight-content');
     if (content) {
-      content.innerHTML = `🤖 AI 인사이트를 사용하려면 설정 탭에서 Gemini API 키를 입력하세요. (무료) <button class="btn btn-ghost" onclick="window._nav?.('settings')" style="font-size:11px;padding:3px 8px;margin-left:4px"><div class="ripple-container"></div>설정으로 →</button>`;
+      content.innerHTML = `🤖 AI 인사이트를 사용하려면 설정 탭에서 Gemini API 키를 입력하세요. (무료) <button class="btn btn-ghost" data-nav="settings" style="font-size:11px;padding:3px 8px;margin-left:4px"><div class="ripple-container"></div>설정으로 →</button>`;
     }
   }
 }
@@ -1211,7 +1211,7 @@ export function saveGeminiKey() {
   } else {
     const content = document.getElementById('ai-insight-content');
     if (content) {
-      content.innerHTML = `🤖 AI 인사이트를 사용하려면 설정 탭에서 Gemini API 키를 입력하세요. (무료) <button class="btn btn-ghost" onclick="window._nav?.('settings')" style="font-size:11px;padding:3px 8px;margin-left:4px"><div class="ripple-container"></div>설정으로 →</button>`;
+      content.innerHTML = `🤖 AI 인사이트를 사용하려면 설정 탭에서 Gemini API 키를 입력하세요. (무료) <button class="btn btn-ghost" data-nav="settings" style="font-size:11px;padding:3px 8px;margin-left:4px"><div class="ripple-container"></div>설정으로 →</button>`;
     }
   }
 }
