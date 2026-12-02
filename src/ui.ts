@@ -1020,7 +1020,7 @@ export function exportData() {
   a.href = URL.createObjectURL(
     new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
   );
-  a.download = `lifemanager_${dateKey(today())}.json`;
+  a.download = `jalsalja_${dateKey(today())}.json`;
   a.click();
 }
 
@@ -1039,7 +1039,7 @@ export function exportCsvData() {
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([BOM + rows.join('\n')], { type: 'text/csv;charset=utf-8;' }));
-  a.download = `lifemanager_${dateKey(today())}.csv`;
+  a.download = `jalsalja_${dateKey(today())}.csv`;
   a.click();
 }
 
