@@ -4,6 +4,7 @@
 // @ts-nocheck
 import './styles/style.css';
 import { initHealth, onHealthLogin, onHealthLogout } from './health';
+import { hasGeminiKey } from './ai';
 
 import {
   initAuth,
@@ -45,23 +46,18 @@ import {
   setLedgerSubTab,
   setLedgerStatsTab,
   renderLedgerStats,
-  renderHouseLevel,
   currentLedgerYear,
   currentLedgerMonth,
   renderWishlist,
   setWishFilter,
   renderFinance,
-  refreshAllStocks,
   setFinActiveTab,
   renderCardDefs,
   getWishSelectedIds,
   clearWishSelection,
   renderHouseholdSection,
-  setSimCategory,
-  updateSimResult,
   renderWeeklyCoachingCard,
   setTrendCategory,
-  saveReportCard,
   renderHomeBudgetBars,
   renderHomeForecastWidget,
 } from './render';
@@ -107,8 +103,6 @@ import {
   deleteGoal,
   initGeminiKeyUI,
   saveGeminiKey,
-  initAlphaVantageKey,
-  saveAlphaVantageKey,
   refreshHomeInsight,
   runLedgerAIAnalysis,
   openAIChat,
@@ -124,7 +118,6 @@ import {
   getBudgetMonth,
   applyBudgetSuggestion,
   checkSalaryEvent,
-  runBadgeCheck,
   openGoalJoinSheet,
   joinGoalByCode,
   generateGoalShareCode,
@@ -179,10 +172,17 @@ import {
   escapeHtml,
 } from './utils';
 
-import { BADGE_DEFS, RARITY_CONFIG } from './streak';
 
 // ── 리플 초기화 ────────────────────────────────────────
 initRipple();
+
+// ── AI 기능은 설정 > 고급 기능에서 키를 등록한 경우에만 노출 ──
+document.body.classList.toggle('no-ai', !hasGeminiKey());
+if (!hasGeminiKey()) {
+  // 홈 위젯 스택에서 AI 슬라이드를 빼서 빈 안내 카드가 보이지 않게 한다
+  document.getElementById('ai-insight-card')?.closest('.ws-slide')?.remove();
+  document.querySelector('[data-stack="assets"] .ws-dot[data-target="1"]')?.remove();
+}
 
 // ── 홈 위젯 스택 (모바일: 실시간 드래그 스와이프 / 데스크탑: 전체 표시) ─
 (function _initWidgetStacks() {
@@ -465,48 +465,6 @@ document.addEventListener('click', e => {
   if (preset) applyAccentColor(preset);
 });
 
-// ── 컨페티 애니메이션 ──────────────────────────────────
-window.launchConfetti = function(duration = 3200) {
-  const canvas = document.getElementById('confetti-canvas');
-  if (!canvas) return;
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-  canvas.style.display = 'block';
-  const ctx = canvas.getContext('2d');
-  const colors = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#a78bfa', '#34d399', '#fbbf24', '#60a5fa'];
-  const particles = Array.from({ length: 90 }, () => ({
-    x: Math.random() * canvas.width,
-    y: -10 - Math.random() * 80,
-    w: Math.random() * 9 + 4,
-    h: Math.random() * 6 + 3,
-    color: colors[Math.floor(Math.random() * colors.length)],
-    vx: (Math.random() - 0.5) * 4,
-    vy: Math.random() * 4 + 2,
-    rot: Math.random() * 360,
-    rotV: (Math.random() - 0.5) * 9,
-    alpha: 1,
-  }));
-  const end = Date.now() + duration;
-  function frame() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const now = Date.now();
-    const ratio = Math.max(0, (end - now) / duration);
-    particles.forEach(p => {
-      p.x += p.vx; p.y += p.vy; p.rot += p.rotV; p.vy += 0.06;
-      p.alpha = Math.min(1, ratio * 3);
-      ctx.save();
-      ctx.globalAlpha = p.alpha;
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot * Math.PI / 180);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-      ctx.restore();
-    });
-    if (now < end) requestAnimationFrame(frame);
-    else canvas.style.display = 'none';
-  }
-  requestAnimationFrame(frame);
-};
 
 // ── 로컬 알림 체크 ──────────────────────────────────────
 const _NOTIF_CACHE_KEY = 'cashflow_notif_sent';
@@ -733,7 +691,7 @@ initAuth(
     if (settingsEmail) settingsEmail.textContent = user.email || '-';
     if (settingsAvatar) {
       settingsAvatar.innerHTML = user.photoURL
-        ? `<img src="${user.photoURL}" referrerpolicy="no-referrer">`
+        ? `<img src="${escapeHtml(user.photoURL)}" alt="" referrerpolicy="no-referrer">`
         : (user.displayName || user.email || '?')[0].toUpperCase();
     }
 
@@ -777,12 +735,10 @@ initAuth(
 
     // AI 초기화
     initGeminiKeyUI();
-    initAlphaVantageKey();
     refreshHomeInsight();
 
     // 월급날 이벤트 & 배지 체크
     checkSalaryEvent();
-    runBadgeCheck();
 
     // 알림 설정 UI 상태 반영 + 이미 허용된 경우에만 로컬 알림 체크 (비동기)
     _updateNotificationSettingsUI();
@@ -911,11 +867,6 @@ document.querySelectorAll('.nav-btn[data-page]').forEach((btn) => {
 });
 
 // 만약에 시뮬레이터
-document.getElementById('sim-cat-chips')?.addEventListener('click', e => {
-  const btn = e.target.closest('[data-sim-cat]');
-  if (btn) setSimCategory(btn.dataset.simCat);
-});
-document.getElementById('sim-slider')?.addEventListener('input', updateSimResult);
 
 // 가계 공유 — 이벤트 위임 (내용이 동적으로 교체되므로)
 document.getElementById('household-card')?.addEventListener('click', e => {
@@ -1296,6 +1247,10 @@ document.getElementById('btn-reset')?.addEventListener('click', () => {
 document.getElementById('btn-balance-submit')?.addEventListener('click', submitBalanceSheet);
 document.getElementById('btn-balance-cancel')?.addEventListener('click', () => closeSheet('balance-sheet'));
 document.getElementById('balance-sheet')?.addEventListener('click', (e) => closeSheetOutside(e, 'balance-sheet'));
+document.getElementById('wish-analyze-sheet')?.addEventListener('click', (e) => closeSheetOutside(e, 'wish-analyze-sheet'));
+document.querySelectorAll<HTMLElement>('[data-close-sheet]').forEach((b) =>
+  b.addEventListener('click', () => closeSheet(b.dataset.closeSheet!)),
+);
 document.getElementById('balance-sheet-input')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') submitBalanceSheet();
 });
@@ -1371,7 +1326,6 @@ document.getElementById('budget-page-content')?.addEventListener('click', (e) =>
 });
 
 // AI 기능
-document.getElementById('btn-save-report-card')?.addEventListener('click', saveReportCard);
 document.getElementById('btn-coaching-refresh')?.addEventListener('click', () => renderWeeklyCoachingCard(true));
 document.getElementById('btn-save-gemini-key')?.addEventListener('click', saveGeminiKey);
 document.getElementById('btn-gemini-help')?.addEventListener('click', () => {
@@ -1382,7 +1336,6 @@ document.getElementById('btn-gemini-help')?.addEventListener('click', () => {
   panel.style.display = open ? 'none' : 'block';
   if (btn) btn.style.background = open ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.28)';
 });
-document.getElementById('btn-save-alpha-key')?.addEventListener('click', saveAlphaVantageKey);
 document.getElementById('btn-ai-insight-refresh')?.addEventListener('click', () => refreshHomeInsight(true));
 document.getElementById('btn-ai-insight-expand')?.addEventListener('click', () => openSheet('ai-insight-full-sheet'));
 document.getElementById('btn-ai-insight-full-close')?.addEventListener('click', () => closeSheet('ai-insight-full-sheet'));
@@ -1518,7 +1471,7 @@ function _showSalaryDetailSheet() {
       }
       const rows = incomeEntries.map(e=>`
         <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
-          <div><div style="font-size:13px;font-weight:700;color:var(--text)">${e.name}</div>
+          <div><div style="font-size:13px;font-weight:700;color:var(--text)">${escapeHtml(e.name)}</div>
           <div style="font-size:11px;color:var(--text3)">매월 ${e.day}일 · ${e.category||'수입'}</div></div>
           <div style="font-family:var(--mono);font-size:14px;font-weight:800;color:var(--green2)">+${fmtShort(e.amount)}</div>
         </div>`).join('');
@@ -1585,71 +1538,7 @@ function _showSpaceDetailSheet() {
   });
 }
 
-// ══════════════════════════════════════════════════════════════
-// 하우스 레벨 카드 상세 팝업
-// ══════════════════════════════════════════════════════════════
-function _renderHouseDetailSheet() {
-  import('./assets').then(({ getTotalAssets, getHouseLevel, HOUSE_LEVELS }) => {
-    import('./utils').then(({ fmtShort }) => {
-      import('./state').then(({ state: s }) => {
-        const totalAssets = getTotalAssets(s.assets);
-        const level = getHouseLevel(totalAssets);
-        const pct = level.next && level.next > 0
-          ? Math.min(100, Math.round((totalAssets / level.next) * 100))
-          : 100;
 
-        const el = document.getElementById('house-detail-content');
-        if (!el) return;
-
-        const allLevels = HOUSE_LEVELS.map((l, i) => {
-          const isActive = i === level.index;
-          const isPast = i < level.index;
-          const needed = l.min <= totalAssets ? '달성!' : fmtShort(l.min - totalAssets) + ' 필요';
-          return `
-            <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;margin-bottom:6px;
-              background:${isActive ? l.color + '18' : isPast ? 'rgba(255,255,255,0.03)' : 'transparent'};
-              border:1px solid ${isActive ? l.color + '44' : 'var(--border)'};opacity:${isPast ? 0.75 : 1}">
-              <div style="font-size:${isActive ? 30 : 20}px;line-height:1;min-width:32px;text-align:center;filter:${isPast||isActive?'none':'grayscale(1) opacity(0.35)'}">${l.icon}</div>
-              <div style="flex:1;min-width:0">
-                <div style="display:flex;align-items:center;gap:5px;margin-bottom:2px;flex-wrap:wrap">
-                  <span style="font-size:${isActive?14:12}px;font-weight:${isActive?900:700};color:${isActive?l.color:isPast?'var(--text2)':'var(--text3)'}">${l.label}</span>
-                  <span style="font-size:8px;padding:1px 5px;border-radius:4px;font-weight:800;background:${l.color}22;color:${l.color}">${l.sublabel}</span>
-                  ${isPast ? '<span style="font-size:9px;color:#10b981;font-weight:700">✓ 달성</span>' : ''}
-                  ${isActive ? '<span style="font-size:9px;color:var(--accent2);font-weight:800">◀ 현재</span>' : ''}
-                </div>
-                <div style="font-size:9px;color:var(--text3)">${l.min > -Infinity ? fmtShort(l.min) : '0'}${l.max < Infinity ? ` ~ ${fmtShort(l.max)}` : '+'} · ${needed}</div>
-                ${isActive && level.next ? `<div style="margin-top:4px;height:3px;background:var(--bg3);border-radius:2px"><div style="height:3px;width:${pct}%;background:${l.color};border-radius:2px"></div></div>` : ''}
-              </div>
-            </div>`;
-        }).join('');
-
-        el.innerHTML = `
-          <div style="text-align:center;padding:12px 0 16px">
-            <div style="font-size:52px;filter:drop-shadow(0 4px 12px ${level.color}88)">${level.icon}</div>
-            <div style="font-size:22px;font-weight:900;color:${level.color};margin-top:6px">${level.label}</div>
-            <div style="font-size:11px;color:var(--text3)">${level.sublabel} · 순자산 ${fmtShort(totalAssets)}</div>
-            <div style="font-size:12px;color:var(--text2);margin-top:8px;line-height:1.7;white-space:pre-line;word-break:keep-all">${level.desc}</div>
-            <div style="margin-top:10px;padding:8px 12px;border-radius:10px;background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.2)">
-              <div style="font-size:10px;color:var(--accent2);font-weight:700">💡 ${level.tip}</div>
-            </div>
-            ${level.bonus !== '없음' ? `<div style="margin-top:8px;padding:7px 12px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2)"><div style="font-size:10px;color:#10b981;font-weight:700">🏆 ${level.bonus}</div></div>` : ''}
-          </div>
-          <div style="font-size:12px;font-weight:900;color:var(--text);margin-bottom:8px;padding:0 2px">📊 전체 레벨 로드맵 (${level.index+1}/${HOUSE_LEVELS.length})</div>
-          ${allLevels}
-        `;
-      });
-    });
-  });
-}
-
-document.getElementById('page-home')?.addEventListener('click', (e) => {
-  const card = e.target.closest('#house-level-card[data-house-detail]');
-  if (!card) return;
-  _renderHouseDetailSheet();
-  openSheet('house-detail-sheet');
-});
-document.getElementById('btn-house-detail-close')?.addEventListener('click', () => closeSheet('house-detail-sheet'));
-document.getElementById('house-detail-sheet')?.addEventListener('click', (e) => closeSheetOutside(e, 'house-detail-sheet'));
 
 // ══════════════════════════════════════════════════════════════
 // 다가오는 입출금 행 클릭 → 상세 팝업
@@ -1932,7 +1821,6 @@ document.getElementById('watchlist-form-save')?.addEventListener('click', saveWa
 document.getElementById('watchlist-form-cancel')?.addEventListener('click', hideWatchlistForm);
 document.getElementById('watchlist-form-overlay')?.addEventListener('click', (e) => closeSheetOutside(e, 'watchlist-form-overlay'));
 
-document.getElementById('btn-finance-refresh')?.addEventListener('click', () => refreshAllStocks(true));
 
 // 내부 탭 전환
 document.getElementById('fin-inner-tabs')?.addEventListener('click', (e) => {
@@ -1958,103 +1846,9 @@ document.getElementById('fin-main-container')?.addEventListener('click', (e) => 
   if (delBtn) deleteWatchlistItem(delBtn.dataset.symbol);
 });
 
-// ══════════════════════════════════════════════════════════════
-// 배지 카테고리 필터
-// ══════════════════════════════════════════════════════════════
-document.getElementById('assets-page-content')?.addEventListener('click', (e) => {
-  const btn = e.target.closest('.badge-filter-btn');
-  if (!btn) return;
-  const cat = btn.dataset.cat;
-  document.querySelectorAll('.badge-filter-btn').forEach(b => {
-    const isActive = b.dataset.cat === cat;
-    b.classList.toggle('active', isActive);
-    b.style.background = isActive ? 'var(--accent)' : 'var(--bg3)';
-    b.style.color = isActive ? '#fff' : 'var(--text2)';
-  });
-  document.querySelectorAll('#badge-grid-main .badge-item').forEach(item => {
-    item.style.display = (cat === '전체' || item.dataset.badgeCat === cat) ? '' : 'none';
-  });
-});
 
-// ══════════════════════════════════════════════════════════════
-// 배지 도감 팝업
-// ══════════════════════════════════════════════════════════════
-document.getElementById('assets-page-content')?.addEventListener('click', (e) => {
-  const item = e.target.closest('.badge-item[data-badge-id]');
-  if (!item) return;
-  openBadgeDetail(item.dataset.badgeId);
-});
 
-function openBadgeDetail(badgeId) {
-  const b = BADGE_DEFS.find(x => x.id === badgeId);
-  if (!b) return;
-  const earned = (state.badges || []).includes(b.id);
-  const r = RARITY_CONFIG[b.rarity] || RARITY_CONFIG.common;
 
-  document.getElementById('badge-detail-icon').textContent = b.icon;
-  document.getElementById('badge-detail-label').textContent = b.label;
-  document.getElementById('badge-detail-desc').textContent = b.desc;
-  document.getElementById('badge-detail-cat').textContent = `# ${b.category}`;
-
-  const chip = document.getElementById('badge-detail-rarity-chip');
-  chip.textContent = r.label;
-  chip.style.background = r.bg;
-  chip.style.color = r.color;
-  chip.style.border = `1px solid ${r.border}`;
-
-  const iconWrap = document.getElementById('badge-detail-icon-wrap');
-  iconWrap.style.background = earned ? r.bg : 'rgba(100,116,139,0.12)';
-  iconWrap.style.borderColor = earned ? r.border : 'rgba(100,116,139,0.2)';
-  iconWrap.style.boxShadow = earned && r.glow ? `0 0 32px ${r.color}66` : 'none';
-  // restart animation
-  iconWrap.style.animation = 'none';
-  requestAnimationFrame(() => { iconWrap.style.animation = 'badgeIconPop 0.55s cubic-bezier(0.34,1.56,0.64,1)'; });
-
-  const statusEl = document.getElementById('badge-detail-status');
-  if (earned) {
-    statusEl.textContent = '✅ 획득 완료!';
-    statusEl.style.background = `${r.bg}`;
-    statusEl.style.color = r.color;
-    statusEl.style.border = `1px solid ${r.border}`;
-  } else {
-    statusEl.textContent = `🔒 미획득 — ${b.desc}`;
-    statusEl.style.background = 'rgba(100,116,139,0.08)';
-    statusEl.style.color = 'var(--text3)';
-    statusEl.style.border = '1px solid rgba(100,116,139,0.2)';
-  }
-
-  const glow = document.getElementById('badge-detail-glow');
-  glow.style.background = earned ? `radial-gradient(ellipse at 50% 0%, ${r.color}22 0%, transparent 70%)` : 'none';
-
-  // 파티클 (legendary + earned만)
-  const particles = document.getElementById('badge-detail-particles');
-  particles.innerHTML = '';
-  if (earned && b.rarity === 'legendary') {
-    _spawnBadgeParticles(particles, r.color);
-  }
-
-  openSheet('badge-detail-overlay');
-}
-
-function _spawnBadgeParticles(container, color) {
-  const shapes = ['●', '★', '◆', '▲', '✦'];
-  const colors = [color, '#fbbf24', '#f472b6', '#34d399', '#60a5fa'];
-  for (let i = 0; i < 22; i++) {
-    const el = document.createElement('div');
-    const size = 8 + Math.random() * 10;
-    const x = 10 + Math.random() * 80;
-    const delay = Math.random() * 0.8;
-    const dur = 1.0 + Math.random() * 0.8;
-    const anim = Math.random() > 0.5 ? 'badgeParticleFall' : 'badgeParticleFloat';
-    el.textContent = shapes[Math.floor(Math.random() * shapes.length)];
-    el.style.cssText = `position:absolute;left:${x}%;top:${10 + Math.random() * 40}%;font-size:${size}px;color:${colors[i % colors.length]};opacity:0.9;animation:${anim} ${dur}s ease ${delay}s both;pointer-events:none`;
-    container.appendChild(el);
-  }
-}
-
-window.closeBadgeDetail = function() {
-  closeSheet('badge-detail-overlay');
-};
 
 // 상세 시트 닫기 버튼
 ['today','salary','space'].forEach(type => {

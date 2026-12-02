@@ -2,9 +2,9 @@
 // render.js — 화면 렌더링
 // ════════════════════════════════════════════════════════
 import { DAYS_KR, CAT_COLORS, LEDGER_CAT_COLORS, LEDGER_CATEGORIES, LEDGER_INCOME_CATEGORIES, CAT_ICONS } from './config';
-import { ASSET_TYPES, ASSET_PURPOSES, PURPOSE_COLORS, getTotalAssets, getUsableMoney, getAssetsByPurpose, getHouseLevel, HOUSE_LEVELS } from './assets';
+import { ASSET_TYPES, ASSET_PURPOSES, PURPOSE_COLORS, getTotalAssets, getUsableMoney, getAssetsByPurpose } from './assets';
 import { getMonthBudget, getMonthActual } from './budget';
-import { computeStreak, BADGE_DEFS, RARITY_CONFIG } from './streak';
+import { computeStreak } from './streak';
 import { detectRecurringPatterns } from './recurring';
 import {
   today,
@@ -17,9 +17,7 @@ import {
   animateNumber,
   escapeHtml,
 } from './utils';
-import { state, DEFAULT_CARDS } from './state';
-import { renderPortfolio } from './portfolioView';
-export { renderPortfolio };
+import { state, save, DEFAULT_CARDS } from './state';
 import { buildForecast, getCards, simulateWishPurchase } from './forecast';
 import { hasGeminiKey, renderMarkdown, getWeeklyCoachingInsight } from './ai';
 
@@ -28,9 +26,6 @@ let _forecastFilter = 'all';
 let _entryFilter = '전체';
 let _annualReviewYear = null;
 let _annualReviewListenerReady = false;
-let _simCategory = null;
-let _simCurrentAvg = 0;
-const _celebratedGoals = new Set();
 
 export let currentLedgerYear = today().getFullYear();
 export let currentLedgerMonth = today().getMonth();
@@ -139,7 +134,6 @@ export function renderAll() {
   if (activePage?.id === 'page-assets') renderAssets();
   if (activePage?.id === 'page-wishlist') renderWishlist();
   if (activePage?.id === 'page-finance') renderFinance();
-  if (activePage?.id === 'page-portfolio') renderPortfolio();
 }
 
 export function renderSettingsStats() {
@@ -547,8 +541,8 @@ function renderWeekStrip() {
 // 반복 패턴 감지 힌트
 // ════════════════════════════════════════════════════════
 function _renderRecurringHint() {
-  // house-level-card 앞에 동적으로 삽입
-  const anchor = document.getElementById('house-level-card');
+  // 자산 & 인사이트 스택 앞에 동적으로 삽입
+  const anchor = document.getElementById('health-score-mini');
   if (!anchor) return;
   const existing = document.getElementById('recurring-hint-card');
 
@@ -658,6 +652,8 @@ function _renderCatInsightBanner() {
 // 홈
 // ════════════════════════════════════════════════════════
 export function renderHome() {
+  const monthBadge = document.getElementById('hero-month-badge');
+  if (monthBadge) monthBadge.textContent = `${today().getMonth() + 1}월`;
   const balEl = document.getElementById('balance-display');
   if (!balEl) return;
 
@@ -800,7 +796,8 @@ export function renderHome() {
       const remaining = monthlyIncome - monthlyExpense - checkTotal;
       chips += `<span class="info-chip ${remaining < 0 ? 'warning' : ''}" data-chip="space" style="cursor:pointer">📊 여유 ${remaining >= 0 ? fmtShort(remaining) : '-' + fmtShort(-remaining)}</span>`;
     }
-    chipsEl.innerHTML = chips;
+    // 연속 기록 칩 자리는 유지 (renderStreak가 채움)
+    chipsEl.innerHTML = '<span class="streak-chip" id="streak-chip-home" style="display:none"></span>' + chips;
     chipsEl.style.display = chips ? 'flex' : 'none';
   }
 
@@ -904,7 +901,6 @@ export function renderHome() {
   _renderRecurringHint();
 
   // ── 하우스 레벨 & 스트릭 ───────────────────────────────
-  renderHouseLevel();
   renderStreak();
 
   const fc = buildForecast(365);
@@ -2016,7 +2012,7 @@ function _renderMonthlyStats() {
     donutLegend += `
       <div class="lstat-cat-row stagger-item" style="--stagger-idx:${ci}">
         <span class="lstat-cat-dot" style="background:${col}"></span>
-        <span class="lstat-cat-name">${cat}</span>
+        <span class="lstat-cat-name">${escapeHtml(cat)}</span>
         <div class="lstat-cat-bar"><div style="width:${pct}%;background:${col};height:100%;border-radius:4px;opacity:.85"></div></div>
         <span class="lstat-cat-amt">${fmtShort(amt)}</span>
       </div>`;
@@ -2415,110 +2411,8 @@ function _buildDonutSvg(cats, total, R = 52, CX = 60, CY = 60) {
   return paths;
 }
 
-// ════════════════════════════════════════════════════════
-// 만약에 시뮬레이터
-// ════════════════════════════════════════════════════════
-export function renderSimulator() {
-  const chipsEl = document.getElementById('sim-cat-chips');
-  if (!chipsEl) return;
 
-  // 최근 3개월 카테고리별 지출 평균 계산
-  const now = today();
-  const catTotals = {}, catMonths = {};
-  for (let i = 1; i <= 3; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const prefix = `${d.getFullYear()}-${p2(d.getMonth() + 1)}`;
-    for (const [dk, items] of Object.entries(state.ledgerData || {})) {
-      if (!dk.startsWith(prefix)) continue;
-      for (const item of items) {
-        if (item.type !== 'expense') continue;
-        catTotals[item.category] = (catTotals[item.category] || 0) + item.amount;
-        catMonths[item.category] = new Set([...(catMonths[item.category] || []), prefix]);
-      }
-    }
-  }
-  const cats = Object.entries(catTotals)
-    .map(([cat, total]) => ({ cat, avg: Math.round(total / (catMonths[cat]?.size || 1)) }))
-    .filter(c => c.avg > 0)
-    .sort((a, b) => b.avg - a.avg)
-    .slice(0, 8);
 
-  if (!cats.length) {
-    chipsEl.innerHTML = '<div style="font-size:12px;color:var(--text3)">가계부 데이터가 쌓이면 시뮬레이터를 사용할 수 있어요</div>';
-    return;
-  }
-
-  chipsEl.innerHTML = cats.map(c =>
-    `<button class="ledger-tag-btn${_simCategory === c.cat ? ' active' : ''}" data-sim-cat="${escapeHtml(c.cat)}">${escapeHtml(c.cat)} <span style="font-size:9px;opacity:.7">${fmtShort(c.avg)}</span></button>`
-  ).join('');
-
-  updateSimResult();
-}
-
-export function setSimCategory(cat) {
-  const now = today();
-  let total = 0, months = 0;
-  for (let i = 1; i <= 3; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const prefix = `${d.getFullYear()}-${p2(d.getMonth() + 1)}`;
-    let monthTotal = 0;
-    for (const [dk, items] of Object.entries(state.ledgerData || {})) {
-      if (!dk.startsWith(prefix)) continue;
-      for (const item of items) {
-        if (item.type === 'expense' && item.category === cat) monthTotal += item.amount;
-      }
-    }
-    if (monthTotal > 0) { total += monthTotal; months++; }
-  }
-  _simCategory = cat;
-  _simCurrentAvg = months > 0 ? Math.round(total / months) : 0;
-
-  document.querySelectorAll('#sim-cat-chips .ledger-tag-btn').forEach(b =>
-    b.classList.toggle('active', b.dataset.simCat === cat)
-  );
-
-  const wrap = document.getElementById('sim-slider-wrap');
-  const slider = document.getElementById('sim-slider');
-  const maxEl = document.getElementById('sim-slider-max');
-  if (wrap) wrap.style.display = _simCurrentAvg > 0 ? '' : 'none';
-  if (slider) { slider.max = _simCurrentAvg; slider.value = Math.round(_simCurrentAvg * 0.6); }
-  if (maxEl) maxEl.textContent = fmtShort(_simCurrentAvg) + ' (현재)';
-
-  updateSimResult();
-}
-
-export function updateSimResult() {
-  const resultEl = document.getElementById('sim-result');
-  if (!resultEl) return;
-  if (!_simCategory || !_simCurrentAvg) {
-    resultEl.innerHTML = '';
-    return;
-  }
-  const slider = document.getElementById('sim-slider');
-  const target = slider ? Number(slider.value) : 0;
-  const monthlySaving = _simCurrentAvg - target;
-
-  const valEl = document.getElementById('sim-slider-val');
-  if (valEl) valEl.textContent = fmtShort(target);
-
-  if (monthlySaving <= 0) {
-    resultEl.innerHTML = `<div style="font-size:12px;color:var(--text3);text-align:center;padding:12px">현재보다 지출을 줄여야 절약 효과가 계산돼요</div>`;
-    return;
-  }
-
-  resultEl.innerHTML = `
-    <div style="padding:10px 12px;background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.25);border-radius:12px;margin-top:4px">
-      <div style="font-size:11px;color:var(--text3);margin-bottom:8px">${escapeHtml(_simCategory)} 지출을 ${fmtShort(_simCurrentAvg)} → ${fmtShort(target)}으로 줄이면</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center">
-        ${[1, 3, 6, 12].map(m => `
-          <div style="padding:8px 4px;background:var(--bg3);border-radius:10px">
-            <div style="font-size:9px;color:var(--text3)">${m}개월</div>
-            <div style="font-size:13px;font-weight:800;font-family:var(--mono);color:var(--green2)">+${fmtShort(monthlySaving * m)}</div>
-          </div>`).join('')}
-      </div>
-      <div style="font-size:10px;color:var(--text3);margin-top:8px;text-align:center">월 절약액 <span style="color:var(--green2);font-weight:700">${fmtShort(monthlySaving)}</span></div>
-    </div>`;
-}
 
 // ════════════════════════════════════════════════════════
 // 연간 히트맵 (GitHub contribution style)
@@ -2675,7 +2569,7 @@ function _renderTrendChart() {
       return { x, y, v };
     });
     paths += `<polyline points="${pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>`;
-    dots += pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="${col}"><title>${cat}: ${fmtShort(p.v)}</title></circle>`).join('');
+    dots += pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="${col}"><title>${escapeHtml(cat)}: ${fmtShort(p.v)}</title></circle>`).join('');
   });
 
   // 범례
@@ -2688,75 +2582,6 @@ function _renderTrendChart() {
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">${legend}</div>`;
 }
 
-// ════════════════════════════════════════════════════════
-// 소비 성향 분석
-// ════════════════════════════════════════════════════════
-function _renderPersonality() {
-  const el = document.getElementById('report-personality');
-  if (!el) return;
-
-  const now = today();
-  const tagTotals = {}, tagCounts = {};
-  // 최근 3개월 태그 집계
-  for (let i = 0; i < 3; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const prefix = `${d.getFullYear()}-${p2(d.getMonth() + 1)}`;
-    for (const [dk, items] of Object.entries(state.ledgerData || {})) {
-      if (!dk.startsWith(prefix)) continue;
-      for (const item of items) {
-        if (item.type === 'expense' && item.tag) {
-          tagTotals[item.tag] = (tagTotals[item.tag] || 0) + item.amount;
-          tagCounts[item.tag] = (tagCounts[item.tag] || 0) + 1;
-        }
-      }
-    }
-  }
-
-  const entries = Object.entries(tagTotals).sort((a, b) => b[1] - a[1]);
-  const total = entries.reduce((s, [, v]) => s + v, 0);
-
-  if (!entries.length) {
-    el.innerHTML = `<div style="font-size:12px;color:var(--text3);text-align:center;padding:16px 0">소비 유형 태그를 가계부에 기록하면<br>성향 분석을 확인할 수 있어요</div>`;
-    return;
-  }
-
-  const TAG_CONFIG = {
-    '충동': { emoji: '💸', label: '충동형', desc: '즉흥적 구매가 많아요. 구매 전 24시간 고민하는 습관을 만들어보세요.', color: '#ef4444' },
-    '계획': { emoji: '📋', label: '계획형', desc: '지출을 잘 계획하는 타입이에요. 이 습관을 유지하세요!', color: '#3b82f6' },
-    '필수': { emoji: '✅', label: '알뜰형', desc: '필수 지출 위주로 소비하는 알뜰한 타입이에요.', color: '#10b981' },
-    '외식': { emoji: '🍽️', label: '미식형', desc: '외식을 즐기는 타입이에요. 홈쿡 챌린지를 시도해보세요!', color: '#f97316' },
-    '선물': { emoji: '🎁', label: '베풂형', desc: '주변 사람을 챙기는 따뜻한 소비 습관을 가졌어요.', color: '#a78bfa' },
-  };
-
-  const top = entries[0];
-  const cfg = TAG_CONFIG[top[0]] || { emoji: '🤔', label: '분석형', desc: '다양한 소비 패턴을 보여요.', color: '#6366f1' };
-
-  const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#a78bfa'];
-  const bars = entries.map(([tag, amt], i) => {
-    const pct = Math.round((amt / total) * 100);
-    const cnt = tagCounts[tag];
-    const tcfg = TAG_CONFIG[tag];
-    return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
-      <span style="font-size:14px;width:20px">${tcfg?.emoji || '▸'}</span>
-      <span style="font-size:11px;color:var(--text2);min-width:36px">${escapeHtml(tag)}</span>
-      <div style="flex:1;height:6px;background:rgba(255,255,255,0.07);border-radius:6px;overflow:hidden">
-        <div style="height:100%;width:${pct}%;background:${COLORS[i % COLORS.length]};border-radius:6px;opacity:.85;transition:width 0.5s ease"></div>
-      </div>
-      <span style="font-size:10px;color:var(--text3);min-width:60px;text-align:right">${cnt}건 · ${pct}%</span>
-    </div>`;
-  }).join('');
-
-  el.innerHTML = `
-    <div style="display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);margin-bottom:14px">
-      <div style="font-size:32px">${cfg.emoji}</div>
-      <div>
-        <div style="font-size:15px;font-weight:900;color:${cfg.color}">나는 <span>${cfg.label}</span></div>
-        <div style="font-size:11px;color:var(--text2);margin-top:4px;line-height:1.6">${cfg.desc}</div>
-      </div>
-    </div>
-    <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:8px">최근 3개월 소비 유형 분포</div>
-    ${bars}`;
-}
 
 // ════════════════════════════════════════════════════════
 // AI 주간 소비 코칭 카드
@@ -3063,10 +2888,8 @@ export function renderReport() {
       </div>`;
   }
 
-  renderSimulator();
   renderWeeklyCoachingCard();
   _renderCategoryTrend();
-  _renderPersonality();
   renderAnnualReview();
 }
 
@@ -3296,10 +3119,6 @@ export function renderGoals() {
       else if (monthsLeft <= 3 && pct < 100) urgency = 'warning';
     }
     const barColor = pct >= 100 ? 'var(--green2)' : urgency === 'urgent' ? 'var(--red2)' : urgency === 'warning' ? 'var(--orange)' : pct >= 60 ? 'var(--accent2)' : '#60a5fa';
-    if (pct >= 100 && !_celebratedGoals.has(g.id)) {
-      _celebratedGoals.add(g.id);
-      setTimeout(() => window.launchConfetti?.(), 400);
-    }
 
     // 실제 저축 속도 (최근 3개월 가계부 기준)
     const now3 = today();
@@ -3397,54 +3216,6 @@ export function renderGoals() {
   container.innerHTML = summaryHtml + goalCards;
 }
 
-// ════════════════════════════════════════════════════════
-// 하우스 레벨 카드
-// ════════════════════════════════════════════════════════
-export function renderHouseLevel() {
-  const el = document.getElementById('house-level-card');
-  if (!el) return;
-
-  const totalAssets = getTotalAssets(state.assets);
-  const netWorth = totalAssets; // simplified: total assets as net worth
-  const level = getHouseLevel(netWorth);
-
-  const pct = level.next && level.next > 0
-    ? Math.min(100, Math.round((netWorth / level.next) * 100))
-    : 100;
-
-  el.setAttribute('data-house-detail', '1');
-  // 레벨 바 미니 (전체 레벨 중 현재 위치)
-  const miniLevels = HOUSE_LEVELS.map((l, i) => {
-    const isActive = i === level.index;
-    const isPast = i < level.index;
-    return `<div title="${l.label}" style="flex:1;height:6px;border-radius:3px;background:${isPast ? l.color : isActive ? l.color : 'var(--bg3)'};opacity:${isActive ? 1 : isPast ? 0.6 : 0.3};transition:all 0.3s"></div>`;
-  }).join('');
-
-  el.innerHTML = `
-    <div style="display:flex;align-items:center;gap:12px">
-      <div style="font-size:42px;line-height:1;filter:drop-shadow(0 2px 8px ${level.color}66)">${level.icon}</div>
-      <div style="flex:1;min-width:0">
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
-          <div style="font-size:16px;font-weight:900;color:var(--text)">${level.label}</div>
-          <div style="font-size:9px;padding:2px 6px;border-radius:6px;font-weight:800;background:${level.color}22;color:${level.color};border:1px solid ${level.color}44">${level.sublabel}</div>
-        </div>
-        <div style="font-size:11px;color:var(--text3)">순자산 ${fmtShort(netWorth)} · ${level.index + 1}/${HOUSE_LEVELS.length} 단계</div>
-        ${level.next ? `<div style="font-size:10px;color:var(--text3);margin-top:2px">다음: ${level.nextIcon} ${level.nextLabel} · ${fmtShort(level.next - netWorth)} 부족</div>` : '<div style="font-size:10px;color:#f59e0b;margin-top:2px;font-weight:700">🏆 최고 레벨 달성!</div>'}
-      </div>
-    </div>
-    ${level.next ? `
-    <div style="margin-top:10px">
-      <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text3);margin-bottom:4px">
-        <span>현재 레벨 진행도</span><span style="color:${level.color};font-weight:700">${pct}%</span>
-      </div>
-      <div class="house-progress-track">
-        <div class="house-progress-fill" style="width:${pct}%;background:${level.color}"></div>
-      </div>
-    </div>` : ''}
-    <div style="display:flex;gap:3px;margin-top:10px;align-items:center">${miniLevels}</div>
-    <div style="font-size:10px;color:var(--accent2);text-align:center;margin-top:8px;opacity:0.7;letter-spacing:0.3px">▼ 탭해서 전체 레벨 보기</div>
-  `;
-}
 
 // ════════════════════════════════════════════════════════
 // ════════════════════════════════════════════════════════
@@ -3508,7 +3279,7 @@ function _renderHomeInsights() {
         const ranks = ['🥇','🥈','🥉'];
         return `<div style="display:flex;align-items:center;gap:8px;${i > 0 ? 'margin-top:6px' : ''}">
           <span style="font-size:13px">${ranks[i]}</span>
-          <span style="font-size:11px;color:var(--text2);flex:1;font-weight:600">${cat}</span>
+          <span style="font-size:11px;color:var(--text2);flex:1;font-weight:600">${escapeHtml(cat)}</span>
           <div style="flex:1;max-width:80px;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden">
             <div style="height:100%;width:${pct}%;background:${col};border-radius:2px"></div>
           </div>
@@ -3527,23 +3298,25 @@ function _renderMonthlyRecap() {
   const now = today();
   const currentYm = now.getFullYear() * 100 + (now.getMonth() + 1);
   const lastSeen = state.lastSeenMonth || 0;
-  // 이번 달이 처음 열린 경우 (지난달 결산 표시)
-  if (lastSeen === currentYm || lastSeen === 0) {
-    if (lastSeen === 0) { state.lastSeenMonth = currentYm; }
+  // 첫 사용: 기준 달만 기록하고 결산은 다음 달부터
+  if (lastSeen === 0) {
+    state.lastSeenMonth = currentYm;
+    save();
     el.style.display = 'none';
     return;
   }
-  // 지난달 데이터 가져오기
-  const prevYm = lastSeen;
-  const prevY = Math.floor(prevYm / 100);
-  const prevM = (prevYm % 100) - 1;
-  const { expense, income, net, catTotals } = getLedgerMonth(prevY, prevM);
+  // 이번 달에 이미 결산을 확인했으면 숨김
+  if (lastSeen >= currentYm) { el.style.display = 'none'; return; }
+  // 결산 대상은 항상 직전 달 (마지막 접속 달이 아님)
+  const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const prevY = prevDate.getFullYear();
+  const prevM = prevDate.getMonth();
+  const { expense, income, catTotals } = getLedgerMonth(prevY, prevM);
   const savRate = income > 0 ? Math.max(0, Math.round(((income - expense) / income) * 100)) : 0;
   const topCat = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
+  const markSeen = () => { state.lastSeenMonth = currentYm; save(); };
 
-  state.lastSeenMonth = currentYm;
-
-  if (expense === 0 && income === 0) { el.style.display = 'none'; return; }
+  if (expense === 0 && income === 0) { markSeen(); el.style.display = 'none'; return; }
 
   el.style.display = '';
   el.innerHTML = `
@@ -3555,9 +3328,10 @@ function _renderMonthlyRecap() {
         <div><div style="font-size:9px;color:var(--text3);margin-bottom:2px">지출</div><div style="font-size:15px;font-weight:900;color:var(--red2);font-family:var(--mono)">${fmtShort(expense)}</div></div>
         <div><div style="font-size:9px;color:var(--text3);margin-bottom:2px">저축률</div><div style="font-size:15px;font-weight:900;color:${savRate >= 20 ? 'var(--green2)' : 'var(--orange)'};font-family:var(--mono)">${savRate}%</div></div>
       </div>
-      ${topCat ? `<div style="font-size:11px;color:var(--text2)">가장 많이 쓴 항목: <strong style="color:var(--text)">${topCat[0]}</strong> (${fmtShort(topCat[1])})</div>` : ''}
+      ${topCat ? `<div style="font-size:11px;color:var(--text2)">가장 많이 쓴 항목: <strong style="color:var(--text)">${escapeHtml(topCat[0])}</strong> (${fmtShort(topCat[1])})</div>` : ''}
     </div>`;
   document.getElementById('btn-close-recap')?.addEventListener('click', () => {
+    markSeen();
     el.style.display = 'none';
   });
 }
@@ -3597,7 +3371,7 @@ function _renderAnomalyCard() {
       <div style="font-size:10px;font-weight:700;color:var(--orange);letter-spacing:0.5px;margin-bottom:8px">⚠️ 지출 이상 감지 — 최근 3개월 평균 대비</div>
       ${anomalies.slice(0, 3).map(a => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
-          <span style="font-size:12px;color:var(--text2)">${a.cat}</span>
+          <span style="font-size:12px;color:var(--text2)">${escapeHtml(a.cat)}</span>
           <div style="text-align:right">
             <span style="font-size:12px;font-weight:700;color:var(--red2);font-family:var(--mono)">${fmtShort(a.amt)}</span>
             <span style="font-size:10px;color:var(--orange);margin-left:6px">▲${a.pct}%</span>
@@ -3634,7 +3408,7 @@ function _renderBillRemind() {
         <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
           <div>
             <span style="font-size:12px;color:var(--text)">${escapeHtml(entry.name)}</span>
-            <span style="font-size:10px;color:var(--text3);margin-left:6px">${entry.category || ''}</span>
+            <span style="font-size:10px;color:var(--text3);margin-left:6px">${escapeHtml(entry.category || '')}</span>
           </div>
           <div style="text-align:right">
             <div style="font-size:13px;font-weight:800;color:var(--red2);font-family:var(--mono)">${fmtShort(entry.amount)}</div>
@@ -3658,6 +3432,8 @@ export function renderStreak() {
 
   el.style.display = 'inline-flex';
   el.innerHTML = `🔥 ${count}일 연속 기록 중${hasToday ? ' ✓' : ''}`;
+  const chipsRow = document.getElementById('home-chips');
+  if (chipsRow) chipsRow.style.display = 'flex';
 }
 
 // ════════════════════════════════════════════════════════
@@ -3814,45 +3590,10 @@ export function renderAssets() {
           </svg>
         </div>
         <div class="empty-state-title">자산 없음</div>
-        <div class="empty-state-desc">예금·투자·부동산 등 자산을 등록하면<br>순자산과 집 레벨을 추적할 수 있어요</div>
+        <div class="empty-state-desc">예금·투자·부동산 등 자산을 등록하면<br>순자산을 추적할 수 있어요</div>
       </div>` : `<div class="assets-list">${assetItems}</div>`}
     </div>
 
-    <!-- 배지 섹션 -->
-    <div class="card" style="margin-bottom:12px">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-        <div class="card-title" style="margin:0">🏅 배지 컬렉션</div>
-        <div style="font-size:11px;color:var(--text3)">${(state.badges||[]).length} / ${BADGE_DEFS.length} 획득</div>
-      </div>
-      <!-- 카테고리별 필터 -->
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px" id="badge-cat-filters">
-        ${['전체','기록','자산','절약','부채','목표','레벨','시작','특별','투자','성취','도전'].map(cat =>
-          `<button class="badge-filter-btn${cat==='전체'?' active':''}" data-cat="${cat}" style="padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;border:1px solid var(--border);background:${cat==='전체'?'var(--accent)':'var(--bg3)'};color:${cat==='전체'?'#fff':'var(--text2)'};cursor:pointer">${cat}</button>`
-        ).join('')}
-      </div>
-      <!-- 희귀도 범례 -->
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        ${Object.entries(RARITY_CONFIG).map(([k,v]) =>
-          `<div style="display:flex;align-items:center;gap:4px"><div style="width:8px;height:8px;border-radius:50%;background:${v.color}"></div><span style="font-size:9px;color:var(--text3);font-weight:700">${v.label}</span></div>`
-        ).join('')}
-      </div>
-      <div class="badge-grid" id="badge-grid-main">
-        ${BADGE_DEFS.map(b => {
-          const earned = (state.badges || []).includes(b.id);
-          const r = RARITY_CONFIG[b.rarity] || RARITY_CONFIG.common;
-          const glowStyle = earned && r.glow ? `box-shadow:0 0 16px ${r.color}55;` : '';
-          return `<div class="badge-item ${earned ? 'earned' : 'locked'}" data-badge-id="${b.id}" data-badge-cat="${b.category}" title="${escapeHtml(b.desc)}" style="cursor:pointer;${earned ? `background:${r.bg};border-color:${r.border};${glowStyle}` : ''}">
-            <div style="position:relative;display:inline-block">
-              <span style="font-size:28px;${earned ? '' : 'filter:grayscale(1) opacity(0.3)'}">${b.icon}</span>
-              ${earned ? `<div style="position:absolute;bottom:-2px;right:-4px;font-size:8px;background:${r.color};color:#fff;border-radius:4px;padding:1px 3px;font-weight:900;line-height:1">${r.label[0]}</div>` : ''}
-            </div>
-            <span style="font-size:10px;font-weight:800;color:${earned ? 'var(--text)' : 'var(--text3)'};margin-top:4px;line-height:1.2;text-align:center">${escapeHtml(b.label)}</span>
-            <span style="font-size:8px;color:${earned ? r.color : 'var(--text3)'};font-weight:700">${earned ? r.label : '미획득'}</span>
-            <span style="font-size:8px;color:var(--text3);text-align:center;line-height:1.3;margin-top:2px">${escapeHtml(b.desc)}</span>
-          </div>`;
-        }).join('')}
-      </div>
-    </div>
   `;
 }
 
@@ -4176,14 +3917,11 @@ export function renderWishlist() {
 // ════════════════════════════════════════════════════════
 // 재테크 탭
 // ════════════════════════════════════════════════════════
-const _financeData = {}; // { symbol: { price, change, changePct, name, currency, lastUpdated } }
-const _financeLoading = {};
+const _financeData = {}; // { symbol: { price, currency, name, updatedOn } } — 사용자가 입력한 현재가
 let _finActiveTab = 'portfolio';
 let _finMarketFilter = 'all';
 
-export function setFinanceData(symbol, data) { _financeData[symbol] = data; }
 export function setFinActiveTab(tab) { _finActiveTab = tab; renderFinance(); }
-export function setFinMarketFilter(f) { _finMarketFilter = f; renderFinance(); }
 
 // ── 숫자 포맷 헬퍼 ──────────────────────────────────────
 function _fmtPrice(price, currency) {
@@ -4243,14 +3981,13 @@ function _renderPortfolioTab(holdings, container) {
   }
 
   // 포트폴리오 합계 계산
-  let totalInvested = 0, totalCurrent = 0, dayPnl = 0;
+  let totalInvested = 0, totalCurrent = 0;
   for (const item of holdings) {
     const d = _financeData[item.symbol];
     if (!d?.price) continue;
     const qty = Number(item.quantity);
     totalInvested += Number(item.buyPrice) * qty;
     totalCurrent += d.price * qty;
-    if (d.change) dayPnl += d.change * qty;
   }
   const pnl = totalCurrent - totalInvested;
   const pnlPct = totalInvested > 0 ? (pnl / totalInvested * 100) : 0;
@@ -4261,7 +3998,6 @@ function _renderPortfolioTab(holdings, container) {
   // 포트폴리오 요약 카드
   if (hasPrice) {
     const pCls = pnl >= 0 ? 'up' : 'down'; const pSign = pnl >= 0 ? '+' : '';
-    const dCls = dayPnl >= 0 ? 'up' : 'down'; const dSign = dayPnl >= 0 ? '+' : '';
     html += `
       <div class="fin-port-summary">
         <div class="fin-port-bg"></div>
@@ -4280,11 +4016,6 @@ function _renderPortfolioTab(holdings, container) {
             <div class="fin-port-sum-item-val ${pCls}">${pSign}${_numFmt(Math.abs(pnl))}원</div>
             <div class="fin-port-sum-item-pct ${pCls}">${pSign}${pnlPct.toFixed(2)}%</div>
           </div>
-          <div class="fin-port-sum-divider"></div>
-          <div class="fin-port-sum-item">
-            <div class="fin-port-sum-item-label">오늘 변동</div>
-            <div class="fin-port-sum-item-val ${dCls}">${dSign}${_numFmt(Math.abs(dayPnl))}원</div>
-          </div>
         </div>
       </div>`;
   }
@@ -4292,7 +4023,7 @@ function _renderPortfolioTab(holdings, container) {
   html += `<div class="fin-section-hdr">보유 종목 <span class="fin-section-count">${holdings.length}</span></div>`;
   html += holdings.map(item => _renderHoldingCard(item, totalCurrent)).join('');
   container.innerHTML = html;
-  _attachFinCardEvents(container);
+  
 }
 
 // ── 관심종목 탭 ────────────────────────────────────────
@@ -4336,13 +4067,12 @@ function _renderWatchlistTab(watchOnly, container) {
   container.querySelectorAll('.fin-market-pill').forEach(btn => {
     btn.addEventListener('click', () => { _finMarketFilter = btn.dataset.filter; renderFinance(); });
   });
-  _attachFinCardEvents(container);
+  
 }
 
 // ── 보유종목 카드 ────────────────────────────────────────
 function _renderHoldingCard(item, totalCurrent) {
   const data = _financeData[item.symbol];
-  const isLoading = _financeLoading[item.symbol];
   const name = data?.name || item.name || item.symbol;
   const qty = Number(item.quantity);
   const avg = Number(item.buyPrice);
@@ -4351,16 +4081,11 @@ function _renderHoldingCard(item, totalCurrent) {
 
   let priceRow = '', pnlRow = '', weightRow = '';
 
-  if (isLoading) {
-    priceRow = `<div class="skeleton" style="width:80px;height:20px;border-radius:6px"></div>`;
-  } else if (data?.price != null) {
+  if (data?.price != null) {
     const ps = _fmtPrice(data.price, curr);
-    const chgPct = data.changePct || 0;
-    const chgCls = chgPct > 0 ? 'up' : chgPct < 0 ? 'down' : 'flat';
-    const chgSign = chgPct > 0 ? '+' : '';
     priceRow = `<div class="fin-hc-price-row">
       <span class="fin-hc-price">${cs}${ps}</span>
-      <span class="fin-hc-chg ${chgCls}">${chgSign}${chgPct.toFixed(2)}%</span>
+      ${data.updatedOn ? `<span class="fin-hc-chg flat">${escapeHtml(data.updatedOn.slice(5).replace('-', '.'))} 기준</span>` : ''}
     </div>`;
 
     const currentVal = data.price * qty;
@@ -4382,7 +4107,7 @@ function _renderHoldingCard(item, totalCurrent) {
       </div>`;
     }
   } else {
-    priceRow = `<button class="fin-load-btn fin-load-trigger" data-symbol="${escapeHtml(item.symbol)}">시세 불러오기</button>`;
+    priceRow = `<button class="fin-load-btn watchlist-edit-btn" data-symbol="${escapeHtml(item.symbol)}">현재가 입력</button>`;
   }
 
   return `
@@ -4409,32 +4134,19 @@ function _renderHoldingCard(item, totalCurrent) {
 // ── 관심종목 카드 ────────────────────────────────────────
 function _renderWatchCard(item) {
   const data = _financeData[item.symbol];
-  const isLoading = _financeLoading[item.symbol];
   const name = data?.name || item.name || item.symbol;
 
   let priceBlock = '';
-  if (isLoading) {
-    priceBlock = `<div style="text-align:right">
-      <div class="skeleton" style="width:72px;height:18px;border-radius:5px;margin-bottom:5px;margin-left:auto"></div>
-      <div class="skeleton" style="width:52px;height:13px;border-radius:4px;margin-left:auto"></div>
-    </div>`;
-  } else if (data?.price != null) {
+  if (data?.price != null) {
     const curr = data.currency || 'USD';
     const cs = _currSym(curr);
     const ps = _fmtPrice(data.price, curr);
-    const chg = data.change || 0;
-    const chgPct = data.changePct || 0;
-    const cls = chgPct > 0 ? 'up' : chgPct < 0 ? 'down' : 'flat';
-    const sign = chgPct > 0 ? '+' : '';
     priceBlock = `<div class="fin-wc-price-wrap">
       <div class="fin-wc-price">${cs}${ps}</div>
-      <div class="fin-wc-chg ${cls}">${sign}${chgPct.toFixed(2)}%</div>
-      <div class="fin-wc-chgamt ${cls}">${sign}${_fmtPrice(Math.abs(chg), curr)}</div>
+      ${data.updatedOn ? `<div class="fin-wc-chg flat">${escapeHtml(data.updatedOn.slice(5).replace('-', '.'))} 기준</div>` : ''}
     </div>`;
-  } else if (data === null) {
-    priceBlock = `<button class="fin-load-btn fin-load-trigger" data-symbol="${escapeHtml(item.symbol)}" style="font-size:10px;padding:5px 9px">↻ 재시도</button>`;
   } else {
-    priceBlock = `<button class="fin-load-btn fin-load-trigger" data-symbol="${escapeHtml(item.symbol)}">시세 불러오기</button>`;
+    priceBlock = `<button class="fin-load-btn watchlist-edit-btn" data-symbol="${escapeHtml(item.symbol)}">현재가 입력</button>`;
   }
 
   return `
@@ -4453,270 +4165,24 @@ function _renderWatchCard(item) {
     </div>`;
 }
 
-// ── 이벤트 공통 연결 ────────────────────────────────────
-function _attachFinCardEvents(container) {
-  container.querySelectorAll('.fin-load-trigger').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
-      const item = (state.watchlist || []).find(w => w.symbol === btn.dataset.symbol);
-      if (item) fetchStockPrice(item).then(() => renderFinance());
-    });
-  });
-}
 
-function _updateFinancePortfolioCard(watchlist) {
-  const card = document.getElementById('fin-portfolio-card');
-  if (!card) return;
-
-  if (!watchlist.length) { card.style.display = 'none'; return; }
-  card.style.display = 'block';
-
-  let totalInvested = 0, totalCurrent = 0, holdCount = 0;
-  let dayPnl = 0;
-  for (const item of watchlist) {
-    const data = _financeData[item.symbol];
-    if (!data?.price) continue;
-    if (item.buyPrice && item.quantity) {
-      const qty = Number(item.quantity);
-      totalInvested += Number(item.buyPrice) * qty;
-      totalCurrent += data.price * qty;
-      holdCount++;
-    }
-    if (data.change && item.quantity) {
-      dayPnl += data.change * Number(item.quantity || 0);
-    }
-  }
-
-  const pnl = totalCurrent - totalInvested;
-  const pnlPct = totalInvested > 0 ? (pnl / totalInvested * 100) : 0;
-  const pnlUp = pnl >= 0;
-  const dayUp = dayPnl >= 0;
-
-  const el = document.getElementById('fin-portfolio-inner');
-  if (!el) return;
-
-  if (holdCount === 0) {
-    el.innerHTML = `<div style="font-size:12px;color:var(--text3);padding:4px 0">매수가·수량 입력 시 수익률이 표시돼요</div>`;
-    return;
-  }
-
-  el.innerHTML = `
-    <div class="fin-port-stat">
-      <div class="fin-port-lbl">총 평가액</div>
-      <div class="fin-port-val">${_numFmt(totalCurrent)}<span class="fin-port-unit">원</span></div>
-    </div>
-    <div class="fin-port-div"></div>
-    <div class="fin-port-stat">
-      <div class="fin-port-lbl">평가손익</div>
-      <div class="fin-port-val ${pnlUp ? 'up' : 'down'}">${pnlUp ? '+' : ''}${_numFmt(pnl)}<span class="fin-port-unit">원</span></div>
-      <div class="fin-port-sub ${pnlUp ? 'up' : 'down'}">${pnlUp ? '+' : ''}${pnlPct.toFixed(2)}%</div>
-    </div>
-    <div class="fin-port-div"></div>
-    <div class="fin-port-stat">
-      <div class="fin-port-lbl">오늘 변동</div>
-      <div class="fin-port-val ${dayUp ? 'up' : 'down'}" style="font-size:18px">${dayUp ? '+' : ''}${_numFmt(dayPnl)}<span class="fin-port-unit">원</span></div>
-    </div>`;
-}
-
-function updateFinanceSummary() { /* deprecated */ }
 
 /**
- * 종목 시세 로드
- *  1. 암호화폐 → CoinGecko (CORS-OK, 무료, 신뢰)
- *  2. 주식/ETF → Yahoo Finance v8 (query1 + query2) × 3 CORS 프록시
- *     KRX: .KS 실패 시 .KQ 추가 재시도
+ * 시세는 사용자가 직접 입력한다 (외부 시세 API/프록시 미사용).
+ * 저장된 현재가(currentPrice)를 화면용 데이터로 옮긴다.
  */
-export async function fetchStockPrice(item) {
-  const { symbol, market } = item;
-  _financeLoading[symbol] = true;
-
-  const setData = (price, change, changePct, currency, name) => {
-    _financeData[symbol] = { price, change, changePct, currency,
-      name: name || item.name || symbol,
-      lastUpdated: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) };
-  };
-
-  try {
-    // ── 1. 암호화폐: CoinGecko ──────────────────────────────
-    if (market === 'CRYPTO') {
-      const coinMap = {
-        'BTC':'bitcoin','ETH':'ethereum','SOL':'solana','XRP':'ripple',
-        'ADA':'cardano','DOGE':'dogecoin','DOT':'polkadot','AVAX':'avalanche-2',
-        'MATIC':'matic-network','LINK':'chainlink','UNI':'uniswap','ATOM':'cosmos',
-        'LTC':'litecoin','BCH':'bitcoin-cash','NEAR':'near','ALGO':'algorand',
-        'TRX':'tron','ETC':'ethereum-classic','XLM':'stellar','VET':'vechain',
-        'FIL':'filecoin','ICP':'internet-computer','HBAR':'hedera-hashgraph',
-        'APT':'aptos','ARB':'arbitrum','OP':'optimism','SUI':'sui',
-        'TON':'the-open-network','SHIB':'shiba-inu','PEPE':'pepe',
-      };
-      const base = symbol.replace(/-USD$|-KRW$/i, '').toUpperCase();
-      const coinId = coinMap[base] || base.toLowerCase();
-      try {
-        const r = await fetch(
-          `https://api.coingecko.com/api/v3/simple/price?ids=${coinId}&vs_currencies=usd,krw&include_24hr_change=true`,
-          { signal: AbortSignal.timeout(10000) }
-        );
-        if (r.ok) {
-          const json = await r.json();
-          const d = json[coinId];
-          if (d) {
-            const inKRW = symbol.toUpperCase().endsWith('-KRW');
-            const price = inKRW ? (d.krw || 0) : (d.usd || 0);
-            const pct   = inKRW ? (d.krw_24h_change || 0) : (d.usd_24h_change || 0);
-            const prev  = price / (1 + pct / 100);
-            setData(price, price - prev, pct, inKRW ? 'KRW' : 'USD', item.name || base);
-            return;
-          }
-        }
-      } catch {}
-    }
-
-    // ── 2. 주식/ETF: Alpha Vantage (API 키 있을 때 우선) ────────
-    const avKey = state.alphaVantageKey;
-    if (avKey) {
-      const avSymbol = market === 'KRX'
-        ? symbol.replace(/\..+$/, '') + '.KSC'
-        : symbol;
-      try {
-        const r = await fetch(
-          `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(avSymbol)}&apikey=${encodeURIComponent(avKey)}`,
-          { signal: AbortSignal.timeout(10000) }
-        );
-        if (r.ok) {
-          const json = await r.json();
-          const q = json['Global Quote'];
-          const p = parseFloat(q?.['05. price']);
-          const prev = parseFloat(q?.['08. previous close']);
-          if (p > 0) {
-            const chg = p - prev;
-            const chgPct = prev > 0 ? (chg / prev * 100) : 0;
-            const currency = market === 'KRX' ? 'KRW' : 'USD';
-            setData(p, chg, chgPct, currency, item.name || q?.['01. symbol'] || symbol);
-            return;
-          }
-        }
-      } catch {}
-    }
-
-    // ── 2.5 한국 주식: Naver Finance 모바일 API (KRX 우선) ─────
-    if (market === 'KRX') {
-      const code = symbol.replace(/\..+$/, '');
-      const naverBase = `https://m.stock.naver.com/api/stock/${code}/basic`;
-      const naverUrls = [
-        `https://corsproxy.io/?${encodeURIComponent(naverBase)}`,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(naverBase)}`,
-        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(naverBase)}`,
-        naverBase,
-      ];
-      const naverAttempts = naverUrls.map(url =>
-        fetch(url, { signal: AbortSignal.timeout(7000) })
-          .then(async r => {
-            if (!r.ok) throw new Error('not ok');
-            const data = await r.json();
-            const p = parseFloat((data.closePrice || '').toString().replace(/,/g, ''));
-            if (!p || p <= 0) throw new Error('no price');
-            const chgAbs = parseFloat((data.compareToPreviousClosePrice || '0').toString().replace(/,/g, ''));
-            const chgPct = parseFloat((data.fluctuationsRatio || '0').toString());
-            const sign = data.fluctuationCode === '5' ? -1 : 1;
-            return { p, chg: sign * Math.abs(chgAbs), pct: sign * Math.abs(chgPct),
-                     name: data.stockName || item.name || symbol };
-          })
-      );
-      try {
-        const parsed = await Promise.any(naverAttempts);
-        if (parsed) {
-          setData(parsed.p, parsed.chg, parsed.pct, 'KRW', parsed.name);
-          return;
-        }
-      } catch {}
-    }
-
-    // ── 3. 주식/ETF: Yahoo Finance v8 × 프록시 병렬 경쟁 ──────
-    // 프록시 3종 + yahoo 도메인 2종을 동시에 시도하여 가장 먼저 오는 결과 사용
-    const PROXIES = [
-      { fn: (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`, raw: true },
-      { fn: (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`, raw: true },
-      { fn: (u) => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`, raw: false },
-      { fn: (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`, raw: true },
-    ];
-
-    const parseYahooResponse = async (res, isRaw) => {
-      if (!res.ok) throw new Error('not ok');
-      let json;
-      if (isRaw) {
-        json = await res.json();
-      } else {
-        const w = await res.json();
-        json = JSON.parse(w.contents);
-      }
-      const meta = json?.chart?.result?.[0]?.meta;
-      if (!meta) throw new Error('no meta');
-      const p = meta.regularMarketPrice || meta.previousClose;
-      const prev = meta.previousClose || meta.chartPreviousClose || p;
-      if (!p || p <= 0) throw new Error('no price');
-      return { p, change: p - prev, changePct: prev ? (p - prev) / prev * 100 : 0,
-               currency: meta.currency || 'USD', name: item.name || meta.shortName || symbol };
+const _MARKET_CURRENCY = { KRX: 'KRW', US: 'USD', CRYPTO: 'KRW', OTHER: 'KRW' };
+export function refreshAllStocks() {
+  for (const key of Object.keys(_financeData)) delete _financeData[key];
+  for (const item of state.watchlist || []) {
+    if (item.currentPrice == null || item.currentPrice === '') continue;
+    _financeData[item.symbol] = {
+      price: Number(item.currentPrice),
+      currency: _MARKET_CURRENCY[item.market] || 'KRW',
+      name: item.name || item.symbol,
+      updatedOn: item.priceDate || '',
     };
-
-    const tryTickerConcurrent = async (ticker) => {
-      const YAHOO_HOSTS = ['https://query1.finance.yahoo.com', 'https://query2.finance.yahoo.com'];
-      const attempts = [];
-      for (const host of YAHOO_HOSTS) {
-        const yahooUrl = `${host}/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=5d`;
-        for (const proxy of PROXIES) {
-          attempts.push(
-            fetch(proxy.fn(yahooUrl), { signal: AbortSignal.timeout(8000) })
-              .then(res => parseYahooResponse(res, proxy.raw))
-          );
-        }
-      }
-      return Promise.any(attempts);
-    };
-
-    const tickers = [symbol];
-    if (market === 'KRX') {
-      const code = symbol.replace(/\..+$/, '');
-      tickers.unshift(`${code}.KS`, `${code}.KQ`);
-    }
-
-    for (const ticker of tickers) {
-      try {
-        const parsed = await tryTickerConcurrent(ticker);
-        if (parsed) {
-          setData(parsed.p, parsed.change, parsed.changePct, parsed.currency, parsed.name);
-          return;
-        }
-      } catch { /* 다음 ticker 시도 */ }
-    }
-
-    _financeData[symbol] = null;
-  } catch {
-    _financeData[symbol] = null;
-  } finally {
-    _financeLoading[symbol] = false;
   }
-}
-
-let _lastRefreshTime = 0;
-
-export async function refreshAllStocks(force = false) {
-  const watchlist = state.watchlist || [];
-  if (!watchlist.length) return;
-
-  const now = Date.now();
-  if (!force && now - _lastRefreshTime < 30000) return;
-  _lastRefreshTime = now;
-
-  const refreshBtn = document.getElementById('btn-finance-refresh');
-  const infoEl = document.getElementById('finance-refresh-info');
-  if (refreshBtn) refreshBtn.classList.add('spinning');
-  if (infoEl) infoEl.textContent = '시세 불러오는 중...';
-
-  await Promise.allSettled(watchlist.map(item => fetchStockPrice(item)));
-  renderFinance();
-
-  if (refreshBtn) refreshBtn.classList.remove('spinning');
-  if (infoEl) infoEl.textContent = `${new Date().toLocaleTimeString('ko-KR', {hour:'2-digit',minute:'2-digit'})} 기준`;
 }
 
 // ════════════════════════════════════════════════════════
@@ -4886,220 +4352,6 @@ export function renderHomeForecastWidget() {
   });
 }
 
-// ════════════════════════════════════════════════════════
-// 월간 리포트 카드 Canvas 이미지 저장
-// ════════════════════════════════════════════════════════
-export function saveReportCard() {
-  const canvas = document.getElementById('report-card-canvas');
-  if (!canvas) return;
-
-  const W = 640, H = 1040;
-  canvas.width = W;
-  canvas.height = H;
-
-  const ctx = canvas.getContext('2d');
-  const now = today();
-  const cf  = _calcMonthCF(now);
-  const budget = getMonthBudget(state.budgets || {}, now.getFullYear(), now.getMonth());
-  const actual = getMonthActual(state.ledgerData, now.getFullYear(), now.getMonth());
-
-  const catEntries = Object.entries(cf.catTotals || {})
-    .sort((a, b) => b[1] - a[1]).slice(0, 4);
-  const savingsRate = cf.income > 0
-    ? Math.round(((cf.income - cf.expense) / cf.income) * 100) : 0;
-
-  // ── 배경 그라디언트 ──────────────────────────────────
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#0f172a');
-  bg.addColorStop(0.45, '#1e1b4b');
-  bg.addColorStop(1, '#0f172a');
-  _roundRect(ctx, 0, 0, W, H, 0);
-  ctx.fillStyle = bg;
-  ctx.fill();
-
-  // ── 상단 노이즈/광택 효과 ────────────────────────────
-  const shine = ctx.createLinearGradient(0, 0, W, 0);
-  shine.addColorStop(0, 'rgba(99,102,241,0.08)');
-  shine.addColorStop(0.5, 'rgba(139,92,246,0.14)');
-  shine.addColorStop(1, 'rgba(99,102,241,0.05)');
-  _roundRect(ctx, 0, 0, W, H, 0);
-  ctx.fillStyle = shine;
-  ctx.fill();
-
-  // ── 헤더 로고 영역 ────────────────────────────────────
-  ctx.font = 'bold 13px monospace';
-  ctx.fillStyle = 'rgba(165,180,252,0.8)';
-  ctx.fillText('CASH FLOW', 40, 58);
-
-  ctx.font = 'bold 28px sans-serif';
-  ctx.fillStyle = '#fff';
-  ctx.fillText(`${now.getFullYear()}년 ${now.getMonth() + 1}월`, 40, 96);
-
-  ctx.font = '12px sans-serif';
-  ctx.fillStyle = 'rgba(148,163,184,0.9)';
-  ctx.fillText('Monthly Financial Report', 40, 118);
-
-  // ── 구분선 ──────────────────────────────────────────
-  ctx.strokeStyle = 'rgba(99,102,241,0.3)';
-  ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(40, 136); ctx.lineTo(W - 40, 136); ctx.stroke();
-
-  // ── 수입 / 지출 / 순현금 ────────────────────────────
-  const cols3 = [
-    { label: '수입', val: cf.income, color: '#34d399' },
-    { label: '지출', val: cf.expense, color: '#f87171' },
-    { label: '순현금', val: cf.net, color: cf.net >= 0 ? '#34d399' : '#f87171' },
-  ];
-  const col3W = (W - 80) / 3;
-  cols3.forEach((c, i) => {
-    const x = 40 + i * col3W;
-    ctx.font = '11px sans-serif';
-    ctx.fillStyle = 'rgba(148,163,184,0.8)';
-    ctx.fillText(c.label, x, 172);
-    ctx.font = 'bold 22px monospace';
-    ctx.fillStyle = c.color;
-    const valStr = (c.val >= 0 ? '' : '-') + _fmtCanvas(Math.abs(c.val));
-    ctx.fillText(valStr, x, 202);
-  });
-
-  // ── 저축률 바 ─────────────────────────────────────────
-  const srY = 228;
-  ctx.font = '11px sans-serif';
-  ctx.fillStyle = 'rgba(148,163,184,0.8)';
-  ctx.fillText('저축률', 40, srY);
-  ctx.font = 'bold 13px monospace';
-  ctx.fillStyle = savingsRate >= 20 ? '#34d399' : savingsRate >= 0 ? '#fbbf24' : '#f87171';
-  ctx.fillText(`${savingsRate}%`, W - 80, srY);
-  const barW = W - 80;
-  ctx.fillStyle = 'rgba(255,255,255,0.07)';
-  _roundRect(ctx, 40, srY + 8, barW, 8, 4);
-  ctx.fill();
-  const fillW = Math.max(0, Math.min(barW, barW * savingsRate / 100));
-  const srGrad = ctx.createLinearGradient(40, 0, 40 + fillW, 0);
-  srGrad.addColorStop(0, '#6366f1');
-  srGrad.addColorStop(1, '#34d399');
-  ctx.fillStyle = srGrad;
-  _roundRect(ctx, 40, srY + 8, fillW, 8, 4);
-  ctx.fill();
-
-  // ── 구분선 ─────────────────────────────────────────────
-  ctx.strokeStyle = 'rgba(99,102,241,0.2)';
-  ctx.beginPath(); ctx.moveTo(40, 264); ctx.lineTo(W - 40, 264); ctx.stroke();
-
-  // ── 카테고리 TOP ────────────────────────────────────────
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillStyle = 'rgba(165,180,252,0.9)';
-  ctx.fillText('지출 카테고리', 40, 290);
-
-  const maxCatAmt = catEntries[0]?.[1] || 1;
-  catEntries.forEach(([cat, amt], i) => {
-    const y = 314 + i * 56;
-    const pct = amt / (cf.expense || 1);
-    const barFillW = (W - 160) * (amt / maxCatAmt) * 0.9;
-
-    // 카테고리 배경
-    ctx.fillStyle = 'rgba(255,255,255,0.04)';
-    _roundRect(ctx, 36, y - 2, W - 72, 44, 8);
-    ctx.fill();
-
-    // 이름
-    ctx.font = 'bold 13px sans-serif';
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillText(cat.length > 6 ? cat.slice(0, 6) : cat, 52, y + 15);
-
-    // 금액
-    ctx.font = 'bold 12px monospace';
-    ctx.fillStyle = '#f87171';
-    ctx.fillText(_fmtCanvas(amt), W - 155, y + 15);
-
-    // 퍼센트
-    ctx.font = '10px sans-serif';
-    ctx.fillStyle = 'rgba(148,163,184,0.7)';
-    ctx.fillText(`${Math.round(pct * 100)}%`, W - 60, y + 15);
-
-    // 진행 바
-    ctx.fillStyle = 'rgba(255,255,255,0.07)';
-    _roundRect(ctx, 52, y + 24, W - 104, 5, 2);
-    ctx.fill();
-    const catColors = ['#6366f1', '#f87171', '#fbbf24', '#34d399'];
-    const cg = ctx.createLinearGradient(52, 0, 52 + barFillW, 0);
-    cg.addColorStop(0, catColors[i % catColors.length]);
-    cg.addColorStop(1, catColors[(i + 1) % catColors.length]);
-    ctx.fillStyle = cg;
-    _roundRect(ctx, 52, y + 24, barFillW, 5, 2);
-    ctx.fill();
-  });
-
-  const afterCats = 314 + catEntries.length * 56 + 16;
-
-  // ── 구분선 ─────────────────────────────────────────────
-  ctx.strokeStyle = 'rgba(99,102,241,0.2)';
-  ctx.beginPath(); ctx.moveTo(40, afterCats); ctx.lineTo(W - 40, afterCats); ctx.stroke();
-
-  // ── 소비 성향 & 재정 건강 ────────────────────────────────
-  const hs = _calcHealthScore(cf);
-
-  // 성향
-  const tagTotals = {};
-  for (let mi = 0; mi < 1; mi++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - mi, 1);
-    const pf = `${d.getFullYear()}-${p2(d.getMonth() + 1)}`;
-    for (const [dk, items] of Object.entries(state.ledgerData || {})) {
-      if (!dk.startsWith(pf)) continue;
-      for (const it of items) {
-        if (it.type === 'expense' && it.tag) tagTotals[it.tag] = (tagTotals[it.tag] || 0) + it.amount;
-      }
-    }
-  }
-  const topTag = Object.entries(tagTotals).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const TAG_CONFIG_CARD = {
-    '충동': { emoji: '💸', label: '충동형', color: '#f87171' },
-    '계획': { emoji: '📋', label: '계획형', color: '#60a5fa' },
-    '필수': { emoji: '✅', label: '알뜰형', color: '#34d399' },
-    '외식': { emoji: '🍽️', label: '미식형', color: '#fb923c' },
-    '선물': { emoji: '🎁', label: '베풂형', color: '#c084fc' },
-  };
-  const tCfg = topTag ? (TAG_CONFIG_CARD[topTag] || null) : null;
-
-  const infoY = afterCats + 32;
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillStyle = 'rgba(165,180,252,0.9)';
-  ctx.fillText('소비 성향', 40, infoY);
-  ctx.font = 'bold 15px sans-serif';
-  ctx.fillStyle = tCfg?.color || 'rgba(148,163,184,0.8)';
-  ctx.fillText(tCfg ? `${tCfg.emoji} ${tCfg.label}` : '분석 중', 40, infoY + 24);
-
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillStyle = 'rgba(165,180,252,0.9)';
-  ctx.fillText('재정 건강', W / 2, infoY);
-  const scoreColor = hs.score >= 70 ? '#34d399' : hs.score >= 40 ? '#fbbf24' : '#f87171';
-  ctx.font = 'bold 28px monospace';
-  ctx.fillStyle = scoreColor;
-  ctx.fillText(`${hs.score}점`, W / 2, infoY + 28);
-
-  // ── 하단 브랜딩 ───────────────────────────────────────
-  const brandY = H - 48;
-  ctx.strokeStyle = 'rgba(99,102,241,0.25)';
-  ctx.beginPath(); ctx.moveTo(40, brandY - 16); ctx.lineTo(W - 40, brandY - 16); ctx.stroke();
-
-  ctx.font = 'bold 11px monospace';
-  ctx.fillStyle = 'rgba(165,180,252,0.5)';
-  ctx.fillText('캐플 : cashflow', 40, brandY + 4);
-
-  const dateStr = `${now.getFullYear()}.${p2(now.getMonth() + 1)}.${p2(now.getDate())}`;
-  ctx.fillText(dateStr, W - 40 - ctx.measureText(dateStr).width, brandY + 4);
-
-  // ── Canvas 표시 + 다운로드 ─────────────────────────────
-  canvas.style.display = 'block';
-  canvas.toBlob(blob => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `cashflow-report-${now.getFullYear()}${p2(now.getMonth() + 1)}.png`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 3000);
-  });
-}
 
 function _roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();

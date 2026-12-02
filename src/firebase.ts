@@ -261,9 +261,6 @@ export async function initAuth(
 ): Promise<void> {
   try {
     const result = await getRedirectResult(auth);
-    if (result?.user) {
-      console.log('redirect 로그인 성공:', result.user.email);
-    }
   } catch (e) {
     console.error('redirect 결과 처리 실패:', e);
   }

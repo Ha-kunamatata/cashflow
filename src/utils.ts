@@ -76,11 +76,6 @@ export function fmtSigned(v: number | string | null | undefined): string {
   return `${sign}${_compact(Math.abs(num))}원`;
 }
 
-export function fmtDate(date: Date | string | number): string {
-  const d = new Date(date);
-  return `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`;
-}
-
 // ── 숫자 애니메이션 ───────────────────────────────────
 export function animateNumber(
   el: HTMLElement | null,
