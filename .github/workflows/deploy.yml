@@ -14,7 +14,7 @@ name: Deploy
 # Secret 을 넣기 전까지는 아래 Deploy 단계가 자동으로 건너뛰어지므로(초록 유지),
 # 두 Secret 을 등록한 뒤 이 워크플로우를 재실행하거나 다음 push 시 배포된다.
 #
-# 프로젝트 이름이 cashflow-6mn 이 아니라면 아래 --project-name 값을 실제 이름으로 수정.
+# 프로젝트 이름이 jalsalja 가 아니라면 아래 --project-name 값을 실제 이름으로 수정.
 
 on:
   push:
@@ -47,4 +47,4 @@ jobs:
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=cashflow-6mn --branch=main
+          command: pages deploy dist --project-name=jalsalja --branch=main

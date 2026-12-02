@@ -1,6 +1,6 @@
 # 잘살자 — 구글 플레이 배포 가이드 (TWA)
 
-잘살자는 웹앱(https://cashflow-6mn.pages.dev)을 **TWA(Trusted Web Activity)** 로 감싸 안드로이드 앱으로 올립니다.
+잘살자는 웹앱(https://jalsalja.pages.dev)을 **TWA(Trusted Web Activity)** 로 감싸 안드로이드 앱으로 올립니다.
 웹을 고치면(푸시 → Cloudflare 자동 배포) 앱도 바로 바뀌므로, 스토어 재심사는 아이콘·이름·권한을 바꿀 때만 필요합니다.
 
 > ⚠️ 아래 단계 중 🔑 표시는 **본인만** 할 수 있습니다(결제, 서명 키 비밀번호, 개인 정보 입력).
@@ -11,7 +11,7 @@
 
 - [x] `public/manifest.json` — 이름·아이콘(192/512/maskable)·`start_url`·`scope`
 - [x] `public/privacy.html` — 개인정보처리방침 + 계정·데이터 삭제 방법
-      → 배포 후 주소: `https://cashflow-6mn.pages.dev/privacy.html`
+      → 배포 후 주소: `https://jalsalja.pages.dev/privacy.html`
 - [x] `privacy.html` 문의 이메일 입력
 - [ ] `public/.well-known/assetlinks.json` — 4단계에서 생성
 
@@ -22,7 +22,7 @@
 
 ## 2. AAB 만들기 (PWABuilder 추천)
 
-1. https://www.pwabuilder.com 에 `https://cashflow-6mn.pages.dev` 입력 → **Package for stores → Android**
+1. https://www.pwabuilder.com 에 `https://jalsalja.pages.dev` 입력 → **Package for stores → Android**
 2. 옵션
    - Package ID: `com.hakunamatata.jalsalja` (한 번 정하면 못 바꿉니다)
    - App name: `잘살자`, Launcher name: `잘살자`
@@ -31,7 +31,7 @@
    - Signing key: **Create new** 🔑 — 비밀번호를 직접 정하고, 받은 `signing.keystore`와 `signing-key-info.txt`를 안전한 곳(클라우드 비공개 폴더 등)에 백업. 잃어버리면 업데이트가 어려워집니다.
 3. 받은 zip 안의 `*.aab`가 스토어 업로드용입니다.
 
-> 대안: Bubblewrap CLI (`npx @bubblewrap/cli init --manifest https://cashflow-6mn.pages.dev/manifest.json`) — 같은 결과를 명령줄로 만듭니다.
+> 대안: Bubblewrap CLI (`npx @bubblewrap/cli init --manifest https://jalsalja.pages.dev/manifest.json`) — 같은 결과를 명령줄로 만듭니다.
 
 ## 3. 앱 만들고 내부 테스트로 올리기 (나만 쓰기)
 
@@ -63,21 +63,21 @@
    ```
 
    업로드 키 지문도 함께 넣어 두면 로컬 테스트 빌드에서도 주소창이 사라집니다(배열에 두 개).
-3. 커밋·푸시 → `https://cashflow-6mn.pages.dev/.well-known/assetlinks.json` 이 열리는지 확인
+3. 커밋·푸시 → `https://jalsalja.pages.dev/.well-known/assetlinks.json` 이 열리는지 확인
    (Vite는 `public/` 아래 점(.) 폴더도 그대로 `dist/`로 복사합니다)
 4. 폰에서 앱 데이터 삭제 후 다시 실행
 
 ## 5. 구글 로그인 확인
 
-- Firebase 콘솔 → Authentication → **승인된 도메인**에 `cashflow-6mn.pages.dev` 가 있는지 확인
+- Firebase 콘솔 → Authentication → **승인된 도메인**에 `jalsalja.pages.dev` 가 있는지 확인
 - TWA는 크롬 엔진을 쓰므로 웹과 같은 팝업 로그인이 동작합니다. 팝업이 막히면 알려주세요 — `signInWithRedirect` 대체 경로를 붙이면 됩니다.
 
 ## 6. 스토어 등록정보 · 정책 양식 🔑
 
 | 항목 | 입력 |
 |---|---|
-| 개인정보처리방침 URL | `https://cashflow-6mn.pages.dev/privacy.html` |
-| 계정 삭제 URL | `https://cashflow-6mn.pages.dev/privacy.html#delete` (앱 안 경로: 설정 → 계정 → 계정 삭제) |
+| 개인정보처리방침 URL | `https://jalsalja.pages.dev/privacy.html` |
+| 계정 삭제 URL | `https://jalsalja.pages.dev/privacy.html#delete` (앱 안 경로: 설정 → 계정 → 계정 삭제) |
 | 앱 액세스 권한 | “구글 로그인 필요” — 심사용 테스트 계정 안내 |
 | 광고 | 없음 |
 | 콘텐츠 등급 | 설문 작성 (유틸리티/생산성) |
