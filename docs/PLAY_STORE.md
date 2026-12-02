@@ -12,7 +12,7 @@
 - [x] `public/manifest.json` — 이름·아이콘(192/512/maskable)·`start_url`·`scope`
 - [x] `public/privacy.html` — 개인정보처리방침 + 계정·데이터 삭제 방법
       → 배포 후 주소: `https://cashflow-6mn.pages.dev/privacy.html`
-- [ ] `privacy.html`의 **[문의 이메일을 입력하세요]** 를 실제 연락처로 교체 🔑
+- [x] `privacy.html` 문의 이메일 입력
 - [ ] `public/.well-known/assetlinks.json` — 4단계에서 생성
 
 ## 1. 플레이 콘솔 개발자 계정 🔑
