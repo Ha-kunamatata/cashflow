@@ -22,7 +22,7 @@ import { buildForecast, getCards, simulateWishPurchase } from './forecast';
 import { hasGeminiKey, renderMarkdown, getWeeklyCoachingInsight } from './ai';
 
 let _chartPeriod = 30;
-let _forecastFilter = 'all';
+let _forecastFilter = 'event';
 let _entryFilter = '전체';
 let _annualReviewYear = null;
 let _annualReviewListenerReady = false;
@@ -124,7 +124,6 @@ export function setLedgerStatsTab(tab) {
 export function renderAll() {
   renderHome();
   renderEntries();
-  renderSettingsStats();
 
   const activePage = document.querySelector('.page.active');
   if (activePage?.id === 'page-forecast') renderForecast();
@@ -136,53 +135,6 @@ export function renderAll() {
   if (activePage?.id === 'page-finance') renderFinance();
 }
 
-export function renderSettingsStats() {
-  const el = document.getElementById('settings-stats');
-  if (!el) return;
-
-  const totalEntries = state.entries.length;
-  const mIncome = state.entries
-    .filter((e) => e.type === 'income' && e.repeat === '매월')
-    .reduce((s, e) => s + e.amount, 0);
-  const mExpense = state.entries
-    .filter((e) => e.type === 'expense' && e.repeat === '매월')
-    .reduce((s, e) => s + e.amount, 0);
-  const activeHalbu = state.entries.filter(
-    (e) =>
-      e.type === 'expense' &&
-      e.category === '할부' &&
-      e.repeat === '매월' &&
-      (!e.endMonth || parseInt(e.endMonth, 10) >= yyyymm(today())),
-  ).length;
-  const checkDaysTotal = Object.keys(state.ledgerData || {}).filter(dk => (state.ledgerData[dk] || []).length > 0).length;
-
-  el.innerHTML = `
-    <div class="stat-item">
-      <div class="stat-label">등록 항목</div>
-      <div class="stat-value">${totalEntries}<span style="font-size:11px;color:var(--text3)">개</span></div>
-    </div>
-    <div class="stat-item">
-      <div class="stat-label">월 수입</div>
-      <div class="stat-value" style="color:var(--green2)">${fmtShort(mIncome)}</div>
-    </div>
-    <div class="stat-item">
-      <div class="stat-label">월 지출</div>
-      <div class="stat-value" style="color:var(--red2)">${fmtShort(mExpense)}</div>
-    </div>
-    <div class="stat-item">
-      <div class="stat-label">활성 할부</div>
-      <div class="stat-value">${activeHalbu}<span style="font-size:11px;color:var(--text3)">건</span></div>
-    </div>
-    <div class="stat-item">
-      <div class="stat-label">가계부 기록</div>
-      <div class="stat-value">${checkDaysTotal}<span style="font-size:11px;color:var(--text3)">일</span></div>
-    </div>
-    <div class="stat-item">
-      <div class="stat-label">순현금흐름</div>
-      <div class="stat-value" style="color:${mIncome >= mExpense ? 'var(--green2)' : 'var(--red2)'}">${fmtSigned(mIncome - mExpense)}</div>
-    </div>
-  `;
-}
 
 // ════════════════════════════════════════════════════════
 // 주간 요약 카드
@@ -207,294 +159,10 @@ function _getWeekExpense(offsetWeeks) {
   return total;
 }
 
-export function renderWeeklyCard() {
-  const el = document.getElementById('weekly-summary-card');
-  if (!el) return;
-  const thisWeek = _getWeekExpense(0);
-  const lastWeek = _getWeekExpense(-1);
-  const diff = thisWeek - lastWeek;
-  const diffColor = diff <= 0 ? 'var(--green2)' : 'var(--red2)';
-  const now = today();
-  const dow = now.getDay();
-  const daysIn = dow === 0 ? 7 : dow; // days elapsed this week (Mon=1...Sun=7)
-  const budget = getMonthBudget(state.budgets || {}, now.getFullYear(), now.getMonth());
-  const hasBudget = Object.keys(budget).length > 0;
-  const actual = hasBudget ? getMonthActual(state.ledgerData, now.getFullYear(), now.getMonth()) : {};
-  const budgetTotal = Object.values(budget).reduce((s, v) => s + v, 0);
-  const actualTotal = Object.values(actual).reduce((s, v) => s + v, 0);
-  const remaining = budgetTotal - actualTotal;
 
-  el.innerHTML = `
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-      <span style="font-size:18px">📅</span>
-      <div style="font-size:13px;font-weight:800;color:var(--text)">이번 주 지출 현황</div>
-      <span style="font-size:10px;color:var(--text3);margin-left:auto">월요일 기준</span>
-    </div>
-    <div style="display:flex;gap:0;margin-bottom:${hasBudget ? '10px' : '0'}">
-      <div style="flex:1;text-align:center;padding:10px 8px;background:var(--bg3);border-radius:12px 0 0 12px;border:1px solid var(--border)">
-        <div style="font-size:10px;color:var(--text3);margin-bottom:3px">지난 주</div>
-        <div style="font-size:15px;font-weight:800;font-family:var(--mono);color:var(--text2)">${fmtShort(lastWeek)}</div>
-      </div>
-      <div style="flex:1;text-align:center;padding:10px 8px;background:rgba(99,102,241,0.12);border-radius:0 12px 12px 0;border:1px solid rgba(99,102,241,0.3)">
-        <div style="font-size:10px;color:var(--text3);margin-bottom:3px">이번 주 (${daysIn}일)</div>
-        <div style="font-size:15px;font-weight:800;font-family:var(--mono);color:#a5b4fc">${fmtShort(thisWeek)}</div>
-        <div style="font-size:10px;margin-top:2px;color:${diffColor}">${diff <= 0 ? '▼' : '▲'} ${fmtShort(Math.abs(diff))} 전주비</div>
-      </div>
-    </div>
-    ${hasBudget ? `<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;padding:8px 10px;background:var(--bg3);border-radius:10px;border:1px solid var(--border)">
-      <span style="color:var(--text3)">이번달 예산 잔여</span>
-      <span style="font-weight:800;font-family:var(--mono);color:${remaining >= 0 ? 'var(--green2)' : 'var(--red2)'}">${fmtSigned(remaining)}</span>
-    </div>` : ''}`;
-}
 
-// ════════════════════════════════════════════════════════
-// 스파크라인 (최근 14일 지출 패턴) — SVG 에리어 차트
-// ════════════════════════════════════════════════════════
-function _renderSparkline() {
-  const el = document.getElementById('balance-sparkline');
-  if (!el) return;
-  const now = today();
-  const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
 
-  const days = [];
-  for (let i = 13; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(now.getDate() - i);
-    const dk = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
-    const items = state.ledgerData?.[dk] || [];
-    const exp = items.filter(it => it.type === 'expense').reduce((s, it) => s + it.amount, 0);
-    const inc = items.filter(it => it.type === 'income').reduce((s, it) => s + it.amount, 0);
-    const isWeekend = d.getDay() === 0 || d.getDay() === 6;
-    days.push({ d, dk, exp, inc, isToday: i === 0, isWeekend, dow: dayNames[d.getDay()] });
-  }
 
-  const hasData = days.some(d => d.exp > 0 || d.inc > 0);
-  if (!hasData) { el.innerHTML = ''; return; }
-
-  // 라이트/다크 테마 분기
-  const isLight = document.body.classList.contains('light-theme');
-  const tLabel   = isLight ? 'rgba(30,58,138,0.55)'  : 'rgba(255,255,255,0.55)';
-  const tDim     = isLight ? 'rgba(30,58,138,0.38)'  : 'rgba(255,255,255,0.38)';
-  const tWeekend = isLight ? 'rgba(37,99,235,0.7)'   : 'rgba(96,165,250,0.65)';
-  const tToday   = isLight ? 'rgba(99,102,241,1)'    : 'rgba(129,140,248,1)';
-  const avgStroke= isLight ? 'rgba(30,58,138,0.18)'  : 'rgba(255,255,255,0.15)';
-  const todayLine= isLight ? 'rgba(99,102,241,0.35)' : 'rgba(129,140,248,0.35)';
-  const todayDot = isLight ? '#6366f1' : '#818cf8';
-  const dotStroke= isLight ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.6)';
-
-  const maxVal = Math.max(...days.map(d => Math.max(d.exp, d.inc)), 1);
-  const avgDaily = days.reduce((s, d) => s + d.exp, 0) / 14;
-  const todayExp = days[13].exp;
-  const todayInc = days[13].inc;
-
-  const W = 560, H = 56, PT = 6, PB = 2;
-  const chartH = H - PT - PB;
-  const step = W / (days.length - 1);
-
-  const pts = days.map((d, i) => ({
-    x: i * step,
-    y: PT + chartH - (d.exp / maxVal) * chartH,
-  }));
-
-  let linePath = `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const mx = (pts[i].x + pts[i + 1].x) / 2;
-    linePath += ` C ${mx.toFixed(1)},${pts[i].y.toFixed(1)} ${mx.toFixed(1)},${pts[i + 1].y.toFixed(1)} ${pts[i + 1].x.toFixed(1)},${pts[i + 1].y.toFixed(1)}`;
-  }
-  const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)},${H} L ${pts[0].x.toFixed(1)},${H} Z`;
-
-  const avgY = PT + chartH - Math.min(1, avgDaily / maxVal) * chartH;
-  const todayPt = pts[13];
-
-  const areaOpacity = isLight ? '0.35' : '0.45';
-  const areaOpacity2 = isLight ? '0.06' : '0.03';
-
-  const incDots = days.map((d, i) => {
-    if (d.inc <= 0) return '';
-    const cy = PT + chartH - (d.inc / maxVal) * chartH;
-    return `<circle cx="${(i * step).toFixed(1)}" cy="${cy.toFixed(1)}" r="3.5" fill="#34d399" opacity="0.9"/>`;
-  }).join('');
-
-  const svgHtml = `
-    <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" xmlns="http://www.w3.org/2000/svg" style="display:block;overflow:visible">
-      <defs>
-        <linearGradient id="spkGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#f87171" stop-opacity="${areaOpacity}"/>
-          <stop offset="100%" stop-color="#f87171" stop-opacity="${areaOpacity2}"/>
-        </linearGradient>
-        <linearGradient id="spkLine" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#fb923c"/>
-          <stop offset="60%" stop-color="#f87171"/>
-          <stop offset="100%" stop-color="${isLight ? '#6366f1' : '#818cf8'}"/>
-        </linearGradient>
-      </defs>
-      <path d="${areaPath}" fill="url(#spkGrad)"/>
-      ${avgDaily > 0 ? `<line x1="0" y1="${avgY.toFixed(1)}" x2="${W}" y2="${avgY.toFixed(1)}" stroke="${avgStroke}" stroke-width="1" stroke-dasharray="4 3"/>` : ''}
-      <path d="${linePath}" fill="none" stroke="url(#spkLine)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      ${incDots}
-      <line x1="${todayPt.x.toFixed(1)}" y1="0" x2="${todayPt.x.toFixed(1)}" y2="${H}" stroke="${todayLine}" stroke-width="1.5" stroke-dasharray="3 2"/>
-      ${todayExp > 0 ? `<circle cx="${todayPt.x.toFixed(1)}" cy="${todayPt.y.toFixed(1)}" r="4.5" fill="${todayDot}" stroke="${dotStroke}" stroke-width="1.5"/>` : ''}
-    </svg>`;
-
-  const labelsHtml = days.map((d, i) => {
-    if (i % 2 !== 0 && !d.isToday) return `<div style="flex:1"></div>`;
-    const col = d.isToday ? tToday : d.isWeekend ? tWeekend : tDim;
-    const fw = d.isToday ? '800' : '600';
-    return `<div style="flex:1;text-align:center;font-size:8.5px;font-weight:${fw};color:${col}">${d.isToday ? '오늘' : d.dow}</div>`;
-  }).join('');
-
-  const todayColor = todayExp > 0 ? '#f87171' : todayInc > 0 ? '#34d399' : tDim;
-  const todayStr = todayExp > 0 ? `-${fmtShort(todayExp)}` : todayInc > 0 ? `+${fmtShort(todayInc)}` : '없음';
-
-  el.innerHTML = `
-    <div>
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-        <div style="display:flex;align-items:center;gap:8px">
-          <span style="font-size:9px;font-weight:700;color:${tLabel};letter-spacing:0.5px;text-transform:uppercase">14일 지출 패턴</span>
-          ${avgDaily > 0 ? `<span style="font-size:9px;color:${tDim}">평균 ${fmtShort(avgDaily)}/일</span>` : ''}
-        </div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <div style="display:flex;align-items:center;gap:3px">
-            <span style="display:inline-block;width:10px;height:2.5px;background:linear-gradient(90deg,#fb923c,#f87171);border-radius:2px"></span>
-            <span style="font-size:8.5px;color:${tLabel}">지출</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:3px">
-            <span style="display:inline-block;width:7px;height:7px;background:#34d399;border-radius:50%"></span>
-            <span style="font-size:8.5px;color:${tLabel}">수입</span>
-          </div>
-          <span style="font-size:9.5px;font-weight:800;color:${todayColor}">오늘 ${todayStr}</span>
-        </div>
-      </div>
-      ${svgHtml}
-      <div style="display:flex;margin-top:4px">${labelsHtml}</div>
-    </div>`;
-}
-
-// ════════════════════════════════════════════════════════
-// 오늘의 소비 타임라인
-// ════════════════════════════════════════════════════════
-function _renderTodayTimeline() {
-  const el = document.getElementById('today-timeline');
-  if (!el) return;
-  const dk = dateKey(today());
-  const items = (state.ledgerData?.[dk] || []).filter(i => i.type === 'expense');
-  if (!items.length) {
-    el.innerHTML = `<div style="text-align:center;padding:14px 0 8px;color:var(--text3);font-size:12px">오늘 지출 기록이 없어요 ✨</div>`;
-    return;
-  }
-  const totalExp = items.reduce((s, i) => s + i.amount, 0);
-  el.innerHTML = `
-    <div class="card" style="padding:12px 14px">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-        <span style="font-size:14px">🕐</span>
-        <div style="font-size:12px;font-weight:800;color:var(--text)">오늘의 지출</div>
-        <span style="font-size:11px;font-weight:700;font-family:var(--mono);color:var(--red2);margin-left:auto">-${fmtShort(totalExp)}</span>
-      </div>
-      ${items.slice(-4).reverse().map(i => `
-        <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--border)">
-          <span style="font-size:11px;width:16px;text-align:center">💸</span>
-          <div style="flex:1;min-width:0">
-            <div style="font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(i.memo || i.category || '-')}</div>
-            <div style="font-size:10px;color:var(--text3)">${escapeHtml(i.category)}</div>
-          </div>
-          <div style="font-size:12px;font-weight:700;font-family:var(--mono);color:var(--red2);flex-shrink:0">-${fmtShort(i.amount)}</div>
-        </div>`).join('')}
-    </div>`;
-}
-
-// ════════════════════════════════════════════════════════
-// 홈 — 이달 카테고리별 지출 분석 (home-cat-ring)
-// ════════════════════════════════════════════════════════
-function _renderHomeCatBreakdown() {
-  const el = document.getElementById('home-cat-ring');
-  if (!el) return;
-  const now = today();
-  const ym = `${now.getFullYear()}-${p2(now.getMonth() + 1)}`;
-  const ledger = state.ledgerData || {};
-
-  const catMap = {};
-  for (const [dk, items] of Object.entries(ledger)) {
-    if (!dk.startsWith(ym)) continue;
-    for (const item of items) {
-      if (item.type !== 'expense') continue;
-      catMap[item.category] = (catMap[item.category] || 0) + item.amount;
-    }
-  }
-
-  const entries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
-  if (!entries.length) {
-    el.innerHTML = `<div style="text-align:center;padding:14px 0 8px;color:var(--text3);font-size:12px">이번 달 가계부 지출 기록이 없어요</div>`;
-    return;
-  }
-
-  const total = entries.reduce((s, [, v]) => s + v, 0);
-  const top = entries.slice(0, 5);
-  const COLORS = ['#818cf8','#34d399','#fb923c','#f472b6','#60a5fa'];
-  const others = entries.slice(5).reduce((s, [, v]) => s + v, 0);
-
-  el.innerHTML = `
-    <div class="card" style="padding:12px 14px;margin-top:10px">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-        <span style="font-size:14px">📊</span>
-        <div style="font-size:12px;font-weight:800;color:var(--text)">이달 카테고리별 지출</div>
-        <span style="font-size:11px;font-weight:700;font-family:var(--mono);color:var(--text3);margin-left:auto">${fmtShort(total)}</span>
-      </div>
-      ${top.map(([cat, amt], i) => {
-        const pct = Math.round((amt / total) * 100);
-        return `
-          <div style="margin-bottom:8px">
-            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px">
-              <div style="display:flex;align-items:center;gap:6px">
-                <div style="width:8px;height:8px;border-radius:2px;background:${COLORS[i]};flex-shrink:0"></div>
-                <span style="font-size:11px;color:var(--text2);font-weight:600">${escapeHtml(cat)}</span>
-              </div>
-              <span style="font-size:10px;font-family:var(--mono);color:var(--text3)">${fmtShort(amt)} <span style="opacity:.7">${pct}%</span></span>
-            </div>
-            <div style="height:5px;background:var(--bg4);border-radius:3px;overflow:hidden">
-              <div style="height:100%;width:${pct}%;background:${COLORS[i]};border-radius:3px;transition:width 0.6s ease"></div>
-            </div>
-          </div>`;
-      }).join('')}
-      ${others > 0 ? `<div style="font-size:10px;color:var(--text3);text-align:right;margin-top:2px">+ ${entries.length - 5}개 더 · ${fmtShort(others)}</div>` : ''}
-    </div>`;
-}
-
-// ════════════════════════════════════════════════════════
-// 월 진행률 바
-// ════════════════════════════════════════════════════════
-function renderMonthProgress() {
-  const el = document.getElementById('month-progress-wrap');
-  if (!el) return;
-  const now = today();
-  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const elapsed = now.getDate();
-  const elapsedPct = Math.round((elapsed / lastDay) * 100);
-
-  const budget = getMonthBudget(state.budgets || {}, now.getFullYear(), now.getMonth());
-  const actual = getMonthActual(state.ledgerData, now.getFullYear(), now.getMonth());
-  const budgetTotal = Object.values(budget).reduce((s, v) => s + v, 0);
-  const actualTotal = Object.values(actual).reduce((s, v) => s + v, 0);
-  const budgetPct = budgetTotal > 0 ? Math.min(150, Math.round((actualTotal / budgetTotal) * 100)) : null;
-
-  const barColor = budgetPct !== null
-    ? (budgetPct > elapsedPct + 15 ? 'var(--red2)' : budgetPct > elapsedPct ? 'var(--orange)' : 'var(--green2)')
-    : 'var(--accent2)';
-
-  el.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
-      <span style="font-size:9px;color:rgba(255,255,255,0.4);letter-spacing:0.5px">${now.getMonth() + 1}월 진행률</span>
-      <span style="font-size:9px;color:rgba(255,255,255,0.5)">${elapsed}일 / ${lastDay}일</span>
-    </div>
-    <div style="position:relative;height:5px;background:rgba(255,255,255,0.08);border-radius:6px;overflow:visible">
-      <div style="height:100%;width:${elapsedPct}%;background:rgba(255,255,255,0.25);border-radius:6px;transition:width 0.6s ease"></div>
-      ${budgetPct !== null ? `<div style="position:absolute;top:0;left:0;height:100%;width:${Math.min(100, budgetPct)}%;background:${barColor};border-radius:6px;opacity:0.85;transition:width 0.6s ease"></div>` : ''}
-    </div>
-    ${budgetPct !== null ? `
-    <div style="display:flex;justify-content:space-between;margin-top:4px">
-      <span style="font-size:9px;color:rgba(255,255,255,0.35)">시간 ${elapsedPct}%</span>
-      <span style="font-size:9px;color:${barColor};font-weight:700">예산 ${budgetPct}% 소진</span>
-    </div>` : `<div style="margin-top:4px;font-size:9px;color:rgba(255,255,255,0.3)">이번 달 ${lastDay - elapsed}일 남음</div>`}`;
-}
 
 // ════════════════════════════════════════════════════════
 // 이번 주 가로 날짜 스트립 (뱅크샐러드 시그니처)
@@ -541,8 +209,8 @@ function renderWeekStrip() {
 // 반복 패턴 감지 힌트
 // ════════════════════════════════════════════════════════
 function _renderRecurringHint() {
-  // 자산 & 인사이트 스택 앞에 동적으로 삽입
-  const anchor = document.getElementById('health-score-mini');
+  // 기록 > 고정 지출 화면의 항목 목록 앞에 삽입
+  const anchor = document.getElementById('entries-list');
   if (!anchor) return;
   const existing = document.getElementById('recurring-hint-card');
 
@@ -583,70 +251,6 @@ function _renderRecurringHint() {
   }
 }
 
-// ════════════════════════════════════════════════════════
-// 스마트 카테고리 인사이트 배너
-// ════════════════════════════════════════════════════════
-function _renderCatInsightBanner() {
-  const anchor = document.getElementById('home-cat-ring');
-  if (!anchor) return;
-  const now = today();
-  const dom = now.getDate();
-  const { catTotals: thisCat } = getLedgerMonth(now.getFullYear(), now.getMonth());
-  const thisCatMap = thisCat || {};
-
-  // 과거 3개월도 "이번달과 같은 경과일수"까지만 집계해 비교한다.
-  // (그렇지 않으면 월초에 "평소보다 훨씬 많이 썼다"는 오탐이 뜬다 — 아직
-  //  한 달 전체가 아니라 며칠치만 지났을 뿐인데 한 달 전체 평균과 비교되기 때문)
-  const pastAvg = {};
-  for (let m = 1; m <= 3; m++) {
-    const pd = new Date(now.getFullYear(), now.getMonth() - m, 1);
-    const catMap = {};
-    for (let day = 1; day <= dom; day++) {
-      const dk = `${pd.getFullYear()}-${p2(pd.getMonth() + 1)}-${p2(day)}`;
-      for (const item of state.ledgerData?.[dk] || []) {
-        if (item.type !== 'expense') continue;
-        catMap[item.category] = (catMap[item.category] || 0) + item.amount;
-      }
-    }
-    Object.entries(catMap).forEach(([cat, amt]) => {
-      pastAvg[cat] = (pastAvg[cat] || 0) + amt / 3;
-    });
-  }
-
-  // 월 초반(경과일수가 적을 때)은 하루 지출 변동폭만으로도 %가 크게 튀므로
-  // 절대금액 기준선을 함께 요구해 노이즈를 줄인다.
-  const spikes = Object.entries(thisCatMap)
-    .filter(([cat, amt]) => {
-      const avg = pastAvg[cat] || 0;
-      return avg > 5000 && amt > avg * 1.25 && amt > 15000 && (amt - avg) > 10000;
-    })
-    .map(([cat, amt]) => ({ cat, amt, avg: pastAvg[cat], ratio: amt / pastAvg[cat] }))
-    .sort((a, b) => b.ratio - a.ratio).slice(0, 2);
-
-  const existing = document.getElementById('home-cat-insight');
-  if (!spikes.length) { existing?.remove(); return; }
-
-  const rows = spikes.map(s => {
-    const col = LEDGER_CAT_COLORS[s.cat] || '#f59e0b';
-    const icon = CAT_ICONS[s.cat] || '📌';
-    const pct = Math.round(((s.amt - s.avg) / s.avg) * 100);
-    return `<div class="cat-insight-row">
-      <span class="cat-insight-icon">${icon}</span>
-      <div class="cat-insight-body">
-        <div class="cat-insight-msg" style="color:${col}">${escapeHtml(s.cat)} 지출이 평소보다 <strong>+${pct}%</strong> 많아요</div>
-        <div class="cat-insight-sub">이번달 ${dom}일까지 ${fmtShort(s.amt)} · 같은 기간 3개월 평균 ${fmtShort(Math.round(s.avg))}</div>
-      </div>
-    </div>`;
-  }).join('');
-
-  const bannerHtml = `<div id="home-cat-insight" class="cat-insight-banner">
-    <div class="cat-insight-title">💡 지출 패턴 알림</div>
-    ${rows}
-  </div>`;
-
-  if (existing) { existing.outerHTML = bannerHtml; }
-  else { anchor.insertAdjacentHTML('afterend', bannerHtml); }
-}
 
 // ════════════════════════════════════════════════════════
 // 홈
@@ -844,61 +448,8 @@ export function renderHome() {
   }
 
   renderWeekStrip();
-  renderMonthProgress();
-  _renderSparkline();
-  _renderTodayTimeline();
-  _renderHomeCatBreakdown();
-  _renderCatInsightBanner();
   renderHomeBudgetBars();
-  renderHomeForecastWidget();
-  renderWeeklyCard();
-  _renderHomeInsights();
   _renderMonthlyRecap();
-  _renderAnomalyCard();
-  _renderBillRemind();
-
-  // ── 재정 건강 점수 미니 카드 (SVG 링 + 카운트업) ─────
-  const miniScoreEl = document.getElementById('health-score-mini');
-  if (miniScoreEl) {
-    const cf = _calcMonthCF(today());
-    const hs = _calcHealthScore(cf);
-    const r = 20, cx = 26, cy = 26;
-    const circ = 2 * Math.PI * r;
-    const dash = (hs.score / 100) * circ;
-    miniScoreEl.innerHTML = `
-      <div style="display:flex;align-items:center;gap:14px">
-        <div style="position:relative;flex-shrink:0;width:52px;height:52px">
-          <svg width="52" height="52" viewBox="0 0 52 52">
-            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
-            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${hs.color}" stroke-width="4"
-              stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}"
-              stroke-linecap="round" transform="rotate(-90 ${cx} ${cy})"
-              style="transition:stroke-dasharray 0.8s ease"/>
-          </svg>
-          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;line-height:1">
-            <div id="health-score-num" style="font-size:15px;font-weight:900;color:${hs.color};font-family:var(--mono)">0</div>
-          </div>
-        </div>
-        <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:5px">
-            <span style="font-size:15px;font-weight:800;color:${hs.color}">${hs.grade}등급</span>
-            <span style="font-size:12px;color:var(--text2)">${hs.label}</span>
-            <span style="font-size:10px;color:var(--text3);margin-left:auto">분석 탭 →</span>
-          </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <span style="font-size:10px;color:var(--text3)">저축률 <span style="color:${hs.savingsRate >= 20 ? 'var(--green2)' : hs.savingsRate >= 0 ? 'var(--yellow)' : 'var(--red2)'};font-weight:700">${hs.savingsRate}%</span></span>
-            <span style="font-size:10px;color:var(--text3)">스트릭 <span style="color:${hs.streak >= 7 ? 'var(--green2)' : hs.streak >= 3 ? 'var(--yellow)' : 'var(--text2)'};font-weight:700">${hs.streak}일</span></span>
-            <span style="font-size:10px;color:var(--text3)">${hs.budgetCompliance !== null ? `예산준수 <span style="color:${hs.budgetCompliance >= 80 ? 'var(--green2)' : hs.budgetCompliance >= 50 ? 'var(--yellow)' : 'var(--red2)'};font-weight:700">${hs.budgetCompliance}%</span>` : `할부비중 <span style="font-weight:700">${hs.halbuPct}%</span>`}</span>
-          </div>
-        </div>
-      </div>`;
-    // 카운트업 애니메이션
-    const numEl = document.getElementById('health-score-num');
-    if (numEl) animateNumber(numEl, hs.score, v => Math.round(v).toString());
-  }
-
-  // ── 반복 패턴 감지 힌트 ──────────────────────────────
-  _renderRecurringHint();
 
   // ── 하우스 레벨 & 스트릭 ───────────────────────────────
   renderStreak();
@@ -1087,7 +638,7 @@ function renderForecastInsights() {
       .join(', ');
     html += `<div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border)">
       <div>
-        <div style="font-size:10px;color:var(--text3);font-weight:700;letter-spacing:0.8px">💸 최대 지출일</div>
+        <div style="font-size:10px;color:var(--text3);font-weight:700;letter-spacing:0.8px">최대 지출일</div>
         <div style="font-size:12px;color:var(--text);margin-top:2px">${topExpense.date.getMonth() + 1}/${topExpense.date.getDate()} · ${names}</div>
       </div>
       <span style="font-family:var(--mono);font-size:14px;font-weight:800;color:var(--red2)">-${fmtShort(topExpense.expense)}</span>
@@ -1354,6 +905,7 @@ export function renderSubscriptionRadar() {
 
 export function renderEntries() {
   renderSubscriptionRadar();
+  _renderRecurringHint();
   const container = document.getElementById('entries-list');
   if (!container) return;
 
@@ -1569,7 +1121,7 @@ export function renderCardMonths() {
             ${totalCard > 0 ? `<span style="margin-left:auto;font-size:12px;font-weight:900;font-family:var(--mono);color:var(--text)">-${fmtShort(totalCard)}</span>` : ''}
           </div>
           ${fixedAmt > 0 ? `<div style="font-size:10px;color:var(--text3);margin-bottom:3px;padding-left:14px">고정 자동합산: <span style="color:var(--accent2);font-weight:700">${fmtShort(fixedAmt)}</span></div>` : ''}
-          ${ledgerAmt > 0 ? `<div style="font-size:10px;color:var(--green2);margin-bottom:3px;padding-left:14px;font-weight:700">📒 가계부 기록: ${fmtShort(ledgerAmt)}</div>` : ''}
+          ${ledgerAmt > 0 ? `<div style="font-size:10px;color:var(--green2);margin-bottom:3px;padding-left:14px;font-weight:700">가계부 기록: ${fmtShort(ledgerAmt)}</div>` : ''}
           <div style="font-size:10px;color:var(--text3);margin-bottom:3px;padding-left:14px">추가 입력 (식비·쇼핑 등)</div>
           <input class="card-num-input" type="number" value="${varAmt || ''}" placeholder="0" inputmode="numeric"
             data-ym="${ym}" data-card="${escapeHtml(card.id)}"
@@ -1696,7 +1248,7 @@ export function renderLedgerForecast() {
       ${firstDanger ? `
         <div style="background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.22);border-radius:14px;padding:13px 14px;margin-bottom:12px;display:flex;align-items:center;gap:12px">
           <div style="flex:1;min-width:0">
-            <div style="font-size:12px;font-weight:700;color:var(--red2);margin-bottom:4px">🚨 잔고 위험 구간 예측</div>
+            <div style="font-size:12px;font-weight:700;color:var(--red2);margin-bottom:4px">잔고 위험 구간 예측</div>
             <div style="font-size:11px;color:var(--text2)">최초 위험일 <strong style="color:var(--orange)">${firstDanger.date.getMonth()+1}/${firstDanger.date.getDate()}일</strong></div>
             <div style="font-size:10px;color:var(--text3);margin-top:2px">최저 예상 잔고: <span style="font-family:var(--mono);color:var(--red2)">${fmtShort(minDangerBal)}</span></div>
           </div>
@@ -2058,7 +1610,7 @@ function _renderMonthlyStats() {
   el.innerHTML = `
     ${isCurrentMonth && elapsedDays > 0 ? `
     <div style="background:linear-gradient(135deg,rgba(99,102,241,0.12),rgba(139,92,246,0.08));border:1px solid rgba(129,140,248,0.2);border-radius:16px;padding:14px;margin-bottom:12px">
-      <div style="font-size:10px;font-weight:700;color:#a78bfa;letter-spacing:0.5px;margin-bottom:8px">⚡ 이번 달 소비 속도</div>
+      <div style="font-size:10px;font-weight:700;color:#a78bfa;letter-spacing:0.5px;margin-bottom:8px">이번 달 소비 속도</div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
         <div>
           <div style="font-size:9px;color:var(--text3);margin-bottom:2px">경과</div>
@@ -2100,27 +1652,27 @@ function _renderMonthlyStats() {
     </div>
 
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">📅 주별 지출 패턴</div>
+      <div class="card-title">주별 지출 패턴</div>
       <div style="display:flex;gap:8px;align-items:flex-end;padding:4px 0">${weekBars}</div>
     </div>
 
     ${dowTotals.some(v => v > 0) ? `
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">🗓️ 요일별 지출 패턴
+      <div class="card-title">요일별 지출 패턴
         <span style="font-size:10px;color:var(--text3);font-weight:400;margin-left:4px">주말 보라색</span>
       </div>
       <div style="display:flex;gap:6px;align-items:flex-end;padding:4px 0">${dowBarsHtml}</div>
     </div>` : ''}
 
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">📊 전월 대비</div>
+      <div class="card-title">전월 대비</div>
       ${momRow('지출', expense, prevExp, expPct, true)}
       ${momRow('수입', income, prevInc, incPct, false)}
     </div>
 
     ${tagEntries.length > 0 ? `
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">🏷️ 소비 유형별</div>
+      <div class="card-title">소비 유형별</div>
       <div style="display:flex;flex-direction:column;gap:8px">
         ${tagEntries.map(([tag, amt]) => {
           const pct = expense > 0 ? Math.round((amt / expense) * 100) : 0;
@@ -2174,7 +1726,7 @@ function _renderMonthlyStats() {
         <span class="lstat-cat-amt">${cashCount}건 · ${fmtShort(cashTotal)}</span>
       </div>` : '';
       return `<div class="card" style="margin-bottom:12px">
-        <div class="card-title">💳 카드별 지출</div>
+        <div class="card-title">카드별 지출</div>
         <div style="display:flex;flex-direction:column;gap:8px">${rows}${cashRow}</div>
       </div>`;
     })()}
@@ -2283,7 +1835,7 @@ function _renderAnnualStats() {
 
     ${expYoY !== null || incYoY !== null ? `
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">📅 전년 대비 (${y - 1}→${y}년)</div>
+      <div class="card-title">전년 대비 (${y - 1}→${y}년)</div>
       ${yoyRow('연간 수입', yearInc, incYoY, false)}
       ${yoyRow('연간 지출', yearExp, expYoY, true)}
       <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0">
@@ -2293,7 +1845,7 @@ function _renderAnnualStats() {
     </div>` : ''}
 
     <div class="card" style="margin-bottom:12px">
-      <div class="card-title">📅 ${y}년 지출 히트맵</div>
+      <div class="card-title">${y}년 지출 히트맵</div>
       <div id="ledger-heatmap" style="overflow-x:auto;padding-bottom:4px"></div>
     </div>
   `;
@@ -3217,77 +2769,6 @@ export function renderGoals() {
 }
 
 
-// ════════════════════════════════════════════════════════
-// ════════════════════════════════════════════════════════
-// 홈 인사이트 — 무지출 일수 + TOP3 카테고리 + 지난달 대비
-// ════════════════════════════════════════════════════════
-function _renderHomeInsights() {
-  const el = document.getElementById('home-month-insights');
-  if (!el) return;
-  const now = today();
-  const y = now.getFullYear(), m = now.getMonth();
-  const { expense, catTotals } = getLedgerMonth(y, m);
-
-  // 무지출 일수
-  const prefix = `${y}-${p2(m + 1)}`;
-  const daysInMonth = new Date(y, m + 1, 0).getDate();
-  const elapsed = now.getDate();
-  let zeroDays = 0;
-  for (let d = 1; d <= elapsed; d++) {
-    const dk = `${prefix}-${p2(d)}`;
-    const items = state.ledgerData?.[dk] || [];
-    if (items.filter(i => i.type === 'expense').length === 0) zeroDays++;
-  }
-
-  // 지난달 비교
-  let prevM = m - 1, prevY = y;
-  if (prevM < 0) { prevM = 11; prevY--; }
-  const { expense: prevExp } = getLedgerMonth(prevY, prevM);
-  const diff = expense - prevExp;
-  const diffPct = prevExp > 0 ? Math.round((diff / prevExp) * 100) : 0;
-
-  // TOP 3 카테고리
-  const top3 = Object.entries(catTotals).sort((a, b) => b[1] - a[1]).slice(0, 3);
-
-  if (expense === 0 && zeroDays === 0) { el.innerHTML = ''; return; }
-
-  const vsLastMonth = prevExp > 0 ? `
-    <div style="display:flex;align-items:center;gap:4px">
-      <span style="font-size:10px;color:var(--text3)">전월비</span>
-      <span style="font-size:12px;font-weight:700;color:${diff > 0 ? 'var(--red2)' : 'var(--green2)'}">${diff > 0 ? '▲' : '▼'}${Math.abs(diffPct)}%</span>
-    </div>` : '';
-
-  el.innerHTML = `
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
-      <div style="background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.15);border-radius:12px;padding:10px">
-        <div style="font-size:9px;color:var(--text3);margin-bottom:3px">이번달 무지출</div>
-        <div style="font-size:22px;font-weight:900;color:var(--green2);font-family:var(--mono)">${zeroDays}<span style="font-size:11px;color:var(--text3);font-weight:400">일</span></div>
-        <div style="font-size:9px;color:var(--text3);margin-top:2px">${elapsed}일 중 ${zeroDays}일</div>
-      </div>
-      <div style="background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.15);border-radius:12px;padding:10px">
-        <div style="font-size:9px;color:var(--text3);margin-bottom:3px">이번달 지출</div>
-        <div style="font-size:22px;font-weight:900;color:var(--red2);font-family:var(--mono)">${fmtShort(expense)}</div>
-        ${vsLastMonth}
-      </div>
-    </div>
-    ${top3.length > 0 ? `
-    <div class="card" style="padding:10px 12px">
-      <div style="font-size:10px;font-weight:700;color:var(--text3);letter-spacing:0.5px;margin-bottom:8px">TOP 3 지출 카테고리</div>
-      ${top3.map(([cat, amt], i) => {
-        const col = LEDGER_CAT_COLORS[cat] || '#64748b';
-        const pct = expense > 0 ? Math.round((amt / expense) * 100) : 0;
-        const ranks = ['🥇','🥈','🥉'];
-        return `<div style="display:flex;align-items:center;gap:8px;${i > 0 ? 'margin-top:6px' : ''}">
-          <span style="font-size:13px">${ranks[i]}</span>
-          <span style="font-size:11px;color:var(--text2);flex:1;font-weight:600">${escapeHtml(cat)}</span>
-          <div style="flex:1;max-width:80px;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden">
-            <div style="height:100%;width:${pct}%;background:${col};border-radius:2px"></div>
-          </div>
-          <span style="font-size:11px;font-family:var(--mono);color:var(--text2);min-width:50px;text-align:right">${fmtShort(amt)}</span>
-        </div>`;
-      }).join('')}
-    </div>` : ''}`;
-}
 
 // ════════════════════════════════════════════════════════
 // 월별 결산 카드 (새 달 첫 접속 시)
@@ -3322,7 +2803,7 @@ function _renderMonthlyRecap() {
   el.innerHTML = `
     <div style="background:linear-gradient(135deg,rgba(99,102,241,0.14),rgba(139,92,246,0.10));border:1px solid rgba(129,140,248,0.25);border-radius:16px;padding:14px;position:relative">
       <button id="btn-close-recap" style="position:absolute;top:8px;right:10px;background:none;border:none;color:var(--text3);font-size:16px;cursor:pointer;padding:4px">✕</button>
-      <div style="font-size:10px;font-weight:700;color:#a78bfa;letter-spacing:0.5px;margin-bottom:10px">📋 ${prevM + 1}월 결산</div>
+      <div style="font-size:10px;font-weight:700;color:#a78bfa;letter-spacing:0.5px;margin-bottom:10px">${prevM + 1}월 결산</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">
         <div><div style="font-size:9px;color:var(--text3);margin-bottom:2px">수입</div><div style="font-size:15px;font-weight:900;color:var(--green2);font-family:var(--mono)">${fmtShort(income)}</div></div>
         <div><div style="font-size:9px;color:var(--text3);margin-bottom:2px">지출</div><div style="font-size:15px;font-weight:900;color:var(--red2);font-family:var(--mono)">${fmtShort(expense)}</div></div>
@@ -3336,87 +2817,7 @@ function _renderMonthlyRecap() {
   });
 }
 
-// ════════════════════════════════════════════════════════
-// 지출 이상 감지 카드 (Gemini 없는 순수 로직)
-// ════════════════════════════════════════════════════════
-function _renderAnomalyCard() {
-  const el = document.getElementById('home-anomaly-card');
-  if (!el) return;
-  const now = today();
-  const y = now.getFullYear(), m = now.getMonth();
-  const { catTotals: catThis } = getLedgerMonth(y, m);
-  // 3개월 평균 계산
-  const catAvg = {};
-  for (let i = 1; i <= 3; i++) {
-    let pm = m - i, py = y;
-    if (pm < 0) { pm += 12; py--; }
-    const { catTotals } = getLedgerMonth(py, pm);
-    for (const [cat, amt] of Object.entries(catTotals)) {
-      catAvg[cat] = (catAvg[cat] || 0) + amt / 3;
-    }
-  }
-  const anomalies = [];
-  for (const [cat, amt] of Object.entries(catThis)) {
-    const avg = catAvg[cat] || 0;
-    if (avg > 0) {
-      const pct = Math.round(((amt - avg) / avg) * 100);
-      if (pct >= 50) anomalies.push({ cat, amt, avg, pct });
-    }
-  }
-  anomalies.sort((a, b) => b.pct - a.pct);
-  if (!anomalies.length) { el.style.display = 'none'; return; }
-  el.style.display = '';
-  el.innerHTML = `
-    <div style="background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.25);border-radius:14px;padding:12px">
-      <div style="font-size:10px;font-weight:700;color:var(--orange);letter-spacing:0.5px;margin-bottom:8px">⚠️ 지출 이상 감지 — 최근 3개월 평균 대비</div>
-      ${anomalies.slice(0, 3).map(a => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
-          <span style="font-size:12px;color:var(--text2)">${escapeHtml(a.cat)}</span>
-          <div style="text-align:right">
-            <span style="font-size:12px;font-weight:700;color:var(--red2);font-family:var(--mono)">${fmtShort(a.amt)}</span>
-            <span style="font-size:10px;color:var(--orange);margin-left:6px">▲${a.pct}%</span>
-            <div style="font-size:9px;color:var(--text3)">평균 ${fmtShort(Math.round(a.avg))}</div>
-          </div>
-        </div>`).join('')}
-    </div>`;
-}
 
-// ════════════════════════════════════════════════════════
-// 청구서 알림 (D-3 이내 고정 지출)
-// ════════════════════════════════════════════════════════
-function _renderBillRemind() {
-  const el = document.getElementById('home-bill-remind');
-  if (!el) return;
-  const now = today();
-  const bills = [];
-  for (const entry of (state.entries || [])) {
-    if (entry.type !== 'expense' || entry.repeat !== '매월' || !entry.day) continue;
-    const endM = entry.endMonth ? parseInt(entry.endMonth, 10) : null;
-    const nowYm = now.getFullYear() * 100 + (now.getMonth() + 1);
-    if (endM && endM < nowYm) continue;
-    let billDate = new Date(now.getFullYear(), now.getMonth(), entry.day);
-    if (billDate < now) billDate = new Date(now.getFullYear(), now.getMonth() + 1, entry.day);
-    const daysLeft = Math.round((billDate - now) / 86400000);
-    if (daysLeft >= 0 && daysLeft <= 3) bills.push({ entry, daysLeft });
-  }
-  if (!bills.length) { el.style.display = 'none'; return; }
-  el.style.display = '';
-  el.innerHTML = `
-    <div style="background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.2);border-radius:14px;padding:12px">
-      <div style="font-size:10px;font-weight:700;color:var(--red2);letter-spacing:0.5px;margin-bottom:8px">🔔 곧 청구 예정</div>
-      ${bills.map(({ entry, daysLeft }) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
-          <div>
-            <span style="font-size:12px;color:var(--text)">${escapeHtml(entry.name)}</span>
-            <span style="font-size:10px;color:var(--text3);margin-left:6px">${escapeHtml(entry.category || '')}</span>
-          </div>
-          <div style="text-align:right">
-            <div style="font-size:13px;font-weight:800;color:var(--red2);font-family:var(--mono)">${fmtShort(entry.amount)}</div>
-            <div style="font-size:10px;color:${daysLeft === 0 ? 'var(--red2)' : 'var(--orange)'};font-weight:700">${daysLeft === 0 ? '오늘!' : `D-${daysLeft}`}</div>
-          </div>
-        </div>`).join('')}
-    </div>`;
-}
 
 // 스트릭 칩
 // ════════════════════════════════════════════════════════
@@ -3848,7 +3249,7 @@ export function renderWishlist() {
     const sim = !w.bought ? simulateWishPurchase(w) : null;
     const priceStr = w.price ? fmtShort(Number(w.price)) : '가격 미입력';
     const priColor = w.bought ? 'var(--green2)' : (WISH_PRIORITY_COLORS[w.priority] || 'var(--text3)');
-    const priLabel = w.bought ? '구매 완료' : (WISH_PRIORITY_LABELS[w.priority] || w.priority);
+    const priLabel = w.bought ? '구매 완료' : (WISH_PRIORITY_LABELS[w.priority] || '사고 싶음');
     const dateStr = w.targetDate ? `목표: ${w.targetDate}` : '';
 
     let impactHtml = '';
@@ -3880,7 +3281,7 @@ export function renderWishlist() {
           </label>` : ''}
           <div style="flex:1;min-width:0">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
-              <span class="wish-priority-badge" style="background:${priColor}20;color:${priColor};border-color:${priColor}40">${priLabel}</span>
+              <span class="wish-priority-badge" style="background:${priColor}20;color:${priColor};border-color:${priColor}40">${escapeHtml(priLabel)}</span>
               ${w.category ? `<span style="font-size:10px;color:var(--text3)">${escapeHtml(w.category)}</span>` : ''}
               ${dateStr ? `<span style="font-size:10px;color:var(--text3)">${dateStr}</span>` : ''}
             </div>
@@ -3896,7 +3297,7 @@ export function renderWishlist() {
               </button>` : `<button class="icon-btn wish-unbuy-btn" data-id="${escapeHtml(w.id)}" title="미구매로 되돌리기" style="color:var(--text3)">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109 9"/><polyline points="3 3 3 12 12 12"/></svg>
               </button>`}
-              ${!w.bought ? `<button class="icon-btn wish-to-goal-btn" data-id="${escapeHtml(w.id)}" title="목표로 전환" style="color:var(--accent2)">🎯</button>` : ''}
+              ${!w.bought ? `<button class="icon-btn wish-to-goal-btn" data-id="${escapeHtml(w.id)}" title="목표로 전환" aria-label="목표로 전환" style="color:var(--accent2)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></button>` : ''}
               <button class="icon-btn edit wish-edit-btn" data-id="${escapeHtml(w.id)}" title="수정">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4z"/></svg>
               </button>
@@ -4277,7 +3678,7 @@ export function renderHomeBudgetBars() {
   el.innerHTML = `
     <div class="card" style="padding:14px 16px;cursor:pointer" id="home-budget-widget-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <div style="font-size:12px;font-weight:800;color:var(--text)">💰 이달 예산</div>
+        <div style="font-size:12px;font-weight:800;color:var(--text)">이달 예산</div>
         <div style="display:flex;align-items:center;gap:6px">
           <div style="height:5px;width:52px;background:var(--bg4);border-radius:6px;overflow:hidden">
             <div style="height:100%;width:${Math.min(100, totalPct)}%;background:${totalColor};border-radius:6px"></div>
@@ -4294,63 +3695,6 @@ export function renderHomeBudgetBars() {
   });
 }
 
-// ════════════════════════════════════════════════════════
-// 홈 예측 미니 위젯
-// ════════════════════════════════════════════════════════
-export function renderHomeForecastWidget() {
-  const el = document.getElementById('home-forecast-widget');
-  if (!el) return;
-
-  const now = today();
-  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const daysLeft = lastDay - now.getDate();
-
-  if (daysLeft <= 0) { el.innerHTML = ''; return; }
-
-  const fc = buildForecast(daysLeft + 1);
-  const endBalance = fc.length ? fc[fc.length - 1].balance : state.balance;
-  const projExpense = fc.reduce((s, f) => s + f.expense, 0);
-  const expenseEvents = fc.filter(f => f.expense > 0);
-  const nextBig = expenseEvents.length
-    ? expenseEvents.reduce((a, b) => b.expense > a.expense ? b : a)
-    : null;
-
-  const isDanger = endBalance < state.dangerLine;
-  const isWarn   = endBalance < state.dangerLine * 2 && !isDanger;
-  const statusColor = isDanger ? 'var(--red2)' : isWarn ? 'var(--yellow)' : 'var(--green2)';
-  const statusIcon  = isDanger ? '🚨' : isWarn ? '⚠️' : '✅';
-  const statusLabel = isDanger ? '위험' : isWarn ? '주의' : '안전';
-
-  el.innerHTML = `
-    <div class="card home-forecast-card" id="home-forecast-card" style="cursor:pointer;padding:14px 16px">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-        <span style="font-size:14px">📈</span>
-        <div style="font-size:12px;font-weight:800;color:var(--text)">이번 달 잔고 예측</div>
-        <span class="forecast-status-badge" style="color:${statusColor};background:${statusColor}22;border:1px solid ${statusColor}44">${statusIcon} ${statusLabel}</span>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-        <div class="forecast-mini-cell">
-          <div class="forecast-mini-label">월말 예상잔고</div>
-          <div class="forecast-mini-val" style="color:${statusColor}">${fmtShort(endBalance)}</div>
-          <div class="forecast-mini-sub">${daysLeft}일 후</div>
-        </div>
-        <div class="forecast-mini-cell">
-          <div class="forecast-mini-label">예정 지출</div>
-          <div class="forecast-mini-val" style="color:var(--red2)">${fmtShort(projExpense)}</div>
-          <div class="forecast-mini-sub">${expenseEvents.length}건</div>
-        </div>
-        <div class="forecast-mini-cell">
-          <div class="forecast-mini-label">다음 큰 지출</div>
-          <div class="forecast-mini-val" style="color:var(--orange);font-size:13px">${nextBig ? fmtShort(nextBig.expense) : '—'}</div>
-          <div class="forecast-mini-sub">${nextBig ? `${nextBig.date.getMonth() + 1}/${p2(nextBig.date.getDate())}` : '없음'}</div>
-        </div>
-      </div>
-    </div>`;
-
-  document.getElementById('home-forecast-card')?.addEventListener('click', () => {
-    if (typeof window._nav === 'function') window._nav('forecast');
-  });
-}
 
 
 function _roundRect(ctx, x, y, w, h, r) {

@@ -59,7 +59,6 @@ import {
   renderWeeklyCoachingCard,
   setTrendCategory,
   renderHomeBudgetBars,
-  renderHomeForecastWidget,
 } from './render';
 
 import {
@@ -178,11 +177,6 @@ initRipple();
 
 // ── AI 기능은 설정 > 고급 기능에서 키를 등록한 경우에만 노출 ──
 document.body.classList.toggle('no-ai', !hasGeminiKey());
-if (!hasGeminiKey()) {
-  // 홈 위젯 스택에서 AI 슬라이드를 빼서 빈 안내 카드가 보이지 않게 한다
-  document.getElementById('ai-insight-card')?.closest('.ws-slide')?.remove();
-  document.querySelector('[data-stack="assets"] .ws-dot[data-target="1"]')?.remove();
-}
 
 // ── 홈 위젯 스택 (모바일: 실시간 드래그 스와이프 / 데스크탑: 전체 표시) ─
 (function _initWidgetStacks() {
@@ -808,7 +802,6 @@ document.addEventListener('keydown', (e) => {
   el.click();
 });
 
-// 홈 예측 위젯은 renderHomeForecastWidget()에서 클릭 이벤트 등록
 
 // 잔고 숨기기/보이기 토글
 // 기본값: 숨김 (명시적으로 '0' 저장 시에만 표시)
@@ -1567,7 +1560,7 @@ function _showUpcomingDetail(row) {
         ).join('');
 
         el.innerHTML = `
-          <div class="detail-sheet-header">📅 ${dateStr}</div>
+          <div class="detail-sheet-header">${dateStr}</div>
           ${f.income > 0 ? `<div class="detail-item-row"><div class="detail-item-label">총 수입</div><div class="detail-item-value" style="color:var(--green2)">+${fmtFull(f.income)}</div></div>` : ''}
           ${f.expense > 0 ? `<div class="detail-item-row"><div class="detail-item-label">총 지출</div><div class="detail-item-value" style="color:var(--red2)">-${fmtFull(f.expense)}</div></div>` : ''}
           <div class="detail-item-row"><div class="detail-item-label">예상 잔고</div><div class="detail-item-value">${fmtFull(f.balance)}</div></div>
