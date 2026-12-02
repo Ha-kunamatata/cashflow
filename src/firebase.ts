@@ -74,7 +74,7 @@ export async function signInWithGoogle(): Promise<void> {
     console.error('Google login error:', e);
   } finally {
     btn?.classList.remove('is-loading');
-    if (txt) txt.textContent = 'Google로 시작하기';
+    if (txt) txt.textContent = 'Google로 계속하기';
   }
 }
 

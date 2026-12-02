@@ -29,7 +29,7 @@ function _renderRecurringHint() {
   const monthlyTotal = patterns.reduce((s, p) => s + p.avgAmount, 0);
 
   const html = `
-    <div id="recurring-hint-card" style="margin-bottom:12px;padding:12px 14px;border-radius:14px;background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.25)">
+    <div id="recurring-hint-card" style="margin-bottom:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb, var(--yellow) 7%, transparent);border:1px solid color-mix(in srgb, var(--yellow) 25%, transparent)">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
         <span style="font-size:14px">🔁</span>
         <div style="font-size:12px;font-weight:800;color:var(--text)">구독·정기지출 감지</div>
@@ -77,7 +77,7 @@ export function renderSubscriptionRadar() {
   if (!subs.length) { el.innerHTML = ''; return; }
   const total = subs.reduce((s, e) => s + e.amount, 0);
   el.innerHTML = `
-    <div class="card" style="border:1px solid rgba(251,191,36,0.3);background:rgba(251,191,36,0.06)">
+    <div class="card" style="border:1px solid color-mix(in srgb, var(--yellow) 30%, transparent);background:color-mix(in srgb, var(--yellow) 6%, transparent)">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
         <span style="font-size:16px">📡</span>
         <div>

@@ -13,6 +13,20 @@ declare global {
   }
 }
 
+/** 화면 테마: 클린 라이트 / 딥 다크 / 웜 내추럴 */
+export type ThemeName = 'clean' | 'dark' | 'warm';
+export const THEMES: { key: ThemeName; label: string; desc: string; meta: string }[] = [
+  { key: 'warm', label: '웜 내추럴', desc: '따뜻한 베이지와 숲색', meta: '#F6F3EE' },
+  { key: 'clean', label: '클린 라이트', desc: '하얗고 깔끔하게', meta: '#F2F4F6' },
+  { key: 'dark', label: '딥 다크', desc: '검정 바탕에 라임 포인트', meta: '#0B0C0F' },
+];
+/** 예전 값('light' 등)이나 잘못된 값을 지금 테마 이름으로 맞춘다 */
+export function normalizeTheme(t: unknown): ThemeName {
+  if (t === 'clean' || t === 'dark' || t === 'warm') return t;
+  if (t === 'light') return 'clean';
+  return 'warm';
+}
+
 export interface StateShape {
   balance: number;
   dangerLine: number;
@@ -23,7 +37,7 @@ export interface StateShape {
   ledgerData: LedgerData;
   appliedCheckData: Record<string, number>;
   goals: Goal[];
-  theme: 'dark' | 'light';
+  theme: ThemeName;
   assets: Asset[];
   budgets: BudgetMap;
   badges: string[];
@@ -50,7 +64,7 @@ export const state: StateShape = {
   ledgerData: {},
   appliedCheckData: {},
   goals: [],
-  theme: 'dark',
+  theme: 'warm',
   assets: [],
   budgets: {},
   badges: [],
@@ -76,7 +90,7 @@ export function resetState(): void {
   state.ledgerData        = {};
   state.appliedCheckData  = {};
   state.goals             = [];
-  state.theme             = 'dark';
+  state.theme             = 'warm';
   state.assets            = [];
   state.budgets           = {};
   state.badges            = [];
@@ -202,6 +216,7 @@ export { syncLedgerToBalance as syncCheckDataToBalance };
 
 // ── state 필드 초기화 (누락 필드 보완) ────────────────
 export function ensureStateFields(): void {
+  state.theme = normalizeTheme(state.theme);
   if (!state.goals)           state.goals           = [];
   if (!state.checkData)       state.checkData       = {};
   if (!state.ledgerData)      state.ledgerData      = {};
