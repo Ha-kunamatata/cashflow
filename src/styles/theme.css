@@ -428,3 +428,84 @@ body[data-theme] .entries-summary-value { font-size: 15px; font-weight: 800; }
 /* 목록 행 공통 (자산, 고정 항목 등) */
 body[data-theme] :is(.asset-item, .entry-item, .card-def-item, .fixed-item) { background: var(--c-surface2); border: 1px solid transparent; box-shadow: none; }
 body[data-theme] .wish-priority-badge { border-width: 0; }
+
+/* ── 15. 아이콘 자리, 입력 시트, 통계 ─────────────────── */
+/* 가계부 입력 시트: 분류 탭과 세부 항목 */
+body[data-theme] .bs-cat-group-tab { background: var(--c-surface2); border: 0; color: var(--c-text3); box-shadow: none; }
+body[data-theme] .bs-cat-group-tab.active { background: var(--c-text); color: var(--c-bg); }
+body[data-theme] .bs-cat-group-emoji { display: inline-grid; place-items: center; }
+body[data-theme] .bs-cat-card { background: var(--c-surface2); border: 1.5px solid transparent; color: var(--c-text2); box-shadow: none; }
+body[data-theme] .bs-cat-card::before { display: none; }
+body[data-theme] .bs-cat-card-icon { background: var(--c-surface); color: var(--c-text2); box-shadow: none; font-size: 0; display: grid; place-items: center; }
+body[data-theme] .bs-cat-card.bs-cat-selected { border-color: var(--c-accent); background: var(--c-accent-soft); color: var(--c-text); }
+body[data-theme] .bs-cat-card.bs-cat-selected .bs-cat-card-icon { background: var(--c-accent); color: var(--c-on-accent); transform: none; }
+body[data-theme] .bs-cat-check { background: var(--c-accent); color: var(--c-on-accent); display: grid; place-items: center; }
+body[data-theme] .form-cat-chip { background: var(--c-surface2); border-color: transparent; color: var(--c-text2); }
+body[data-theme] .form-cat-chip.selected { background: var(--c-accent-soft); border-color: var(--c-accent); color: var(--c-text); }
+.form-cat-ic { display: inline-grid; place-items: center; }
+body[data-theme] #bs-cat-icon { display: inline-grid; vertical-align: middle; color: var(--c-text2); }
+body[data-theme] .pay-option-emoji { display: inline-grid; place-items: center; color: var(--c-text2); }
+body[data-theme] .pay-option-check, body[data-theme] .bs-day-empty-icon { color: var(--c-accent-text); }
+body[data-theme] .bs-day-empty-icon { color: var(--c-text4); }
+body[data-theme] :is(.bs-tx-card, .lday-card, .search-result-card) { background: var(--c-surface); border-color: var(--c-line); box-shadow: none; }
+body[data-theme] .lday-card-swipe-bg { background: var(--c-neg); color: #fff; }
+body[data-theme] .ledger-tag-btn, body[data-theme] .search-filter-chip { background: var(--c-surface2); border-color: transparent; color: var(--c-text2); }
+body[data-theme] .ledger-tag-btn.active, body[data-theme] .search-filter-chip.active { background: var(--c-text); color: var(--c-bg); }
+body[data-theme] .fab-sub-btn svg { color: var(--c-text); }
+body[data-theme] .type-btn.expense-active { background: var(--c-neg); color: #fff; border-color: transparent; }
+body[data-theme] .type-btn.income-active { background: var(--c-pos); color: var(--c-on-accent); border-color: transparent; }
+body[data-theme="clean"] .type-btn.income-active, body[data-theme="warm"] .type-btn.income-active { color: #fff; }
+
+/* 자산, 목표, 위시 */
+body[data-theme] .asset-icon.cat-ic { font-size: 0; }
+body[data-theme] .goal-share-btn { background: var(--c-surface2); border: 0; color: var(--c-text2); display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; padding: 7px 12px; }
+body[data-theme] .wish-impact-badge.ok { background: var(--c-accent-soft); color: var(--c-accent-text); }
+body[data-theme] .wish-impact-badge.warn { background: color-mix(in srgb, var(--c-neg) 12%, transparent); color: var(--c-neg); }
+body[data-theme] .wish-link-btn { display: inline-flex; align-items: center; gap: 4px; background: var(--c-surface2); border: 0; color: var(--c-text2); }
+body[data-theme] .empty-state-icon { color: var(--c-text4); }
+
+/* 통계: 상단 요약은 2칸씩 */
+body[data-theme] .report-summary-header { padding: 16px 18px; border-radius: var(--r-card); }
+body[data-theme] .report-hdr-title { font-size: 14px; font-weight: 700; color: var(--c-text3); letter-spacing: 0; margin-bottom: 10px; }
+body[data-theme] .report-hdr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+body[data-theme] .report-hdr-cell { background: var(--c-surface2); border: 0; border-radius: 14px; padding: 12px 14px; text-align: left; }
+body[data-theme] .report-hdr-label { font-size: 12.5px; font-weight: 600; color: var(--c-text3); letter-spacing: 0; text-transform: none; }
+body[data-theme] .report-hdr-val { font-size: 18px; font-weight: 800; letter-spacing: -.5px; white-space: nowrap; color: var(--c-text); }
+body[data-theme] .ar-stat-icon, body[data-theme] .ar-hl-icon { color: var(--c-accent-text); font-size: 0; display: inline-grid; }
+body[data-theme] :is(.ar-stat-card, .ar-stat) { background: var(--c-surface2); border: 0; }
+
+/* 잔고 예측 표 상태 점 */
+.st-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+.st-dot.in { background: var(--c-pos); } .st-dot.out { background: var(--c-text4); } .st-dot.danger { background: var(--c-neg); }
+body[data-theme] .forecast-table th { color: var(--c-text3); font-weight: 600; }
+body[data-theme] .forecast-table td { border-bottom-color: var(--c-line); }
+body[data-theme] .forecast-table tr.month-header td { background: var(--c-surface2); color: var(--c-text2); }
+body[data-theme] .forecast-table tr.danger td { background: color-mix(in srgb, var(--c-neg) 8%, transparent); }
+body[data-theme] .forecast-table tr.income-row td { background: color-mix(in srgb, var(--c-pos) 6%, transparent); }
+/* 달력 지출 강도: 경고색 대신 포인트 색을 옅게 */
+body[data-theme] .ledger-day.heat-1 { background: color-mix(in srgb, var(--c-accent) 7%, var(--c-surface2)); }
+body[data-theme] .ledger-day.heat-2 { background: color-mix(in srgb, var(--c-accent) 13%, var(--c-surface2)); }
+body[data-theme] .ledger-day.heat-3 { background: color-mix(in srgb, var(--c-accent) 20%, var(--c-surface2)); }
+body[data-theme] .ledger-day.heat-4 { background: color-mix(in srgb, var(--c-accent) 28%, var(--c-surface2)); border-color: transparent; }
+body[data-theme] .ledger-day-dot-count { background: var(--c-text); color: var(--c-bg); }
+body[data-theme] .ldf-pin { background: var(--c-surface3); color: var(--c-text3); }
+body[data-theme] .ledger-day-fixed { color: var(--c-text3); font-family: var(--ff); }
+
+/* 가계부 입력 시트 */
+body[data-theme] .bs-day-panel { background: var(--c-surface); }
+body[data-theme] .bs-amount-value { color: var(--c-text); font-weight: 800; }
+body[data-theme] .bs-amount-display.expense .bs-amount-value { color: var(--c-text); }
+body[data-theme] .bs-amount-display.income .bs-amount-value { color: var(--c-pos); }
+body[data-theme] .bs-amount-underline { background: var(--c-accent); }
+body[data-theme] .bs-confirm-btn { background: var(--c-accent); color: var(--c-on-accent); box-shadow: none; border: 0; }
+body[data-theme] .bs-confirm-btn:active { background: var(--c-accent); filter: brightness(.95); }
+body[data-theme] .bs-numpad { background: var(--c-line); gap: 1px; border-top: 1px solid var(--c-line); }
+body[data-theme] .bs-key { background: var(--c-surface); color: var(--c-text); border: 0; font-weight: 600; }
+body[data-theme] .bs-key:active { background: var(--c-surface2); }
+body[data-theme] .bs-key-op { background: var(--c-surface2); color: var(--c-text2); }
+body[data-theme] :is(.bs-type-btn, .bs-kind-btn) { background: var(--c-surface2); border-color: transparent; color: var(--c-text3); }
+body[data-theme] .bs-type-pill { background: var(--c-surface2); border-color: transparent; color: var(--c-text3); }
+body[data-theme] .bs-type-pill.bs-type-active.expense { background: color-mix(in srgb, var(--c-neg) 12%, transparent); border-color: var(--c-neg); color: var(--c-neg); }
+body[data-theme] .bs-type-pill.bs-type-active.income { background: var(--c-accent-soft); border-color: var(--c-pos); color: var(--c-pos); }
+body[data-theme] :is(.bs-info-row, .bs-rows-divider) { border-color: var(--c-line); }
+body[data-theme] .bs-info-val { color: var(--c-text); display: inline-flex; align-items: center; gap: 6px; }

@@ -70,7 +70,7 @@ function checkBadges() {
 function commit(msg?: string, opts?: { undo?: () => void; tone?: 'good' }) {
   const badge = checkBadges();
   if (!commitHealth()) toast('기기 저장 공간이 부족해요.');
-  else if (badge) toast(`🏅 배지 획득: ${badge.name}`, { tone: 'good' });
+  else if (badge) toast(`배지 획득: ${badge.name}`, { tone: 'good' });
   else if (msg) toast(msg, opts);
   render();
 }
@@ -206,7 +206,7 @@ export function onHealthLogin(uid: string) {
   ui.date = D.today();
   startHealthSession(uid, (reason) => {
     render();
-    if (reason === 'sync') toast('🔄 다른 기기의 건강 기록을 반영했어요');
+    if (reason === 'sync') toast('다른 기기의 건강 기록을 반영했어요');
   });
   let saved: Space = 'money';
   try { saved = (localStorage.getItem(SPACE_KEY) as Space) || 'money'; } catch { /* 저장 불가 */ }
@@ -313,7 +313,7 @@ function onClick(e: Event) {
       if (next === 0) delete data.water[ui.date];
       else data.water[ui.date] = next;
       vibrate(8);
-      if (before < goal && next >= goal) commit('💧 오늘 물 목표 달성!', { tone: 'good' });
+      if (before < goal && next >= goal) commit('오늘 물 목표 달성!', { tone: 'good' });
       else commit();
       break;
     }

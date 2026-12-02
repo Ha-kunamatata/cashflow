@@ -2,7 +2,7 @@
 // ui.ts — 폼 / 시트 / 네비게이션 / 인터랙션
 // ════════════════════════════════════════════════════════
 // @ts-nocheck
-import { INCOME_CATS, EXPENSE_CATS, LEDGER_CATEGORIES, LEDGER_INCOME_CATEGORIES, LEDGER_CAT_COLORS, CAT_ICONS } from './config';
+import { INCOME_CATS, EXPENSE_CATS, LEDGER_CATEGORIES, LEDGER_INCOME_CATEGORIES, LEDGER_CAT_COLORS } from './config';
 import { uid, today, dateKey, fmtFull, fmtShort, fmtSigned, escapeHtml, showBadge, openSheet, closeSheet } from './utils';
 import { publishSharedGoal, fetchSharedGoalByCode, createHousehold, joinHousehold, leaveHousehold, getCurrentHouseholdCode } from './firebase';
 import { state, save, syncLedgerToBalance, DEFAULT_CARDS, normalizeTheme, THEMES, type ThemeName } from './state';
@@ -12,6 +12,7 @@ import { ASSET_TYPES, ASSET_PURPOSES, PURPOSE_COLORS } from './assets';
 import { setMonthBudget, getMonthBudget, getMonthActual } from './budget';
 import { computeStreak } from './streak';
 import { exitHealthSpace } from './health';
+import { icon, catIcon, subIcon, groupIcon } from './money/icons';
 
 // ── 목표 관련 ────────────────────────────────────────────
 let _editGoalId = null;
@@ -54,7 +55,7 @@ export function saveGoal() {
   save();
   closeSheet('goal-sheet');
   renderModule.renderGoals();
-  showBadge('✅ 목표 저장됨');
+  showBadge('목표 저장됨');
 }
 
 export function deleteGoal(id) {
@@ -62,7 +63,7 @@ export function deleteGoal(id) {
   state.goals = (state.goals || []).filter((g) => g.id !== id);
   save();
   renderModule.renderGoals();
-  showBadge('🗑️ 목표 삭제됨');
+  showBadge('목표 삭제됨');
 }
 
 // ── 네비게이션 ─────────────────────────────────────────
@@ -200,7 +201,7 @@ export function submitBalanceSheet() {
   }
 
   closeSheet('balance-sheet');
-  showBadge('✅ 잔고가 수정됐어요');
+  showBadge('잔고가 수정됐어요');
 }
 
 // ── 프로필 시트 ────────────────────────────────────────
@@ -312,10 +313,6 @@ function updateTypeButtons(type) {
   document.getElementById('type-expense-btn').className = `type-btn ${type === 'expense' ? 'expense-active' : 'inactive'}`;
 }
 
-const FORM_CAT_ICONS = {
-  '월급':'💰','수당':'💼','기타수입':'📦',
-  '카드':'💳','할부':'📅','공과금':'💡','보험':'🛡️','기타지출':'📦',
-};
 function updateCatOptions(type, selected) {
   const cats = type === 'income' ? INCOME_CATS : EXPENSE_CATS;
   const first = selected || cats[0];
@@ -326,10 +323,9 @@ function updateCatOptions(type, selected) {
   const grid = document.getElementById('f-cat-grid');
   if (!grid) return;
   grid.innerHTML = cats.map(c => {
-    const icon = FORM_CAT_ICONS[c] || '📦';
     const isSel = c === first;
     return `<button type="button" class="form-cat-chip${isSel ? ' selected' : ''}" data-cat="${c}">
-      <span>${icon}</span><span>${c}</span>
+      <span class="form-cat-ic">${subIcon(c, 16)}</span><span>${c}</span>
     </button>`;
   }).join('');
 
@@ -382,7 +378,7 @@ export function saveEntry() {
   hideForm();
   save();
   renderModule.renderAll();
-  showBadge('✅ 저장됨');
+  showBadge('저장됨');
 }
 
 export function editEntry(id) {
@@ -485,7 +481,7 @@ function _renderDaySheet() {
   if (items.length === 0) {
     list.innerHTML = `
       <div class="bs-day-empty">
-        <div class="bs-day-empty-icon">📭</div>
+        <div class="bs-day-empty-icon">${icon('inbox', 30, 1.5)}</div>
         <div class="bs-day-empty-title">기록이 없어요</div>
         <div class="bs-day-empty-sub">아래 버튼으로 첫 항목을 추가해보세요</div>
       </div>`;
@@ -497,18 +493,17 @@ function _renderDaySheet() {
 
   list.innerHTML = items.map((item, idx) => {
     const col  = LEDGER_CAT_COLORS[item.category] || '#64748b';
-    const icon = CAT_ICONS[item.category] || (item.type === 'income' ? '💰' : '📦');
     const sign = item.type === 'expense' ? '-' : '+';
     const amtCls = item.type === 'expense' ? 'red' : 'green';
     const cardInfo = item.cardId && cardMap[item.cardId];
     return `
       <div class="bs-tx-card" data-id="${item.id}" style="animation-delay:${idx * 40}ms">
-        <div class="bs-tx-icon" style="background:${col}18;color:${col}">${icon}</div>
+        ${catIcon(item.category, item.memo, item.type)}
         <div class="bs-tx-body">
           <div class="bs-tx-name">${escapeHtml(item.memo || item.category)}</div>
           <div class="bs-tx-meta">
             <span class="bs-tx-cat">${escapeHtml(item.category)}</span>
-            ${cardInfo ? `<span class="bs-tx-card-chip" style="background:${cardInfo.color}1a;color:${cardInfo.color}">💳 ${escapeHtml(cardInfo.name)}</span>` : ''}
+            ${cardInfo ? `<span class="bs-tx-card-chip" style="background:${cardInfo.color}1a;color:${cardInfo.color}">${icon('card', 12)} ${escapeHtml(cardInfo.name)}</span>` : ''}
           </div>
         </div>
         <div class="bs-tx-right">
@@ -588,7 +583,7 @@ export function setLedgerItemType(type) {
 }
 
 export function getCatIcon(cat: string): string {
-  return CAT_ICONS[cat] || '📌';
+  return subIcon(cat);
 }
 
 export function selectLedgerCatGroup(groupName) {
@@ -727,7 +722,7 @@ function _setupCalcKeypad() {
 function _updateCatRow() {
   const iconEl  = document.getElementById('bs-cat-icon');
   const labelEl = document.getElementById('bs-cat-label');
-  if (iconEl)  iconEl.textContent  = CAT_ICONS[_ledgerCategory] || '📌';
+  if (iconEl)  iconEl.innerHTML  = subIcon(_ledgerCategory, 18);
   if (labelEl) labelEl.textContent = _ledgerCategory;
 }
 
@@ -782,10 +777,10 @@ function _renderPaymentSheet() {
         ? `<span class="pay-option-dot" style="background:${color}"></span>`
         : `<span class="pay-option-emoji">${emoji}</span>`}
       <span class="pay-option-name">${name}</span>
-      ${sel ? '<span class="pay-option-check">✓</span>' : ''}
+      ${sel ? `<span class="pay-option-check">${icon('check', 14, 2.4)}</span>` : ''}
     </button>`;
 
-  let html = opt('', '💵', '현금', !_ledgerCardId);
+  let html = opt('', icon('cash', 18), '현금', !_ledgerCardId);
   if (debitCards.length > 0) {
     html += `<div class="pay-section-label">체크카드</div>`;
     html += debitCards.map(c => opt(c.id, '', escapeHtml(c.name), _ledgerCardId === c.id, c.color || '#6366f1')).join('');
@@ -842,7 +837,7 @@ function _renderCardPicker() {
   }
   row.style.display = '';
 
-  const cashItem = `<button class="ledger-card-chip ${!_ledgerCardId ? 'active' : ''}" data-card-id="">💵 현금</button>`;
+  const cashItem = `<button class="ledger-card-chip ${!_ledgerCardId ? 'active' : ''}" data-card-id="">현금</button>`;
   const cardItems = cards.map(c => {
     const sel = _ledgerCardId === c.id;
     const dot = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c.color || '#6366f1'};margin-right:4px;vertical-align:middle;flex-shrink:0"></span>`;
@@ -871,11 +866,6 @@ function _pushRecentCat(cat: string) {
 
 const _RECENT_GROUP = '최근';
 
-const _GROUP_EMOJI: Record<string, string> = {
-  '최근': '⏱', '식비/음료': '🍽️', '교통/이동': '🚌', '쇼핑/생활': '🛍️',
-  '건강/의료': '💊', '주거': '🏠', '금융': '💳', '여가/취미': '🎨',
-  '사람/관계': '👥', '기타': '📦',
-};
 
 function _renderCatGroupTabs() {
   const el = document.getElementById('ledger-cat-groups');
@@ -887,10 +877,9 @@ function _renderCatGroupTabs() {
     ? [_RECENT_GROUP, ...Object.keys(LEDGER_CATEGORIES)]
     : Object.keys(LEDGER_CATEGORIES);
   el.innerHTML = groups.map(grp => {
-    const emoji = _GROUP_EMOJI[grp] || '📌';
     const shortLabel = grp === _RECENT_GROUP ? '최근' : grp.split('/')[0];
     return `<button class="bs-cat-group-tab${grp === _ledgerCatGroup ? ' active' : ''}" data-group="${escapeHtml(grp)}">
-      <span class="bs-cat-group-emoji">${emoji}</span>
+      <span class="bs-cat-group-emoji">${groupIcon(grp, 18)}</span>
       <span class="bs-cat-group-label">${escapeHtml(shortLabel)}</span>
     </button>`;
   }).join('');
@@ -917,12 +906,11 @@ function _renderCatChips() {
   el.className = 'bs-cat-grid-3';
   el.innerHTML = cats.map(cat => {
     const col = LEDGER_CAT_COLORS[cat] || '#64748b';
-    const icon = CAT_ICONS[cat] || '📌';
     const sel  = cat === _ledgerCategory;
     return `<button class="bs-cat-card${sel ? ' bs-cat-selected' : ''}" data-cat="${escapeHtml(cat)}" style="--cat-col:${col}">
-      <span class="bs-cat-card-icon">${icon}</span>
+      <span class="bs-cat-card-icon">${subIcon(cat, 22)}</span>
       <span class="bs-cat-card-name">${escapeHtml(cat)}</span>
-      ${sel ? '<span class="bs-cat-check">✓</span>' : ''}
+      ${sel ? `<span class="bs-cat-check">${icon('check', 12, 2.4)}</span>` : ''}
     </button>`;
   }).join('');
 }
@@ -997,7 +985,7 @@ export function saveLedgerItem() {
   if (_ledgerDayDate === _ledgerItemDate) _renderDaySheet();
   renderModule.renderLedger();
   renderModule.renderHome();
-  showBadge('✅ 가계부 저장됨');
+  showBadge('가계부 저장됨');
 }
 
 export function deleteLedgerItem(dateStr, itemId) {
@@ -1020,7 +1008,7 @@ export function deleteLedgerItem(dateStr, itemId) {
   _renderDaySheet();
   renderModule.renderLedger();
   renderModule.renderHome();
-  showBadge('🗑️ 항목 삭제됨');
+  showBadge('항목 삭제됨');
 }
 
 // 날짜 시트에서 항목 삭제 (현재 열려있는 날짜 기준)
@@ -1065,7 +1053,7 @@ export function addQuickLedgerItem(item: { type: string; category: string; amoun
   state.ledgerData[dk].push({ id: uid(), type: item.type, category: item.category, amount: item.amount, memo: item.memo || '' });
   syncLedgerToBalance();
   save();
-  showBadge(`✅ ${item.category} ${fmtShort(item.amount)} 오늘 추가됨`);
+  showBadge(`${item.category} ${fmtShort(item.amount)} 오늘 추가됨`);
 }
 
 export function applyBudgetCarryover(year?: number, month?: number) {
@@ -1095,7 +1083,7 @@ export function applyBudgetCarryover(year?: number, month?: number) {
 
   state.budgetCarryover[ym] = true;
   save();
-  showBadge('✅ 전월 미사용 예산이 이월됐어요');
+  showBadge('전월 미사용 예산이 이월됐어요');
   renderModule.renderBudget();
 }
 
@@ -1113,7 +1101,7 @@ export function convertWishToGoal(wishId: string) {
     if (amtEl) amtEl.value = String(goalAmount);
     if (emojiEl) emojiEl.value = '🎯';
   }, 80);
-  showBadge('🎯 위시리스트에서 목표로 전환');
+  showBadge('위시리스트에서 목표로 전환');
 }
 
 export function importDataClick() {
@@ -1144,7 +1132,7 @@ export function importData(e) {
       Object.assign(state, imported);
       save();
       renderModule.renderAll();
-      showBadge('✅ 가져오기 완료');
+      showBadge('가져오기 완료');
     } catch (err) {
       alert('파일 형식 오류');
     }
@@ -1471,7 +1459,7 @@ export function saveAsset() {
   save();
   closeSheet('asset-form-sheet');
   renderModule.renderAssets();
-  showBadge('✅ 자산 저장됨');
+  showBadge('자산 저장됨');
 }
 
 export function deleteAsset(id) {
@@ -1479,7 +1467,7 @@ export function deleteAsset(id) {
   state.assets = (state.assets || []).filter(a => a.id !== id);
   save();
   renderModule.renderAssets();
-  showBadge('🗑️ 자산 삭제됨');
+  showBadge('자산 삭제됨');
 }
 
 // ════════════════════════════════════════════════════════
@@ -1514,7 +1502,7 @@ export function saveBudgetItem() {
   save();
   closeSheet('budget-editor-sheet');
   renderModule.renderBudget();
-  showBadge('✅ 예산 저장됨');
+  showBadge('예산 저장됨');
 }
 
 export function applyBudgetSuggestion() {
@@ -1525,7 +1513,7 @@ export function applyBudgetSuggestion() {
     }
     save();
     renderModule.renderBudget();
-    showBadge('✅ 예산 자동 추천 적용됨');
+    showBadge('예산 자동 추천 적용됨');
   });
 }
 
@@ -1545,7 +1533,7 @@ export function checkSalaryEvent() {
   if (salaryEntry.day !== t.getDate()) return;
 
   localStorage.setItem('salary_event_date', todayStr);
-  showBadge('💰 월급날이에요!');
+  showBadge('월급날이에요!');
 }
 
 
@@ -1592,7 +1580,7 @@ export async function joinGoalByCode() {
     save();
     closeSheet('goal-join-sheet');
     renderModule.renderGoals();
-    showBadge(`✅ "${sharedData.name}" 목표에 참여했어요!`);
+    showBadge(`"${sharedData.name}" 목표에 참여했어요!`);
   } finally {
     if (joinBtn) { joinBtn.disabled = false; joinBtn.textContent = '참여하기'; }
   }
@@ -1621,9 +1609,9 @@ export async function generateGoalShareCode(goalId) {
   // 클립보드 복사
   try {
     await navigator.clipboard.writeText(goal.sharedCode);
-    showBadge(`📋 코드 복사됨: ${goal.sharedCode}`);
+    showBadge(`코드 복사됨: ${goal.sharedCode}`);
   } catch {
-    showBadge(`📋 공유 코드: ${goal.sharedCode}`);
+    showBadge(`공유 코드: ${goal.sharedCode}`);
   }
 }
 
@@ -1858,7 +1846,7 @@ export async function createHouseholdUI() {
     delete (shared as Record<string, unknown>).alphaVantageKey;
     const code = await createHousehold(shared);
     if (!code) { alert('가계 생성에 실패했어요. 다시 시도해주세요.'); return; }
-    showBadge(`🏠 공유 코드: ${code}`);
+    showBadge(`공유 코드: ${code}`);
     await renderModule.renderHouseholdSection();
   } finally {
     if (btn) { btn.disabled = false; }
@@ -1878,7 +1866,7 @@ export async function joinHouseholdUI() {
       Object.assign(state, data);
       renderModule.renderAll();
     }
-    showBadge('🏠 가계에 참여했어요');
+    showBadge('가계에 참여했어요');
     await renderModule.renderHouseholdSection();
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = '참여'; }
@@ -1889,14 +1877,14 @@ export async function leaveHouseholdUI() {
   const code = getCurrentHouseholdCode();
   if (!confirm(`공유 모드(${code})를 종료할까요? 내 개인 데이터로 돌아갑니다.`)) return;
   await leaveHousehold();
-  showBadge('🚪 공유 모드 종료됨');
+  showBadge('공유 모드 종료됨');
   await renderModule.renderHouseholdSection();
 }
 
 export function copyHouseholdCode() {
   const code = getCurrentHouseholdCode();
   if (!code) return;
-  navigator.clipboard?.writeText(code).then(() => showBadge('📋 코드 복사됨'));
+  navigator.clipboard?.writeText(code).then(() => showBadge('코드 복사됨'));
 }
 
 // ════════════════════════════════════════════════════════
@@ -1941,7 +1929,7 @@ export function saveCurrentAsTemplate() {
   const amtEl = document.getElementById('ledger-item-amount');
   const memoEl = document.getElementById('ledger-item-memo');
   const amount = parseInt(amtEl?.value || '0', 10);
-  if (!amount || amount <= 0) { showBadge('⚠️ 금액을 먼저 입력하세요'); return; }
+  if (!amount || amount <= 0) { showBadge('금액을 먼저 입력하세요'); return; }
   if (!state.ledgerTemplates) state.ledgerTemplates = [];
   const isDupe = state.ledgerTemplates.some(t =>
     t.type === _ledgerItemType && t.category === _ledgerCategory && t.amount === amount
@@ -1954,7 +1942,7 @@ export function saveCurrentAsTemplate() {
   });
   save();
   renderLedgerTemplates();
-  showBadge('⭐ 즐겨찾기에 저장됐어요');
+  showBadge('즐겨찾기에 저장됐어요');
 }
 
 // ════════════════════════════════════════════════════════
@@ -2029,9 +2017,9 @@ export async function handleReceiptOCR(file) {
     }
 
     const filled = [result.amount > 0 ? '금액' : '', result.memo ? '메모' : '', result.date ? '날짜' : ''].filter(Boolean);
-    showBadge(`📷 인식 완료 — ${filled.join(', ')} 자동입력`);
+    showBadge(`인식 완료 — ${filled.join(', ')} 자동입력`);
   } catch (err) {
-    showBadge(`❌ ${err.message || 'OCR 실패'}`);
+    showBadge(`${err.message || 'OCR 실패'}`);
   } finally {
     _hideOcrOverlay();
     if (btn) btn.innerHTML = origText;

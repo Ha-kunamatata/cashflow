@@ -6,6 +6,7 @@ import './styles/style.css';
 import { initHealth, onHealthLogin, onHealthLogout } from './health';
 import './styles/theme.css';
 import { hasGeminiKey } from './ai';
+import { icon, catIcon } from './money/icons';
 import { normalizeTheme, type ThemeName } from './state';
 
 // ── 예전 주소(cashflow-6mn.pages.dev)로 들어오면 새 주소로 이동 ──
@@ -159,7 +160,6 @@ import {
   saveCurrentAsTemplate,
   handleReceiptOCR,
   applyMemoSuggestion,
-  getCatIcon,
   applyBudgetCarryover,
   convertWishToGoal,
   selectLedgerCard,
@@ -488,7 +488,7 @@ async function requestNotificationPermission() {
   const perm = await Notification.requestPermission().catch(() => 'denied');
   _updateNotificationSettingsUI();
   if (perm === 'granted') {
-    showBadge('🔔 알림이 켜졌어요');
+    showBadge('알림이 켜졌어요');
     _checkNotifications();
   }
 }
@@ -688,10 +688,10 @@ initAuth(
       if (validateState(cloud)) {
         Object.assign(state, cloud);
         localStorage.setItem('cashflow_v21', JSON.stringify(state));
-        showBadge('☁️ 동기화됨');
+        showBadge('동기화됨');
       } else {
         console.warn('클라우드 데이터 검증 실패 — 병합을 건너뜁니다.', cloud);
-        showBadge('⚠️ 동기화 데이터 이상 · 건너뜀');
+        showBadge('동기화 데이터 이상 · 건너뜀');
       }
     }
 
@@ -734,7 +734,7 @@ initAuth(
       localStorage.setItem('cashflow_v21', JSON.stringify(state));
       applyTheme();
       renderAll();
-      showBadge('🔄 다른 기기에서 업데이트됨');
+      showBadge('다른 기기에서 업데이트됨');
     });
   },
   () => {
@@ -965,21 +965,19 @@ function _renderInlinePanel(dk) {
   const expense = items.filter(i => i.type === 'expense').reduce((s, i) => s + i.amount, 0);
   const income  = items.filter(i => i.type === 'income' ).reduce((s, i) => s + i.amount, 0);
 
-  const TAG_EMOJI = { '충동': '💸', '계획': '📋', '필수': '✅', '외식': '🍽️', '선물': '🎁' };
   const itemsHtml = items.length ? items.map(item => {
     const col  = LEDGER_CAT_COLORS[item.category] || '#64748b';
-    const icon = getCatIcon(item.category);
     const sign = item.type === 'expense' ? '-' : '+';
     const amtCls = item.type === 'expense' ? 'red' : 'green';
     return `<div class="lday-card-wrap" data-id="${item.id}">
-      <div class="lday-card-swipe-bg">🗑️ 삭제</div>
+      <div class="lday-card-swipe-bg">삭제</div>
       <div class="lday-card" data-id="${item.id}">
-        <div class="lday-card-icon-wrap" style="background:${col}18;border-color:${col}38;color:${col}">${icon}</div>
+        ${catIcon(item.category, item.memo, item.type)}
         <div class="lday-card-body">
           <div class="lday-card-name">${escapeHtml(item.memo || item.category)}</div>
           <div class="lday-card-meta">
             <span>${escapeHtml(item.category)}</span>
-            ${item.tag ? `<span class="lday-card-tag">${TAG_EMOJI[item.tag] || ''}${escapeHtml(item.tag)}</span>` : ''}
+            ${item.tag ? `<span class="lday-card-tag">${escapeHtml(item.tag)}</span>` : ''}
           </div>
         </div>
         <div class="lday-card-right">
@@ -992,7 +990,7 @@ function _renderInlinePanel(dk) {
       </div>
     </div>`;
   }).join('') : `<div class="lday-empty-state">
-    <div style="font-size:32px;margin-bottom:8px">📭</div>
+    <div style="margin-bottom:8px;color:var(--text3)">${icon('inbox', 32, 1.5)}</div>
     <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:4px">기록이 없어요</div>
     <div style="font-size:11px;color:var(--text3)">+ 버튼으로 추가해보세요</div>
   </div>`;
@@ -1260,7 +1258,7 @@ document.getElementById('btn-signout-confirm')?.addEventListener('click', async 
   showLoading('로그아웃 중…');
   await signOutUser();
   hideLoading();
-  showBadge('👋 로그아웃되었습니다');
+  showBadge('로그아웃되었습니다');
 });
 document.getElementById('signout-sheet')?.addEventListener('click', (e) => closeSheetOutside(e, 'signout-sheet'));
 
@@ -2046,11 +2044,10 @@ document.getElementById('report-cat-trend-chips')?.addEventListener('click', (e)
 
       const cardsHtml = dayItems.map(item => {
         const col = LEDGER_CAT_COLORS[item.category] || '#64748b';
-        const icon = getCatIcon(item.category);
         const sign = item.type === 'expense' ? '-' : '+';
         const amtColor = item.type === 'expense' ? 'var(--red2)' : 'var(--green2)';
         return `<div class="search-result-card" data-dk="${dk}">
-          <div class="search-result-icon" style="background:${col}18;color:${col}">${icon}</div>
+          ${catIcon(item.category, item.memo, item.type)}
           <div class="search-result-info">
             <div class="search-result-cat">${highlight(item.category || '', query)}</div>
             ${item.memo ? `<div class="search-result-memo">${highlight(item.memo, query)}</div>` : ''}

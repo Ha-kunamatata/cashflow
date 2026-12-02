@@ -1,6 +1,7 @@
 // ════════════════════════════════════════════════════════
 // money/report.js — 통계 리포트
 // ════════════════════════════════════════════════════════
+import { icon } from './icons';
 import { getMonthBudget, getMonthActual } from '../budget';
 import { computeStreak } from '../streak';
 import { today, yyyymm, p2, fmtShort, fmtSigned, escapeHtml } from '../utils';
@@ -331,14 +332,14 @@ export function renderReport() {
     const savingsRate = curMonth.income > 0
       ? Math.round(((curMonth.income - curMonth.expense) / curMonth.income) * 100)
       : 0;
-    const srColor = savingsRate >= 20 ? '#22c55e' : savingsRate >= 0 ? '#facc15' : '#f87171';
-    const netColor = curMonth.net >= 0 ? '#22c55e' : '#f87171';
+    const srColor = savingsRate >= 20 ? 'var(--c-pos)' : savingsRate >= 0 ? 'var(--c-text)' : 'var(--c-neg)';
+    const netColor = curMonth.net >= 0 ? 'var(--c-pos)' : 'var(--c-neg)';
     const vsInc = prevMonth.income > 0 ? Math.round(((curMonth.income - prevMonth.income) / prevMonth.income) * 100) : 0;
     const vsExp = prevMonth.expense > 0 ? Math.round(((curMonth.expense - prevMonth.expense) / prevMonth.expense) * 100) : 0;
     const trendBadge = (pct, inv = false) => {
       if (pct === 0) return '';
       const good = inv ? pct < 0 : pct > 0;
-      const col = good ? '#22c55e' : '#f87171';
+      const col = good ? 'var(--c-pos)' : 'var(--c-neg)';
       const arrow = pct > 0 ? '▲' : '▼';
       return `<span style="font-size:10px;color:${col};font-weight:700;margin-left:4px">${arrow}${Math.abs(pct)}%</span>`;
     };
@@ -351,7 +352,7 @@ export function renderReport() {
         </div>
         <div class="report-hdr-cell">
           <div class="report-hdr-label">지출</div>
-          <div class="report-hdr-val" style="color:var(--red2)">${fmtShort(curMonth.expense)}${trendBadge(vsExp, true)}</div>
+          <div class="report-hdr-val">${fmtShort(curMonth.expense)}${trendBadge(vsExp, true)}</div>
         </div>
         <div class="report-hdr-cell">
           <div class="report-hdr-label">순현금</div>
@@ -381,10 +382,10 @@ export function renderReport() {
 
     const gridCol  = isLight ? 'color-mix(in srgb, var(--accent) 8%, transparent)'  : 'rgba(255,255,255,0.07)';
     const axisCol  = isLight ? 'color-mix(in srgb, var(--accent) 18%, transparent)'  : 'rgba(255,255,255,0.15)';
-    const labelCol = isLight ? 'color-mix(in srgb, var(--accent) 50%, transparent)'  : 'rgba(255,255,255,0.40)';
-    const incCol   = isLight ? 'rgba(22,163,74,0.85)'  : 'color-mix(in srgb, var(--green2) 85%, transparent)';
-    const expCol   = isLight ? 'color-mix(in srgb, var(--red2) 85%, transparent)'  : 'color-mix(in srgb, var(--red2) 85%, transparent)';
-    const FONT     = 'Noto Sans KR,sans-serif';
+    const labelCol = 'var(--c-text3)';
+    const incCol   = 'var(--c-pos)';
+    const expCol   = 'color-mix(in srgb, var(--c-neg) 75%, transparent)';
+    const FONT     = 'Pretendard Variable,Pretendard,sans-serif';
 
     // ── Y축 라인 ─────────────────────────────────────────
     let grid = `<line x1="${pL}" y1="${pT}" x2="${pL}" y2="${pT+chartH}" stroke="${axisCol}" stroke-width="1.5"/>`;
@@ -641,7 +642,7 @@ export function renderAnnualReview() {
   }
 
   if (!totalIncome && !totalExpense) {
-    contentEl.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">${_annualReviewYear}년 데이터 없음</div><div class="empty-state-desc">가계부에 지출/수입을 기록하면 연간 리뷰가 표시됩니다</div></div>`;
+    contentEl.innerHTML = `<div class="empty-state"><div class="empty-state-icon"></div><div class="empty-state-title">${_annualReviewYear}년 데이터 없음</div><div class="empty-state-desc">가계부에 지출/수입을 기록하면 연간 리뷰가 표시됩니다</div></div>`;
     return;
   }
 
@@ -665,31 +666,31 @@ export function renderAnnualReview() {
   contentEl.innerHTML = `
     <div class="annual-review-cards">
       <div class="annual-review-stat-card">
-        <div class="ar-stat-icon">💰</div>
+        <div class="ar-stat-icon">${icon('income', 20)}</div>
         <div class="ar-stat-label">총 수입</div>
         <div class="ar-stat-value" style="color:var(--green2)">${fmtShort(totalIncome)}</div>
       </div>
       <div class="annual-review-stat-card">
-        <div class="ar-stat-icon">💸</div>
+        <div class="ar-stat-icon">${icon('coin', 20)}</div>
         <div class="ar-stat-label">총 지출</div>
         <div class="ar-stat-value" style="color:var(--red2)">${fmtShort(totalExpense)}</div>
       </div>
       <div class="annual-review-stat-card">
-        <div class="ar-stat-icon">📈</div>
+        <div class="ar-stat-icon">${icon('trend', 20)}</div>
         <div class="ar-stat-label">총 저축</div>
         <div class="ar-stat-value" style="color:${netColor}">${fmtSigned(totalSavings)}</div>
       </div>
       <div class="annual-review-stat-card">
-        <div class="ar-stat-icon">🎯</div>
+        <div class="ar-stat-icon">${icon('target', 20)}</div>
         <div class="ar-stat-label">저축률</div>
         <div class="ar-stat-value" style="color:${srColor}">${savingsRate}%</div>
       </div>
     </div>
     <div class="annual-review-highlights">
-      ${topCat ? `<div class="ar-highlight-row"><span class="ar-hl-icon">🏆</span><div><div class="ar-hl-title">최다 지출 카테고리</div><div class="ar-hl-val">${escapeHtml(topCat[0])} <span style="color:var(--red2)">${fmtShort(topCat[1])}</span></div></div></div>` : ''}
-      ${bestMonth ? `<div class="ar-highlight-row"><span class="ar-hl-icon">⭐</span><div><div class="ar-hl-title">최고 절약한 달</div><div class="ar-hl-val">${parseInt(bestMonth.m, 10)}월 <span style="color:var(--green2)">${fmtSigned(bestMonth.net)}</span></div></div></div>` : ''}
-      ${worstMonth && worstMonth.m !== bestMonth?.m ? `<div class="ar-highlight-row"><span class="ar-hl-icon">😅</span><div><div class="ar-hl-title">지출이 많았던 달</div><div class="ar-hl-val">${parseInt(worstMonth.m, 10)}월 <span style="color:var(--red2)">${fmtSigned(worstMonth.net)}</span></div></div></div>` : ''}
-      <div class="ar-highlight-row"><span class="ar-hl-icon">📝</span><div><div class="ar-hl-title">가계부 기록한 날</div><div class="ar-hl-val">${recordDays}일</div></div></div>
+      ${topCat ? `<div class="ar-highlight-row"><span class="ar-hl-icon">${icon('chart', 18)}</span><div><div class="ar-hl-title">최다 지출 카테고리</div><div class="ar-hl-val">${escapeHtml(topCat[0])} <span style="color:var(--red2)">${fmtShort(topCat[1])}</span></div></div></div>` : ''}
+      ${bestMonth ? `<div class="ar-highlight-row"><span class="ar-hl-icon">${icon('trend', 18)}</span><div><div class="ar-hl-title">최고 절약한 달</div><div class="ar-hl-val">${parseInt(bestMonth.m, 10)}월 <span style="color:var(--green2)">${fmtSigned(bestMonth.net)}</span></div></div></div>` : ''}
+      ${worstMonth && worstMonth.m !== bestMonth?.m ? `<div class="ar-highlight-row"><span class="ar-hl-icon">${icon('alert', 18)}</span><div><div class="ar-hl-title">지출이 많았던 달</div><div class="ar-hl-val">${parseInt(worstMonth.m, 10)}월 <span style="color:var(--red2)">${fmtSigned(worstMonth.net)}</span></div></div></div>` : ''}
+      <div class="ar-highlight-row"><span class="ar-hl-icon">${icon('calendar', 18)}</span><div><div class="ar-hl-title">가계부 기록한 날</div><div class="ar-hl-val">${recordDays}일</div></div></div>
     </div>`;
 }
 

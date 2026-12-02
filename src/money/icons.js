@@ -43,6 +43,16 @@ const PATHS = {
   chev: '<path d="M9 6l6 6-6 6"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  card: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/>',
+  cash: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  inbox: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  key: '<circle cx="8" cy="14" r="4"/><path d="M11 11l9-9M17 5l2 2M15 7l2 2"/>',
+  sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
+  book2: '<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',
 };
 
 /** 선 아이콘 SVG 문자열 */
@@ -61,7 +71,20 @@ const SUB_ICON = {
   '세금': 'bank', '보험': 'shield', '저축·투자': 'trend', '이체': 'swap',
   '취미': 'palette', '여행': 'plane', '문화·공연': 'ticket', '게임·앱': 'game', '반려동물': 'paw',
   '모임': 'users', '경조사': 'gift', '선물': 'gift', '데이트': 'heart',
+  // 수입
+  '월급': 'wallet', '부수입': 'coin', '용돈': 'gift', '환급': 'swap', '이자': 'bank', '투자수익': 'trend', '기타수입': 'income',
+  // 고정 항목 카테고리
+  '수당': 'wallet', '카드': 'card', '할부': 'calendar', '기타지출': 'dots',
 };
+const INCOME_SUBS = new Set(['월급', '부수입', '용돈', '환급', '이자', '투자수익', '기타수입', '수당']);
+const GROUP_ICON = {
+  '최근': 'clock', '식비/음료': 'fork', '교통/이동': 'bus', '쇼핑/생활': 'bag', '건강/의료': 'pulse',
+  '주거': 'home', '금융': 'bank', '여가/취미': 'palette', '사람/관계': 'users', '기타': 'dots',
+};
+/** 분류 탭 아이콘 */
+export function groupIcon(group, size = 18) { return icon(GROUP_ICON[group] || 'dots', size); }
+/** 세부 항목 아이콘 (선택 칩, 입력 시트용) */
+export function subIcon(sub, size = 20) { return icon(SUB_ICON[sub] || GROUP_ICON[SUB_GROUP[sub]] || 'dots', size); }
 // 큰 분류 → 기본 아이콘과 색(k0~k5, theme.css의 --k 토큰)
 const GROUP = {
   '식비/음료': ['fork', 'k0'], '교통/이동': ['bus', 'k1'], '쇼핑/생활': ['bag', 'k2'],
@@ -73,7 +96,7 @@ for (const [g, subs] of Object.entries(LEDGER_CATEGORIES)) for (const s of subs)
 
 /** 가계부 항목의 아이콘과 색: { name, tone } */
 export function catVisual(category, memo, type) {
-  if (type === 'income') return { name: 'income', tone: 'k4' };
+  if (type === 'income' || INCOME_SUBS.has(category)) return { name: SUB_ICON[category] || 'income', tone: 'k4' };
   const group = GROUP[category] ? category : SUB_GROUP[category] || SUB_GROUP[memo];
   const sub = SUB_ICON[memo] ? memo : SUB_ICON[category] ? category : null;
   const [gIcon, tone] = GROUP[group] || GROUP['기타'];

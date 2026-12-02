@@ -29,7 +29,7 @@ export async function renderHouseholdSection() {
   const memberStr = (meta.memberNames || []).join(' · ') || '-';
   el.innerHTML = `
     <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:color-mix(in srgb, var(--accent) 12%, transparent);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);border-radius:12px;margin-bottom:12px">
-      <span style="font-size:20px">🏠</span>
+      <span style="font-size:20px"></span>
       <div>
         <div style="font-size:12px;font-weight:700;color:var(--accent2)">공유 모드 활성 ${isOwner ? '(방장)' : '(멤버)'}</div>
         <div style="font-size:11px;color:var(--text3);margin-top:2px">코드: <span style="font-family:var(--mono);font-weight:700;color:var(--text);letter-spacing:2px">${code}</span></div>
@@ -37,5 +37,5 @@ export async function renderHouseholdSection() {
       <button id="btn-copy-household-code" style="margin-left:auto;padding:4px 10px;background:color-mix(in srgb, var(--accent) 20%, transparent);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);border-radius:8px;color:var(--accent2);font-size:11px;cursor:pointer">복사</button>
     </div>
     <div style="font-size:11px;color:var(--text3);margin-bottom:12px">멤버: ${escapeHtml(memberStr)}</div>
-    <button class="btn" id="btn-leave-household" style="padding:10px;background:color-mix(in srgb, var(--red2) 10%, transparent);border:1px solid color-mix(in srgb, var(--red2) 20%, transparent);color:var(--red2);border-radius:12px;font-size:13px;font-family:var(--font);width:100%;display:flex;align-items:center;gap:8px;justify-content:center">${isOwner ? '🚪 공유 모드 종료' : '🚪 가계에서 나가기'}</button>`;
+    <button class="btn" id="btn-leave-household" style="padding:10px;background:color-mix(in srgb, var(--red2) 10%, transparent);border:1px solid color-mix(in srgb, var(--red2) 20%, transparent);color:var(--red2);border-radius:12px;font-size:13px;font-family:var(--font);width:100%;display:flex;align-items:center;gap:8px;justify-content:center">${isOwner ? '공유 모드 종료' : '가계에서 나가기'}</button>`;
 }

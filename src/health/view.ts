@@ -294,7 +294,7 @@ function waterCard(h: HealthData, ui: UIState) {
   return `
     <section class="hl-card hl-water ${cur >= goal ? 'complete' : ''}">
       <div class="hl-head">
-        <div><h2>${icon('drop')}물</h2><p class="sub">${cur >= goal ? '오늘 목표 달성! 💧' : `${goal - cur}잔 더 마시면 목표 달성`}</p></div>
+        <div><h2>${icon('drop')}물</h2><p class="sub">${cur >= goal ? '오늘 목표 달성!' : `${goal - cur}잔 더 마시면 목표 달성`}</p></div>
         <div class="hl-water-num"><span><b>${cur}</b>/${goal}잔</span><span class="hl-muted">${+(cur * 0.25).toFixed(2)}L</span></div>
       </div>
       <div class="hl-cups" style="grid-template-columns:repeat(${Math.min(n, 10)},minmax(0,1fr))">${cups}</div>
@@ -683,8 +683,8 @@ export function homeWidget(h: HealthData) {
       ${dailyRings(h, t, 64)}
       <span class="txt">
         <span class="ttl">오늘의 건강</span>
-        <span class="row">⚖️ ${h.weights[t] != null ? `${kg(h.weights[t])}kg` : latest ? `기록 전 · 최근 ${kg(latest.w)}kg` : '체중 기록 전'}${prog ? ` · 목표 ${Math.round(prog.ratio * 100)}%` : ''}</span>
-        <span class="row">🏃 ${c.scheduled ? `운동 ${c.done}/${c.scheduled}` : '운동 쉬는 날'} · 💧 ${h.water[t] || 0}/${goal}잔</span>
+        <span class="row">${h.weights[t] != null ? `${kg(h.weights[t])}kg` : latest ? `오늘 기록 전, 최근 ${kg(latest.w)}kg` : '체중 기록 전'}${prog ? `, 목표까지 ${Math.round(prog.ratio * 100)}%` : ''}</span>
+        <span class="row">${c.scheduled ? `운동 ${c.done}/${c.scheduled}` : '운동 쉬는 날'}, 물 ${h.water[t] || 0}/${goal}잔</span>
       </span>
       <span class="go">${icon('right')}</span>
     </button>`;

@@ -1,6 +1,7 @@
 // ════════════════════════════════════════════════════════
 // money/assets.js — 자산
 // ════════════════════════════════════════════════════════
+import { icon } from './icons';
 import { ASSET_TYPES, PURPOSE_COLORS, getTotalAssets, getUsableMoney, getAssetsByPurpose } from '../assets';
 import { today, fmtShort, escapeHtml } from '../utils';
 import { state } from '../state';
@@ -53,7 +54,7 @@ export function renderAssets() {
     const col = PURPOSE_COLORS[a.purpose] || '#64748b';
     return `
       <div class="asset-card">
-        <div class="asset-icon">${typeInfo.icon}</div>
+        <div class="asset-icon cat-ic ${ASSET_TONE[a.type] || 'k5'}">${icon(ASSET_ICON[a.type] || 'box', 19)}</div>
         <div class="asset-info">
           <div class="asset-name">${escapeHtml(a.name)}</div>
           <div style="display:flex;gap:6px;align-items:center;margin-top:3px">
@@ -164,3 +165,6 @@ export function renderAssets() {
 
   `;
 }
+
+const ASSET_ICON = { bank: 'bank', savings: 'coin', investment: 'trend', cash: 'cash', crypto: 'coin', real_estate: 'home', other: 'box' };
+const ASSET_TONE = { bank: 'k1', savings: 'k4', investment: 'k2', cash: 'k0', crypto: 'k0', real_estate: 'k5', other: 'k5' };
