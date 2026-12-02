@@ -6,6 +6,14 @@ import './styles/style.css';
 import { initHealth, onHealthLogin, onHealthLogout } from './health';
 import { hasGeminiKey } from './ai';
 
+// ── 예전 주소(cashflow-6mn.pages.dev)로 들어오면 새 주소로 이동 ──
+// 미리보기 배포(xxxx.cashflow-6mn.pages.dev)는 그대로 둔다.
+const OLD_HOST = 'cashflow-6mn.pages.dev';
+const NEW_ORIGIN = 'https://jalsalja.pages.dev';
+if (location.hostname === OLD_HOST) {
+  location.replace(NEW_ORIGIN + location.pathname + location.search + location.hash);
+}
+
 import {
   initAuth,
   signInWithGoogle,

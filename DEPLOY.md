@@ -4,7 +4,7 @@
 
 1. [dash.cloudflare.com](https://dash.cloudflare.com) 가입 (무료)
 2. 왼쪽 메뉴 **Workers & Pages** → **Create application** → **Pages** 탭 → **Connect to Git**
-3. GitHub 인증 → `Ha-kunamatata/cashflow` 저장소 선택
+3. GitHub 인증 → `Ha-kunamatata/jalsalja` 저장소 선택
 4. **빌드 설정**:
    - Framework preset: **Vite**
    - Build command: `npm run build`
@@ -12,12 +12,12 @@
    - Root directory: `/`
 5. **Save and Deploy** 클릭
 
-배포 완료되면 `cashflow-xxxx.pages.dev` 주소가 발급됩니다.
+배포 완료되면 `jalsalja.pages.dev` 주소가 발급됩니다.
 
 ## 자동 배포
 
 - `main` 브랜치에 push → 프로덕션 자동 재배포
-- 다른 브랜치 push → 프리뷰 URL 자동 생성 (`<branch>.cashflow.pages.dev`)
+- 다른 브랜치 push → 프리뷰 URL 자동 생성 (`<branch>.jalsalja.pages.dev`)
 - PR 생성 시 자동으로 프리뷰 링크가 PR 코멘트에 추가됨
 
 ## 로컬 개발
