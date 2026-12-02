@@ -1,6 +1,7 @@
 // ════════════════════════════════════════════════════════
 // money/entries.js — 고정 지출, 카드 관리
 // ════════════════════════════════════════════════════════
+import { icon, catIcon } from './icons';
 import { CAT_COLORS } from '../config';
 import { detectRecurringPatterns } from '../recurring';
 import { today, yyyymm, p2, fmtShort, fmtSigned, escapeHtml } from '../utils';
@@ -29,11 +30,11 @@ function _renderRecurringHint() {
   const monthlyTotal = patterns.reduce((s, p) => s + p.avgAmount, 0);
 
   const html = `
-    <div id="recurring-hint-card" style="margin-bottom:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb, var(--yellow) 7%, transparent);border:1px solid color-mix(in srgb, var(--yellow) 25%, transparent)">
+    <div id="recurring-hint-card" class="card" style="margin-bottom:12px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-        <span style="font-size:14px">🔁</span>
-        <div style="font-size:12px;font-weight:800;color:var(--text)">구독·정기지출 감지</div>
-        <span style="margin-left:auto;font-size:11px;font-family:var(--mono);font-weight:700;color:var(--orange)">월 ${fmtShort(monthlyTotal)}</span>
+        <span class="cat-ic k0">${icon('swap', 18)}</span>
+        <div><div style="font-size:15px;font-weight:700;color:var(--text)">반복되는 지출을 찾았어요</div><div style="font-size:12.5px;color:var(--text3);margin-top:2px">고정 지출로 등록하면 예측에 반영돼요</div></div>
+        <span style="margin-left:auto;font-size:14px;font-weight:700;color:var(--text)">월 ${fmtShort(monthlyTotal)}</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">
         ${patterns.slice(0, 5).map(p => `
@@ -42,7 +43,7 @@ function _renderRecurringHint() {
             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
               <span style="font-size:11px;font-family:var(--mono);font-weight:700;color:var(--orange)">${fmtShort(p.avgAmount)}</span>
               <button type="button" class="btn btn-ghost" data-recur-action="register" data-recur-memo="${escapeHtml(p.memo)}" data-recur-category="${escapeHtml(p.category)}" data-recur-amount="${p.avgAmount}" data-recur-day="${p.suggestedDay}" style="padding:3px 8px;font-size:10px;border-radius:8px"><div class="ripple-container"></div>등록</button>
-              <button type="button" class="btn btn-ghost" data-recur-action="dismiss" data-recur-memo="${escapeHtml(p.memo)}" style="padding:3px 6px;font-size:10px;border-radius:8px;color:var(--text3)"><div class="ripple-container"></div>✕</button>
+              <button type="button" class="btn btn-ghost" data-recur-action="dismiss" data-recur-memo="${escapeHtml(p.memo)}" style="padding:3px 6px;font-size:10px;border-radius:8px;color:var(--text3)"><div class="ripple-container"></div></button>
             </div>
           </div>`).join('')}
       </div>
@@ -77,25 +78,25 @@ export function renderSubscriptionRadar() {
   if (!subs.length) { el.innerHTML = ''; return; }
   const total = subs.reduce((s, e) => s + e.amount, 0);
   el.innerHTML = `
-    <div class="card" style="border:1px solid color-mix(in srgb, var(--yellow) 30%, transparent);background:color-mix(in srgb, var(--yellow) 6%, transparent)">
+    <div class="card">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-        <span style="font-size:16px">📡</span>
+        <span class="cat-ic k2">${icon('ticket', 18)}</span>
         <div>
-          <div style="font-size:13px;font-weight:800;color:var(--text)">구독/정기결제 레이더</div>
-          <div style="font-size:10px;color:var(--text3);margin-top:1px">혹시 안 쓰는 구독 있지 않나요?</div>
+          <div style="font-size:15px;font-weight:700;color:var(--text)">구독과 정기결제</div>
+          <div style="font-size:12.5px;color:var(--text3);margin-top:2px">안 쓰는 구독이 없는지 확인해 보세요</div>
         </div>
         <div style="margin-left:auto;text-align:right">
           <div style="font-size:11px;color:var(--text3)">월 합계</div>
-          <div style="font-size:15px;font-weight:900;font-family:var(--mono);color:var(--yellow)">${fmtShort(total)}</div>
+          <div style="font-size:15px;font-weight:800;color:var(--text)">${fmtShort(total)}</div>
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">
         ${subs.map(e => `
           <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg3);border-radius:10px">
-            <span style="font-size:14px">${e.category === '구독' ? '📺' : e.category === '인터넷·통신' ? '📱' : '🛡️'}</span>
+            ${catIcon(e.category, '', 'expense', 17)}
             <div style="flex:1;min-width:0">
               <div style="font-size:13px;font-weight:700;color:var(--text)">${escapeHtml(e.name)}</div>
-              <div style="font-size:10px;color:var(--text3)">${escapeHtml(e.category)} · 매월 ${e.day || '-'}일</div>
+              <div style="font-size:12px;color:var(--text3)">${escapeHtml(e.category)}, 매월 ${e.day || '-'}일</div>
             </div>
             <div style="font-size:13px;font-weight:800;font-family:var(--mono);color:var(--red2)">-${fmtShort(e.amount)}</div>
           </div>`).join('')}
@@ -176,7 +177,7 @@ export function renderEntries() {
   let lastGroup = '';
 
   for (const e of entries) {
-    const group = e.type === 'income' ? '▲ 수입' : e.category === '할부' ? '💳 할부' : '▼ 지출';
+    const group = e.type === 'income' ? '▲ 수입' : e.category === '할부' ? '할부' : '▼ 지출';
 
     if (group !== lastGroup) {
       html += `<div class="entry-group-label">${group}</div>`;
@@ -187,8 +188,8 @@ export function renderEntries() {
     const cardInfo = e.card ? getCards().find(c => c.id === e.card || c.name === e.card) : null;
     const amtClass = e.type === 'income' ? 'income' : e.category === '할부' ? 'halbu-h' : 'expense';
     const cardBadge = cardInfo
-      ? `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px;font-size:9px;font-weight:800;background:${cardInfo.color}22;color:${cardInfo.color};border:1px solid ${cardInfo.color}44;vertical-align:middle">💳 ${escapeHtml(cardInfo.name)} ${cardInfo.payDay}일</span>`
-      : (e.card ? `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px;font-size:9px;font-weight:800;background:rgba(100,116,139,0.15);color:var(--text3);vertical-align:middle">💳 ${escapeHtml(e.card)}</span>` : '');
+      ? `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px;font-size:9px;font-weight:800;background:${cardInfo.color}22;color:${cardInfo.color};border:1px solid ${cardInfo.color}44;vertical-align:middle">${escapeHtml(cardInfo.name)} ${cardInfo.payDay}일</span>`
+      : (e.card ? `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px;font-size:9px;font-weight:800;background:rgba(100,116,139,0.15);color:var(--text3);vertical-align:middle">${escapeHtml(e.card)}</span>` : '');
 
     const endMonthStr = escapeHtml(String(e.endMonth || ''));
     const endMonthLabel = endMonthStr.length === 6

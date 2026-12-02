@@ -54,7 +54,7 @@ function renderForecastInsights() {
 
   if (dangerDays.length > 0) {
     html += `<div style="margin-bottom:${topExpense ? '12px' : '0'}">
-      <div style="font-size:10px;color:var(--text3);font-weight:700;letter-spacing:0.8px;margin-bottom:6px">⚠️ 위험 예상일 (${dangerDays.length}건)</div>`;
+      <div style="font-size:10px;color:var(--text3);font-weight:700;letter-spacing:0.8px;margin-bottom:6px">위험 예상일 (${dangerDays.length}건)</div>`;
     html += dangerDays
       .slice(0, 5)
       .map(
@@ -285,7 +285,7 @@ export function renderForecastTable() {
         <td class="col-in">${f.income > 0 ? fmtShort(f.income) : '-'}</td>
         <td class="col-out">${f.expense > 0 ? fmtShort(f.expense) : '-'}</td>
         <td class="col-bal${isDanger ? ' danger' : ''}">${fmtShort(f.balance)}</td>
-        <td class="col-status">${isDanger ? '⚠️' : f.income && f.expense ? '💰💳' : f.income ? '💰' : f.expense ? '💳' : '-'}</td>
+        <td class="col-status">${isDanger ? '<span class="st-dot danger"></span>' : f.income ? '<span class="st-dot in"></span>' : f.expense ? '<span class="st-dot out"></span>' : ''}</td>
       </tr>
     `;
   }

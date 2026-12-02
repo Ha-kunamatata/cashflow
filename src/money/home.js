@@ -251,7 +251,7 @@ export function renderHome() {
   if (shSub) shSub.textContent = `${halbuCount}건 진행중`;
 
   const netSub = document.getElementById('sum-net-sub');
-  if (netSub) netSub.textContent = net >= 0 ? '✓ 흑자 유지' : '⚠ 지출 초과';
+  if (netSub) netSub.textContent = net >= 0 ? '흑자 유지' : '지출 초과';
 
   const checkDays = Object.keys(state.ledgerData || {}).filter(dk => dk.startsWith(monthPrefix) && (state.ledgerData[dk] || []).length > 0).length;
   const scSub = document.getElementById('sum-checkcard-sub');

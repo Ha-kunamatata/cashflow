@@ -1,6 +1,7 @@
 // ════════════════════════════════════════════════════════
 // money/goals.js — 저축 목표
 // ════════════════════════════════════════════════════════
+import { icon } from './icons';
 import { today, yyyymm, fmtFull, fmtShort, escapeHtml } from '../utils';
 import { state } from '../state';
 import { getLedgerMonth } from './ledgerData';
@@ -110,10 +111,10 @@ export function renderGoals() {
     const paceHtml = pct < 100 && validMonths3 > 0 ? (() => {
       if (!g.targetDate && monthsToFinish !== null && monthsToFinish > 0)
         return `<div style="font-size:11px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb, var(--accent) 8%, transparent);border:1px solid color-mix(in srgb, var(--accent) 15%, transparent);margin-bottom:8px">
-          💡 현재 속도(${fmtShort(actualMonthlySavings)}/월)라면 약 <strong>${monthsToFinish}개월</strong> 후 달성</div>`;
+          현재 속도(${fmtShort(actualMonthlySavings)}/월)라면 약 <strong>${monthsToFinish}개월</strong> 후 달성</div>`;
       if (g.targetDate && monthsLeft > 0)
         return `<div style="font-size:11px;padding:7px 10px;border-radius:10px;background:${paceOk ? 'color-mix(in srgb, var(--green2) 8%, transparent)' : 'color-mix(in srgb, var(--red2) 8%, transparent)'};border:1px solid ${paceOk ? 'color-mix(in srgb, var(--green2) 20%, transparent)' : 'color-mix(in srgb, var(--red2) 20%, transparent)'};margin-bottom:8px">
-          ${paceOk ? '✅' : '⚠️'} 현재 속도 ${fmtShort(actualMonthlySavings)}/월 ${paceOk ? '— 기한 내 달성 가능' : `— ${fmtShort(monthlyRequired - actualMonthlySavings)}/월 부족`}</div>`;
+          현재 속도 ${fmtShort(actualMonthlySavings)}/월 ${paceOk ? '— 기한 내 달성 가능' : `— ${fmtShort(monthlyRequired - actualMonthlySavings)}/월 부족`}</div>`;
       return '';
     })() : '';
 
@@ -150,7 +151,7 @@ export function renderGoals() {
               <span style="font-family:var(--mono);font-size:20px;font-weight:900;color:var(--accent2)">${fmtFull(saved)}</span>
               <span style="font-size:11px;color:var(--text3)">/ ${fmtShort(target)}</span>
             </div>
-            ${pct < 100 ? `<div style="font-size:11px;color:var(--text3);margin-top:3px">${fmtShort(remaining)} 남음</div>` : '<div style="font-size:12px;font-weight:700;color:var(--green2);margin-top:3px">🎉 달성 완료!</div>'}
+            ${pct < 100 ? `<div style="font-size:11px;color:var(--text3);margin-top:3px">${fmtShort(remaining)} 남음</div>` : '<div style="font-size:12px;font-weight:700;color:var(--green2);margin-top:3px">달성 완료!</div>'}
           </div>
         </div>
 
@@ -166,19 +167,19 @@ export function renderGoals() {
             <div style="font-family:var(--mono);font-size:14px;font-weight:900;color:var(--text)">${monthsLeft}개월</div>
           </div>
         </div>
-        ${urgency === 'urgent' ? `<div style="font-size:11px;color:var(--red2);padding:8px 10px;border-radius:10px;background:color-mix(in srgb, var(--red2) 8%, transparent);border:1px solid color-mix(in srgb, var(--red2) 20%, transparent);margin-bottom:8px">⚠️ 목표 기간이 얼마 남지 않았습니다</div>` : ''}
+        ${urgency === 'urgent' ? `<div style="font-size:11px;color:var(--red2);padding:8px 10px;border-radius:10px;background:color-mix(in srgb, var(--red2) 8%, transparent);border:1px solid color-mix(in srgb, var(--red2) 20%, transparent);margin-bottom:8px">목표 기간이 얼마 남지 않았습니다</div>` : ''}
         ${paceHtml}
         ` : pct >= 100 ? `
         <div style="font-size:13px;color:var(--green2);padding:10px;border-radius:10px;background:color-mix(in srgb, var(--green2) 8%, transparent);border:1px solid color-mix(in srgb, var(--green2) 20%, transparent);margin-bottom:10px;text-align:center">
-          🎉 목표를 달성했어요! 훌륭합니다!
+          목표를 달성했어요! 훌륭합니다!
         </div>
         ` : paceHtml ? paceHtml : ''}
 
         <!-- 공유 코드 -->
         <div class="goal-share-row" style="justify-content:space-between;align-items:center">
-          <button class="goal-share-btn" data-share-id="${g.id}">🔗 ${g.sharedCode ? '코드 복사' : '공유 코드 생성'}</button>
+          <button class="goal-share-btn" data-share-id="${g.id}">${icon('link', 13)} ${g.sharedCode ? '코드 복사' : '공유 코드 만들기'}</button>
           ${g.sharedCode ? `<span class="goal-invite-code-inline">${escapeHtml(g.sharedCode)}</span>` : ''}
-          ${g.sharedFrom ? `<span style="font-size:10px;color:var(--text3)">📎 ${escapeHtml(g.sharedFrom)}</span>` : ''}
+          ${g.sharedFrom ? `<span style="font-size:10px;color:var(--text3)">${escapeHtml(g.sharedFrom)}님과 함께</span>` : ''}
         </div>
       </div>`;
   }).join('');

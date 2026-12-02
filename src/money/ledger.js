@@ -147,8 +147,8 @@ export function renderLedgerForecast() {
             <div style="display:flex;gap:5px;flex-wrap:wrap">
               <span style="font-size:9px;padding:2px 7px;border-radius:6px;background:color-mix(in srgb, var(--accent) 12%, transparent);color:var(--accent2);font-weight:700">${m.savRate}% 저축</span>
               ${m.dangerDays > 0
-                ? `<span style="font-size:9px;padding:2px 7px;border-radius:6px;background:color-mix(in srgb, var(--yellow) 13%, transparent);color:var(--orange);font-weight:700">⚠️ ${m.dangerDays}일 위험</span>`
-                : `<span style="font-size:9px;padding:2px 7px;border-radius:6px;background:color-mix(in srgb, var(--green2) 10%, transparent);color:var(--green2);font-weight:700">✅ 안전</span>`}
+                ? `<span style="font-size:9px;padding:2px 7px;border-radius:6px;background:color-mix(in srgb, var(--yellow) 13%, transparent);color:var(--orange);font-weight:700">${m.dangerDays}일 위험</span>`
+                : `<span style="font-size:9px;padding:2px 7px;border-radius:6px;background:color-mix(in srgb, var(--green2) 10%, transparent);color:var(--green2);font-weight:700">안전</span>`}
             </div>
           </div>`).join('')}
       </div>
@@ -166,7 +166,7 @@ export function renderLedgerForecast() {
           </div>
         </div>` : `
         <div style="background:color-mix(in srgb, var(--green2) 7%, transparent);border:1px solid color-mix(in srgb, var(--green2) 16%, transparent);border-radius:14px;padding:13px 14px;margin-bottom:12px;display:flex;align-items:center;gap:12px">
-          <div style="width:42px;height:42px;border-radius:50%;background:color-mix(in srgb, var(--green2) 14%, transparent);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">✅</div>
+          <div style="width:42px;height:42px;border-radius:50%;background:color-mix(in srgb, var(--green2) 14%, transparent);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0"></div>
           <div>
             <div style="font-size:13px;font-weight:700;color:var(--green2)">365일 전 구간 안전</div>
             <div style="font-size:11px;color:var(--text3);margin-top:3px">앞으로 1년간 잔고 위험 구간 없음</div>
@@ -175,7 +175,7 @@ export function renderLedgerForecast() {
 
       ${top3.length ? `
         <div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:12px">
-          <div style="font-size:10px;font-weight:700;color:var(--text3);letter-spacing:0.5px;margin-bottom:10px">📌 30일 내 예정 지출 TOP</div>
+          <div style="font-size:10px;font-weight:700;color:var(--text3);letter-spacing:0.5px;margin-bottom:10px">30일 내 예정 지출 TOP</div>
           ${top3.map((e, i) => `
             <div style="display:flex;align-items:center;gap:10px;padding:8px 0;${i < top3.length-1 ? 'border-bottom:1px solid rgba(255,255,255,0.04)' : ''}">
               <div style="width:22px;height:22px;border-radius:50%;background:color-mix(in srgb, var(--red2) 10%, transparent);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--red2);flex-shrink:0">${i+1}</div>
@@ -281,7 +281,7 @@ export function renderLedgerForecast() {
       <td class="col-in">${f.income > 0 ? '+'+fmtShort(f.income) : ''}</td>
       <td class="col-out">${f.expense > 0 ? '-'+fmtShort(f.expense) : ''}</td>
       <td class="col-bal${isDanger?' danger':''}">${fmtShort(f.balance)}</td>
-      <td style="font-size:10px;color:var(--text3);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${names}${isDanger?' ⚠️':''}</td>
+      <td style="font-size:10px;color:var(--text3);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${names}${isDanger?' ':''}</td>
     </tr>`;
   }).join('');
 }
@@ -401,7 +401,6 @@ function _renderMonthlyStats() {
   const expPct = prevExp > 0 ? Math.round(((expense - prevExp) / prevExp) * 100) : null;
   const incPct = prevInc > 0 ? Math.round(((income - prevInc) / prevInc) * 100) : null;
 
-  const TAG_EMOJI = { '충동': '💸', '계획': '📋', '필수': '✅', '외식': '🍽️', '선물': '🎁' };
   const tagTotals = {}, tagCounts = {};
   const pfx = `${y}-${p2(m + 1)}`;
   // 요일별 지출 패턴 (0=일, 1=월, ... 6=토)
@@ -586,7 +585,7 @@ function _renderMonthlyStats() {
           const pct = expense > 0 ? Math.round((amt / expense) * 100) : 0;
           const cnt = tagCounts[tag];
           return `<div class="lstat-cat-row">
-            <span class="lstat-cat-name">${TAG_EMOJI[tag] || ''}${tag}</span>
+            <span class="lstat-cat-name">${escapeHtml(tag)}</span>
             <div class="lstat-cat-bar"><div style="width:${pct}%;background:var(--accent);height:100%;border-radius:4px;opacity:.85"></div></div>
             <span class="lstat-cat-amt" style="min-width:80px;text-align:right">${cnt}건 · ${fmtShort(amt)}</span>
           </div>`;
@@ -622,14 +621,14 @@ function _renderMonthlyStats() {
           const pct = expense > 0 ? Math.round((total / expense) * 100) : 0;
           return `<div class="lstat-cat-row">
             <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c.color || '#6366f1'};flex-shrink:0"></span>
-            <span class="lstat-cat-name" style="margin-left:4px">💳 ${escapeHtml(c.name)}</span>
+            <span class="lstat-cat-name" style="margin-left:4px">${escapeHtml(c.name)}</span>
             <div class="lstat-cat-bar"><div style="width:${pct}%;background:${c.color || '#6366f1'};height:100%;border-radius:4px;opacity:.8"></div></div>
             <span class="lstat-cat-amt">${count}건 · ${fmtShort(total)}</span>
           </div>`;
         }).join('');
       const cashRow = cashTotal > 0 ? `<div class="lstat-cat-row">
         <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#64748b;flex-shrink:0"></span>
-        <span class="lstat-cat-name" style="margin-left:4px">💵 현금/기타</span>
+        <span class="lstat-cat-name" style="margin-left:4px">현금/기타</span>
         <div class="lstat-cat-bar"><div style="width:${expense > 0 ? Math.round((cashTotal / expense) * 100) : 0}%;background:#64748b;height:100%;border-radius:4px;opacity:.6"></div></div>
         <span class="lstat-cat-amt">${cashCount}건 · ${fmtShort(cashTotal)}</span>
       </div>` : '';
@@ -719,8 +718,8 @@ function _renderAnnualStats() {
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <span style="font-size:11px;padding:3px 10px;border-radius:8px;font-weight:700;background:${yearSavRate >= 20 ? 'color-mix(in srgb, var(--green2) 15%, transparent)' : 'color-mix(in srgb, var(--yellow) 15%, transparent)'};color:${yearSavRate >= 20 ? 'var(--green2)' : 'var(--orange)'}">연 저축률 ${yearSavRate}%</span>
-        <span class="info-chip success">📉 최소: ${bestLabel}</span>
-        <span class="info-chip warning">📈 최대: ${worstLabel}</span>
+        <span class="info-chip success">최소: ${bestLabel}</span>
+        <span class="info-chip warning">최대: ${worstLabel}</span>
       </div>
     </div>
 

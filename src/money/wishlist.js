@@ -1,6 +1,7 @@
 // ════════════════════════════════════════════════════════
 // money/wishlist.js — 위시리스트
 // ════════════════════════════════════════════════════════
+import { icon } from './icons';
 import { fmtShort, escapeHtml } from '../utils';
 import { state } from '../state';
 import { simulateWishPurchase } from '../forecast';
@@ -81,7 +82,7 @@ export function renderWishlist() {
   if (!filtered.length) {
     const isEmpty = !wishlist.length;
     container.innerHTML = `<div class="empty-state">
-      <div class="empty-state-icon">${_wishFilter === 'bought' ? '✅' : '🛍️'}</div>
+      <div class="empty-state-icon">${icon(_wishFilter === 'bought' ? 'check' : 'bag', 32, 1.5)}</div>
       <div class="empty-state-title">${_wishFilter === 'bought' ? '구매 완료 항목 없음' : '위시리스트 비어있음'}</div>
       <div class="empty-state-desc">${isEmpty ? '사고 싶은 물건을 추가하면<br>구매 가능일과 잔고 영향을 계산해드려요' : '해당 필터에 해당하는 항목이 없습니다'}</div>
       ${isEmpty ? '<div class="empty-state-hint">+ 추가 버튼으로 시작하세요</div>' : ''}
@@ -99,7 +100,7 @@ export function renderWishlist() {
     let impactHtml = '';
     if (sim) {
       const safeStr = sim.safeDate ? `구매 가능일: ${sim.safeDate}` : '';
-      const canStr = sim.canAfford ? '✅ 지금 구매 가능' : '⏳ 잔고 부족';
+      const canStr = sim.canAfford ? '지금 구매 가능' : '잔고 부족';
       impactHtml = `
         <div class="wish-impact-row">
           <span class="wish-impact-badge ${sim.canAfford ? 'ok' : 'warn'}">${canStr}</span>
@@ -134,7 +135,7 @@ export function renderWishlist() {
             ${w.notes ? `<div style="font-size:11px;color:var(--text3);margin-top:3px">${escapeHtml(w.notes)}</div>` : ''}
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0">
-            ${w.url ? `<button class="wish-link-btn" data-url="${escapeHtml(w.url)}" title="링크 열기">🔗 링크</button>` : ''}
+            ${w.url ? `<button class="wish-link-btn" data-url="${escapeHtml(w.url)}" title="링크 열기">${icon('link', 13)} 링크</button>` : ''}
             <div style="display:flex;gap:4px">
               ${!w.bought ? `<button class="icon-btn wish-buy-btn" data-id="${escapeHtml(w.id)}" title="구매 완료 처리" style="color:var(--green2)">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>

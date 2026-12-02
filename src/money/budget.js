@@ -110,7 +110,7 @@ export function renderBudget() {
           <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:1px;margin-bottom:4px">${budgetYear}년 ${budgetMonth + 1}월 예산</div>
           <div style="font-family:var(--mono);font-size:24px;font-weight:900;color:var(--text)">${fmtShort(totalActual)}</div>
           <div style="font-size:12px;color:var(--text3);margin-top:2px">예산 ${fmtShort(totalBudget)} 중</div>
-          ${totalActual > totalBudget && totalBudget > 0 ? `<div class="budget-over" style="margin-top:4px;font-size:11px">⚠️ 예산 초과 ${fmtShort(totalActual - totalBudget)}</div>` : ''}
+          ${totalActual > totalBudget && totalBudget > 0 ? `<div class="budget-over" style="margin-top:4px;font-size:11px">예산 초과 ${fmtShort(totalActual - totalBudget)}</div>` : ''}
         </div>
       </div>
       ${totalBudget > 0 && isCurrentMonth ? `
@@ -132,7 +132,7 @@ export function renderBudget() {
 
     <div class="card" style="margin-bottom:12px">
       <div class="card-title">카테고리별 예산
-        <button class="btn btn-ghost" id="btn-budget-suggest" style="font-size:11px;padding:4px 10px"><div class="ripple-container"></div>✨ 자동 추천</button>
+        <button class="btn btn-ghost" id="btn-budget-suggest" style="font-size:11px;padding:4px 10px"><div class="ripple-container"></div>자동 추천</button>
       </div>
       ${allCats.size === 0 ? '<div class="empty-state" style="padding:20px 0">지출 내역 또는 예산이 없습니다</div>' : catRows}
     </div>
@@ -156,7 +156,7 @@ export function renderBudget() {
             <div style="font-size:18px;font-weight:900;color:var(--accent2);font-family:var(--mono);margin-top:2px">${fmtShort(totalCarry)}</div>
           </div>
           <button class="btn ${alreadyApplied ? 'btn-ghost' : ''}" id="btn-budget-carryover" style="font-size:11px;padding:6px 12px" ${alreadyApplied ? 'disabled' : ''}>
-            <div class="ripple-container"></div>${alreadyApplied ? '✅ 이월 적용됨' : '↩ 이월 적용'}
+            <div class="ripple-container"></div>${alreadyApplied ? '이월 적용됨' : '이월 적용'}
           </button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:5px">
