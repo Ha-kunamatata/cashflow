@@ -1,4 +1,4 @@
-# 🚀 배포 가이드 (Cloudflare Pages)
+# 배포 가이드 (Cloudflare Pages)
 
 ## 빠른 시작 (최초 1회 설정)
 
@@ -27,7 +27,8 @@ npm install          # 첫 1회
 npm run dev          # http://localhost:5173 (핫리로드)
 npm run build        # 프로덕션 빌드 → dist/
 npm run preview      # 프로덕션 빌드 로컬 미리보기
-npm run typecheck    # 타입 체크 (TS 도입 후)
+npm run typecheck    # 타입 검사
+npm test             # 단위 테스트
 ```
 
 ## 커스텀 도메인 연결 (선택)
@@ -37,22 +38,10 @@ npm run typecheck    # 타입 체크 (TS 도입 후)
 2. 도메인 입력 → Cloudflare가 자동으로 DNS 설정 안내
 3. 2분 안에 HTTPS 자동 발급 + 연결 완료
 
-## 폴더 구조
+## 함께 챙길 것
 
-```
-cashflow/
-├── index.html           # Vite entry
-├── package.json
-├── vite.config.ts
-├── tsconfig.json
-├── public/              # 정적 파일 (빌드 시 dist/ 루트로 복사)
-│   ├── manifest.json
-│   ├── sw.js
-│   └── _headers         # Cloudflare 캐싱 정책
-├── src/                 # 소스 코드
-│   ├── app.js           # 진입점
-│   ├── styles/style.css
-│   └── *.js
-├── dist/                # 빌드 결과 (gitignored)
-└── v3/                  # 레거시 (GitHub Pages용, 단계적 제거 예정)
-```
+- Firestore 보안 규칙(`firestore.rules`)은 자동 배포되지 않습니다. 바꾼 뒤에는 Firebase 콘솔 → Firestore → 규칙에 붙여넣고 게시하세요.
+- 새 도메인을 쓰면 Firebase 콘솔 → Authentication → 설정 → 승인된 도메인에 추가해야 구글 로그인이 됩니다.
+- 예전 주소 `cashflow-6mn.pages.dev`는 예전 Pages 프로젝트가 계속 배포하며, 접속하면 새 주소로 이동합니다(`src/app.ts`).
+
+폴더 구조는 [`README.md`](README.md)를 참고하세요.
