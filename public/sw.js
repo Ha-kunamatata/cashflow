@@ -3,7 +3,7 @@
 // ════════════════════════════════════════════════
 // Vite가 매 빌드마다 hashed 파일명을 생성하므로 precache 리스트는 사용하지 않고
 // 런타임 캐싱만 합니다. HTML은 항상 네트워크 우선, 나머지는 stale-while-revalidate.
-const CACHE = 'cashflow-runtime-v7';
+const CACHE = 'cashflow-runtime-v8';
 
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -20,21 +20,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
 
-  // 외부 API는 SW가 건드리지 않음
-  if (
-    url.hostname.includes('firebase') ||
-    url.hostname.includes('googleapis.com') ||
-    url.hostname.includes('gstatic.com') ||
-    url.hostname.includes('gemini') ||
-    url.hostname.includes('yahoo.com') ||
-    url.hostname.includes('naver.com') ||
-    url.hostname.includes('allorigins') ||
-    url.hostname.includes('corsproxy') ||
-    url.hostname.includes('codetabs') ||
-    url.hostname.includes('fonts.g') ||
-    e.request.method !== 'GET'
-  ) return;
-
+  // 같은 출처의 GET 요청만 캐시한다 (Firebase, Gemini 등 외부 요청은 그대로 통과)
+  if (e.request.method !== 'GET') return;
   if (url.origin !== self.location.origin) return;
 
   // HTML: 네트워크 우선 → 실패 시 캐시 (최신 HTML 보장)

@@ -98,8 +98,14 @@ export interface WatchlistItem {
   id: string;
   symbol: string;
   name?: string;
-  type?: 'stock' | 'crypto';
-  exchange?: string;
+  market?: 'KRX' | 'US' | 'CRYPTO' | 'OTHER';
+  buyPrice?: number | null;
+  quantity?: number | null;
+  note?: string | null;
+  /** 사용자가 직접 입력한 현재가 (시세 API 미사용) */
+  currentPrice?: number | null;
+  /** 현재가를 입력한 날짜 YYYY-MM-DD */
+  priceDate?: string | null;
 }
 
 /** 예산: { 'YYYY-MM': { category: amount } } */

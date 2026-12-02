@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getTotalAssets, getUsableMoney, getHouseLevel } from './assets';
+import { getTotalAssets, getUsableMoney } from './assets';
 import type { Asset } from './types';
 
 function makeAsset(overrides: Partial<Asset>): Asset {
@@ -43,38 +43,5 @@ describe('getUsableMoney', () => {
       makeAsset({ purpose: '자유', amount: 200000 }),
     ];
     expect(getUsableMoney(assets)).toBe(300000);
-  });
-});
-
-describe('getHouseLevel', () => {
-  it('returns the negative-debt level for -1', () => {
-    const info = getHouseLevel(-1);
-    expect(info.min).toBe(-Infinity);
-    expect(info.max).toBe(0);
-  });
-
-  it('returns index > 0 for 0 net worth (0 is not in the debt level)', () => {
-    const info = getHouseLevel(0);
-    // HOUSE_LEVELS[0] covers < 0; 0 belongs to the next level
-    expect(info.index).toBeGreaterThan(0);
-    expect(info.min).toBe(0);
-  });
-
-  it('returns last level for very large net worth', () => {
-    const info = getHouseLevel(999_999_999_999);
-    expect(info.index).toBe(info.totalLevels - 1);
-    expect(info.next).toBeNull(); // no next level at max
-  });
-
-  it('provides next level info when not at max', () => {
-    const info = getHouseLevel(0);
-    expect(info.next).toBeGreaterThan(0);
-    expect(info.nextLabel).toBeTruthy();
-  });
-
-  it('index increases as net worth grows', () => {
-    const a = getHouseLevel(1_000_000);
-    const b = getHouseLevel(100_000_000);
-    expect(b.index).toBeGreaterThan(a.index);
   });
 });

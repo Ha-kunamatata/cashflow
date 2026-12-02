@@ -10,7 +10,7 @@ import * as renderModule from './render';
 import { getGeminiKey, setGeminiKey, hasGeminiKey, getHomeInsight, getLedgerAnalysis, chatWithAI, renderMarkdown } from './ai';
 import { ASSET_TYPES, ASSET_PURPOSES, PURPOSE_COLORS } from './assets';
 import { setMonthBudget, getMonthBudget, getMonthActual } from './budget';
-import { computeStreak, checkBadges, BADGE_DEFS } from './streak';
+import { computeStreak } from './streak';
 import { exitHealthSpace } from './health';
 
 // ── 목표 관련 ────────────────────────────────────────────
@@ -76,17 +76,40 @@ const PAGE_MAP = {
   goals: 'page-goals',
   wishlist: 'page-wishlist',
   finance: 'page-finance',
-  portfolio: 'page-portfolio',
   settings: 'page-settings',
 };
-// 바텀 탭 순서 (슬라이드 방향 결정용)
-const NAV_ORDER = ['home','assets','ledger','entries','goals','wishlist','finance','portfolio','report'];
+// 바텀 탭 5개와 각 탭에 묶인 화면. 한 탭에 화면이 둘 이상이면 상단에 전환 버튼을 띄운다.
+const NAV_GROUPS: { tab: string; pages: { page: string; label: string }[] }[] = [
+  { tab: 'home', pages: [{ page: 'home', label: '오늘' }] },
+  { tab: 'ledger', pages: [{ page: 'ledger', label: '가계부' }, { page: 'entries', label: '고정 지출' }] },
+  { tab: 'report', pages: [{ page: 'report', label: '리포트' }, { page: 'forecast', label: '잔고 예측' }] },
+  { tab: 'goals', pages: [{ page: 'goals', label: '저축 목표' }, { page: 'wishlist', label: '위시리스트' }] },
+  { tab: 'assets', pages: [{ page: 'assets', label: '자산' }, { page: 'finance', label: '투자' }] },
+];
+const groupOf = (page: string) => NAV_GROUPS.findIndex((g) => g.pages.some((p) => p.page === page));
 let _curNavPage = 'home';
 
-export function navigate(page, btn) {
+function renderSectionSwitch(page: string, pageEl: HTMLElement) {
+  pageEl.querySelector(':scope > .section-switch')?.remove();
+  const group = NAV_GROUPS[groupOf(page)];
+  if (!group || group.pages.length < 2) return;
+  const bar = document.createElement('div');
+  bar.className = 'section-switch';
+  bar.setAttribute('role', 'tablist');
+  bar.innerHTML = group.pages
+    .map((p) => `<button type="button" role="tab" data-goto="${p.page}" aria-selected="${p.page === page}" class="${p.page === page ? 'on' : ''}">${p.label}</button>`)
+    .join('');
+  bar.querySelectorAll<HTMLElement>('[data-goto]').forEach((b) =>
+    b.addEventListener('click', () => { if (b.dataset.goto !== page) navigate(b.dataset.goto); }),
+  );
+  pageEl.prepend(bar);
+}
+
+export function navigate(page, _btn?) {
   exitHealthSpace(); // 자금 화면으로 이동하면 건강 공간에서 빠져나온다
-  const prevIdx = NAV_ORDER.indexOf(_curNavPage);
-  const nextIdx = NAV_ORDER.indexOf(page);
+  if (!PAGE_MAP[page]) page = 'home';
+  const prevIdx = groupOf(_curNavPage);
+  const nextIdx = groupOf(page);
   _curNavPage = page;
 
   document.querySelectorAll('.page').forEach((p) => p.classList.remove('active', 'nav-right', 'nav-left'));
@@ -103,7 +126,8 @@ export function navigate(page, btn) {
 
   // 자금 바텀 탭만 갱신 (건강 탭은 건드리지 않음). data-page로 정확히 매칭
   document.querySelectorAll('#bottom-nav .nav-btn').forEach((b) => b.classList.remove('active'));
-  (btn || document.querySelector(`#bottom-nav .nav-btn[data-page="${page}"]`))?.classList.add('active');
+  const tab = NAV_GROUPS[nextIdx]?.tab;
+  if (tab) document.querySelector(`#bottom-nav .nav-btn[data-page="${tab}"]`)?.classList.add('active');
 
   if (page === 'forecast') renderModule.renderForecast();
   if (page === 'ledger') renderModule.renderLedger();
@@ -111,12 +135,12 @@ export function navigate(page, btn) {
   if (page === 'goals') renderModule.renderGoals();
   if (page === 'assets') renderModule.renderAssets();
   if (page === 'wishlist') renderModule.renderWishlist();
-  if (page === 'portfolio') renderModule.renderPortfolio();
   if (page === 'finance') {
-    renderModule.renderFinance();
-    // 탭 진입 시 자동 새로고침
     renderModule.refreshAllStocks();
+    renderModule.renderFinance();
   }
+  // 렌더가 페이지 내용을 갈아끼울 수 있으므로 전환 버튼은 마지막에 붙인다
+  if (nextEl) renderSectionSwitch(page, nextEl);
 
   window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
 }
@@ -1171,16 +1195,12 @@ export function saveGeminiKey() {
 
   setGeminiKey(val);
   // state에도 저장(배지 판정 등에 사용) — 단, save()가 Firebase로 보낼 때는
-  // geminiKey/alphaVantageKey를 제외하므로 이 값은 기기 로컬에만 남는다.
+  // geminiKey를 제외하므로 이 값은 기기 로컬에만 남는다.
   state.geminiKey = val;
   save();
   const hasKey = hasGeminiKey();
 
-  // FAB and insight card always visible
-  const fab = document.getElementById('btn-ai-chat-fab');
-  const insightCard = document.getElementById('ai-insight-card');
-  if (fab) fab.style.display = 'flex';
-  if (insightCard) insightCard.style.display = 'block';
+  document.body.classList.toggle('no-ai', !hasKey);
 
   if (input) input.value = hasKey ? '••••••••••••••••••••' : '';
   if (status) status.textContent = hasKey ? '✅ API 키가 저장되었습니다' : 'API 키가 삭제되었습니다';
@@ -1196,28 +1216,7 @@ export function saveGeminiKey() {
   }
 }
 
-// ── Alpha Vantage 키 ──────────────────────────────────
-export function initAlphaVantageKey() {
-  const input = document.getElementById('alpha-vantage-key-input') as HTMLInputElement;
-  const status = document.getElementById('alpha-key-status');
-  if (!input) return;
-  const stored = state.alphaVantageKey;
-  input.value = stored ? '••••••••••••••••••••' : '';
-  if (status) status.textContent = stored ? '✅ API 키가 저장되어 있습니다' : '키를 입력하면 주식 시세를 불러올 수 있습니다';
-}
 
-export function saveAlphaVantageKey() {
-  const input = document.getElementById('alpha-vantage-key-input') as HTMLInputElement;
-  const status = document.getElementById('alpha-key-status');
-  const val = input?.value?.trim() || '';
-  if (val === '••••••••••••••••••••') { showBadge('ℹ️ 변경사항 없음'); return; }
-  state.alphaVantageKey = val;
-  save();
-  const hasKey = !!val;
-  if (input) input.value = hasKey ? '••••••••••••••••••••' : '';
-  if (status) status.textContent = hasKey ? '✅ API 키가 저장되었습니다' : 'API 키가 삭제되었습니다';
-  showBadge(hasKey ? '✅ Alpha Vantage 키 저장됨' : '🗑️ API 키 삭제됨');
-}
 
 // ── 홈 AI 인사이트 ────────────────────────────────────
 const _INSIGHT_CACHE_KEY = 'cashflow_home_insight_cache';
@@ -1457,7 +1456,6 @@ export function saveAsset() {
   save();
   closeSheet('asset-form-sheet');
   renderModule.renderAssets();
-  renderModule.renderHouseLevel();
   showBadge('✅ 자산 저장됨');
 }
 
@@ -1466,7 +1464,6 @@ export function deleteAsset(id) {
   state.assets = (state.assets || []).filter(a => a.id !== id);
   save();
   renderModule.renderAssets();
-  renderModule.renderHouseLevel();
   showBadge('🗑️ 자산 삭제됨');
 }
 
@@ -1533,42 +1530,10 @@ export function checkSalaryEvent() {
   if (salaryEntry.day !== t.getDate()) return;
 
   localStorage.setItem('salary_event_date', todayStr);
-  showCoinParticles();
   showBadge('💰 월급날이에요!');
 }
 
-function showCoinParticles() {
-  const overlay = document.getElementById('coin-particle-overlay');
-  if (!overlay) return;
-  overlay.innerHTML = '';
-  overlay.style.display = 'block';
-  for (let i = 0; i < 30; i++) {
-    const coin = document.createElement('div');
-    coin.className = 'coin-particle';
-    coin.textContent = '💰';
-    coin.style.left = Math.random() * 100 + '%';
-    coin.style.animationDelay = Math.random() * 1.5 + 's';
-    coin.style.fontSize = (14 + Math.random() * 14) + 'px';
-    overlay.appendChild(coin);
-  }
-  setTimeout(() => { overlay.style.display = 'none'; overlay.innerHTML = ''; }, 3500);
-}
 
-// ════════════════════════════════════════════════════════
-// 배지 체크 & 목표 공유
-// ════════════════════════════════════════════════════════
-export function runBadgeCheck() {
-  const newBadges = checkBadges(state);
-  if (newBadges.length > 0) {
-    if (!state.badges) state.badges = [];
-    state.badges.push(...newBadges);
-    save();
-    for (const bid of newBadges) {
-      const def = BADGE_DEFS.find(b => b.id === bid);
-      if (def) showBadge(`${def.icon} ${def.label} 배지 획득!`);
-    }
-  }
-}
 
 // ── 목표 공유 코드 ─────────────────────────────────────
 export function openGoalJoinSheet() {
@@ -1800,6 +1765,7 @@ export function openWatchlistForm(symbol, defaultType = 'watch') {
   document.getElementById('wl-name').value = item?.name || '';
   document.getElementById('wl-market').value = item?.market || 'KRX';
   document.getElementById('wl-buyprice').value = item?.buyPrice || '';
+  document.getElementById('wl-price').value = item?.currentPrice ?? '';
   document.getElementById('wl-qty').value = item?.quantity || '';
   document.getElementById('wl-note').value = item?.note || '';
 
@@ -1836,7 +1802,12 @@ export async function saveWatchlistItem() {
     buyPrice: isHolding ? (Number(document.getElementById('wl-buyprice').value) || null) : null,
     quantity: isHolding ? (Number(document.getElementById('wl-qty').value) || null) : null,
     note: document.getElementById('wl-note').value.trim() || null,
+    currentPrice: Number(document.getElementById('wl-price').value) || null,
+    priceDate: null as string | null,
   };
+  const prev = (state.watchlist || []).find(w => w.symbol === (_editWatchSymbol || symbol));
+  item.priceDate = item.currentPrice == null ? null
+    : (prev && prev.currentPrice === item.currentPrice && prev.priceDate) ? prev.priceDate : dateKey(today());
 
   if (!state.watchlist) state.watchlist = [];
   if (_editWatchSymbol) {
@@ -1851,9 +1822,8 @@ export async function saveWatchlistItem() {
 
   save();
   hideWatchlistForm();
+  renderModule.refreshAllStocks();
   renderModule.renderFinance();
-  // 가격 데이터 불러오기
-  renderModule.fetchStockPrice(item).then(() => renderModule.renderFinance());
 }
 
 export function deleteWatchlistItem(symbol) {
@@ -1869,7 +1839,8 @@ export async function createHouseholdUI() {
   if (btn) { btn.disabled = true; btn.textContent = '생성 중...'; }
   try {
     // API 키는 기기 로컬 전용: 공유 문서에 절대 올리지 않음
-    const { geminiKey: _g, alphaVantageKey: _a, ...shared } = state;
+    const { geminiKey: _g, ...shared } = state as typeof state & { alphaVantageKey?: string };
+    delete (shared as Record<string, unknown>).alphaVantageKey;
     const code = await createHousehold(shared);
     if (!code) { alert('가계 생성에 실패했어요. 다시 시도해주세요.'); return; }
     showBadge(`🏠 공유 코드: ${code}`);
