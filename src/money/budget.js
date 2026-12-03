@@ -6,6 +6,12 @@ import { getMonthBudget, getMonthActual } from '../budget';
 import { today, p2, fmtShort, escapeHtml } from '../utils';
 import { state } from '../state';
 import { suggestBudgetFromHistory } from '../insights';
+import { monthEndProjection } from '../projection';
+
+/** 범위 표시용 짧은 금액: 1,033,000 → 103만 */
+function _man(v) {
+  return v >= 10000 ? `${Math.round(v / 10000).toLocaleString()}만` : Math.round(v).toLocaleString();
+}
 
 // 예산 탭
 // ════════════════════════════════════════════════════════
@@ -56,10 +62,15 @@ export function renderBudget() {
   const isCurrentMonth = (budgetYear === now.getFullYear() && budgetMonth === now.getMonth());
   const totalDays = new Date(budgetYear, budgetMonth + 1, 0).getDate();
   const elapsedDays = isCurrentMonth ? now.getDate() : totalDays;
-  const remainingDays = totalDays - elapsedDays;
+  // 이번 달이면 요일 습관과 지난 3개월을 섞은 월말 예상, 지난 달이면 실제값
+  const proj = isCurrentMonth ? monthEndProjection(state.ledgerData || {}, state.entries || [], now, budget) : null;
+  const projCat = new Map((proj?.cats || []).map((c) => [c.category, c]));
+  const remainingDays = proj ? proj.daysLeft : 0; // 오늘 포함
   const dailyAllowance = totalBudget > 0 && remainingDays > 0
-    ? Math.max(0, Math.round((totalBudget - totalActual) / remainingDays)) : 0;
-  const projected = elapsedDays > 0 ? Math.round(totalActual / elapsedDays * totalDays) : 0;
+    ? Math.max(0, Math.floor((totalBudget - totalActual) / remainingDays / 100) * 100) : 0;
+  const projected = proj ? Math.max(totalActual, totalActual - proj.spent + proj.projected) : totalActual;
+  const projLow = proj ? totalActual - proj.spent + proj.low : projected;
+  const projHigh = proj ? totalActual - proj.spent + proj.high : projected;
 
   // 원형 게이지 (116px)
   const gaugeR = 48, gaugeCX = 58, gaugeCY = 58;
@@ -108,6 +119,12 @@ export function renderBudget() {
           <div class="budget-progress">
             <div class="budget-progress-fill" style="width:${pct}%;background:${fillColor}"></div>
           </div>
+          ${(() => {
+            const pc = projCat.get(cat);
+            if (!pc || !b || remainingDays <= 1 || over) return '';
+            if (pc.projected <= b) return '';
+            return `<div class="budget-proj warn">월말 ${fmtShort(pc.projected)} 예상${pc.perDay >= 1000 ? `, 남은 날 하루 ${fmtShort(pc.perDay)}면 맞춰요` : ', 이번 달은 더 안 쓰는 게 좋아요'}</div>`;
+          })()}
         </div>
         <button class="icon-btn edit budget-cat-edit-btn" data-cat="${escapeHtml(cat)}" style="margin-left:6px">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4z"/></svg>
@@ -132,13 +149,13 @@ export function renderBudget() {
         <div style="background:color-mix(in srgb, var(--accent) 10%, transparent);border-radius:10px;padding:10px">
           <div style="font-size:11px;color:var(--text3);margin-bottom:2px">오늘부터 일 한도</div>
           <div style="font-size:17px;font-weight:900;color:var(--accent2);font-family:var(--mono)">${fmtShort(dailyAllowance)}</div>
-          <div style="font-size:11px;color:var(--text3);margin-top:1px">남은 ${remainingDays}일</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:1px">오늘 포함 ${remainingDays}일 남았어요</div>
         </div>` : ''}
-        ${elapsedDays > 0 ? `
+        ${elapsedDays > 0 && remainingDays > 1 ? `
         <div style="background:${projected > totalBudget ? 'color-mix(in srgb, var(--red2) 8%, transparent)' : 'color-mix(in srgb, var(--green2) 8%, transparent)'};border-radius:10px;padding:10px">
           <div style="font-size:11px;color:var(--text3);margin-bottom:2px">월말 예상 지출</div>
           <div style="font-size:17px;font-weight:900;color:${projected > totalBudget ? 'var(--red2)' : 'var(--green2)'};font-family:var(--mono)">${fmtShort(projected)}</div>
-          <div style="font-size:11px;color:var(--text3);margin-top:1px">${projected > totalBudget ? `초과 ${fmtShort(projected - totalBudget)} 예상` : '예산 내 유지 중'}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:1px">${projLow !== projHigh ? `${_man(projLow)}~${_man(projHigh)}원 사이` : ''}${projected > totalBudget ? `<br>예산보다 ${fmtShort(projected - totalBudget)} 많을 듯` : ''}</div>
         </div>` : ''}
       </div>` : ''}
     </div>

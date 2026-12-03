@@ -227,11 +227,13 @@
             <button class="period-btn" id="period-365">1년</button>
           </div>
         </div>
-        <div class="chart-wrap"><svg id="forecast-chart" viewBox="0 0 560 168" style="width:100%"></svg></div>
+        <div class="chart-wrap"><svg id="forecast-chart" viewBox="0 0 360 156" style="width:100%"></svg></div>
         <div class="chart-legend">
           <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>잔고</div>
           <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div>위험 기준선</div>
+          <div class="legend-item" id="fc-legend-band" style="display:none"><div class="legend-dot" style="background:color-mix(in srgb, var(--c-accent) 30%, transparent)"></div>80% 범위</div>
         </div>
+        <div id="fc-est-note"></div>
         <label class="fc-danger-row" for="danger-line-input">
           <span>위험 기준선</span>
           <span class="setting-input-wrap"><input type="number" inputmode="numeric" id="danger-line-input" class="setting-input"><span class="unit">원</span></span>

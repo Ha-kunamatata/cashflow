@@ -149,7 +149,7 @@ function buildFinancialSummary(state: StateShape): string {
 
   const totalAssets = (state.assets || []).reduce((s, a) => s + (a.amount || 0), 0);
   const goalList = (state.goals || []).filter(g => !(g as any).done).map(g =>
-    `  - ${g.name}: 목표 ${(g.targetAmount||0).toLocaleString('ko-KR')}원 / 저축 ${(g.currentAmount||0).toLocaleString('ko-KR')}원`
+    `  - ${g.name}: 목표 ${(g.targetAmount||0).toLocaleString('ko-KR')}원 / 저축 ${(g.savedAmount||0).toLocaleString('ko-KR')}원`
   ).join('\n') || '  (없음)';
 
   return `현재 잔고: ${(state.balance||0).toLocaleString('ko-KR')}원

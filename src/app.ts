@@ -75,6 +75,7 @@ import {
   renderWeeklyCoachingCard,
   setTrendCategory,
   renderHomeBudgetBars,
+  toggleForecastEstimate,
 } from './render';
 
 import {
@@ -553,9 +554,10 @@ async function _checkNotifications() {
 
   // 4. 큰 지출 예정일 D-1 (5만원 이상)
   const bigTomorrow = fc[1];
-  if (bigTomorrow && bigTomorrow.expense >= 50000) {
+  const bigAmt = bigTomorrow ? bigTomorrow.expense - (bigTomorrow.est || 0) : 0;
+  if (bigTomorrow && bigAmt >= 50000) {
     const names = bigTomorrow.events.slice(0, 2).map(e => e.name).join(', ');
-    send(`big_exp_${tomorrow.getDate()}`, '내일 큰 지출이 있어요', `${fmtShort(bigTomorrow.expense)} — ${names}`);
+    send(`big_exp_${tomorrow.getDate()}`, '내일 큰 지출이 있어요', `${fmtShort(bigAmt)} — ${names}`);
   }
 
   // 5. 할부 종료 임박 (다음 달 마지막)
@@ -1598,8 +1600,8 @@ function _showUpcomingDetail(row) {
   import('./forecast').then(({ buildForecast }) => {
     import('./state').then(({ state: s }) => {
       import('./utils').then(({ fmtFull, fmtShort, fmtSigned, p2, escapeHtml }) => {
-        const fc = buildForecast(s);
-        const upcoming = fc.slice(0, 30).filter(f => f.income > 0 || f.expense > 0);
+        const fc = buildForecast(30);
+        const upcoming = fc.slice(0, 30).filter(f => f.events.length > 0);
         const idx = parseInt(row.dataset.forecastIdx, 10);
         const f = upcoming[idx];
         if (!f) return;
@@ -1620,6 +1622,7 @@ function _showUpcomingDetail(row) {
         el.innerHTML = `
           <div class="detail-sheet-header">${dateStr}</div>
           ${f.income > 0 ? `<div class="detail-item-row"><div class="detail-item-label">총 수입</div><div class="detail-item-value" style="color:var(--green2)">+${fmtFull(f.income)}</div></div>` : ''}
+          ${f.est ? `<div class="detail-item-row"><div class="detail-item-label">평소 생활비 (예상)</div><div class="detail-item-value" style="color:var(--text3)">-${fmtFull(f.est)}</div></div>` : ''}
           ${f.expense > 0 ? `<div class="detail-item-row"><div class="detail-item-label">총 지출</div><div class="detail-item-value" style="color:var(--red2)">-${fmtFull(f.expense)}</div></div>` : ''}
           <div class="detail-item-row"><div class="detail-item-label">예상 잔고</div><div class="detail-item-value">${fmtFull(f.balance)}</div></div>
           ${eventRows ? `<div style="font-size:12px;font-weight:700;color:var(--text2);margin:12px 0 4px">항목 상세</div>${eventRows}` : ''}
@@ -2008,6 +2011,11 @@ document.addEventListener('click', (e) => {
   } else if (open) {
     openYearReview();
   }
+});
+// 잔고 예측: 생활비 추정 넣기, 빼기
+document.getElementById('fc-est-note')?.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest?.('[data-fc-est]') as HTMLElement | null;
+  if (b) toggleForecastEstimate(b.dataset.fcEst === 'on');
 });
 document.getElementById('subscription-radar')?.addEventListener('click', (e) => {
   if (e.target.closest('#btn-open-subs')) openSubsSheet();

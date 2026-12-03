@@ -2,7 +2,8 @@
 // money/assets.js — 자산
 // ════════════════════════════════════════════════════════
 import { icon } from './icons';
-import { ASSET_TYPES, PURPOSE_COLORS, getTotalAssets, getUsableMoney, getAssetsByPurpose } from '../assets';
+import { ASSET_TYPES, PURPOSE_COLORS, getTotalAssets, getUsableMoney, getAssetsByPurpose, liquidAssets, monthlyFixedExpense, runway } from '../assets';
+import { getSpendModel } from '../forecast';
 import { today, fmtShort, escapeHtml } from '../utils';
 import { state } from '../state';
 
@@ -150,6 +151,8 @@ export function renderAssets() {
       ${historyChart}
     </div>
 
+    ${_runwayHtml(assets)}
+
     <div class="card" style="margin-bottom:12px">
       <div class="card-title">자산 목록</div>
       ${assets.length === 0 ? `<div class="empty-state">
@@ -164,6 +167,31 @@ export function renderAssets() {
     </div>
 
   `;
+}
+
+/** 비상금 지수: 수입이 끊겨도 몇 달 버틸 수 있나 */
+function _runwayHtml(assets) {
+  const now = today();
+  const fixed = monthlyFixedExpense(state.entries, now.getFullYear() * 100 + now.getMonth() + 1);
+  let living = 0;
+  try { const m = getSpendModel(); if (m.ok) living = Math.round(m.daily * 30.44); } catch { living = 0; }
+  // 생활비 통장은 잔고와 같은 돈일 때가 많아 따로 더하지 않는다
+  const extra = liquidAssets((assets || []).filter((a) => a.purpose !== '생활비'));
+  const liquid = Math.max(0, state.balance || 0) + extra;
+  const r = runway(liquid, fixed + living);
+  if (!r) return '';
+  const shown = r.months >= 24 ? '24+' : r.months < 10 ? r.months.toFixed(1) : String(Math.round(r.months));
+  const pct = Math.min(100, (r.months / 12) * 100);
+  const msg = r.level === 'low'
+    ? `3개월치(${fmtShort(r.need * 3)})는 모아두는 걸 권해요. ${fmtShort(Math.max(0, r.need * 3 - liquid))} 더 있으면 돼요.`
+    : r.level === 'ok' ? '기본은 갖췄어요. 6개월치면 이직이나 큰 병원비에도 든든해요.' : '넉넉해요. 남는 돈은 투자나 목표 저축으로 돌려도 좋아요.';
+  return `<div class="card runway-card ${r.level}">
+    <div class="rw-head"><span class="rw-title">비상금 지수</span><span class="rw-val"><b>${shown}</b>개월</span></div>
+    <div class="rw-bar" role="img" aria-label="12개월 중 ${shown}개월"><i style="width:${pct.toFixed(1)}%"></i><span class="rw-mark" style="left:25%"></span><span class="rw-mark" style="left:50%"></span></div>
+    <div class="rw-scale"><span>0</span><span style="left:25%">3개월</span><span style="left:50%">6개월</span><span style="right:0">12개월</span></div>
+    <div class="rw-msg">${msg}</div>
+    <div class="rw-calc">잔고${extra ? '와 예적금, 현금' : ''} ${fmtShort(liquid)} ÷ 한 달 필요한 돈 ${fmtShort(r.need)} (고정 지출 ${fmtShort(fixed)}${living ? `, 생활비 ${fmtShort(living)}` : ''})</div>
+  </div>`;
 }
 
 const ASSET_ICON = { bank: 'bank', savings: 'coin', investment: 'trend', cash: 'cash', crypto: 'coin', real_estate: 'home', other: 'box' };

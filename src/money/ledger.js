@@ -1,6 +1,7 @@
 // ════════════════════════════════════════════════════════
 // money/ledger.js — 가계부(달력, 월별 요약)
 // ════════════════════════════════════════════════════════
+import { monthEndProjection } from '../projection';
 import { LEDGER_CAT_COLORS } from '../config';
 import { today, dateKey, yyyymm, p2, fmtShort, fmtSigned, escapeHtml } from '../utils';
 import { state } from '../state';
@@ -392,7 +393,10 @@ function _renderMonthlyStats() {
   const elapsedDays = isCurrentMonth ? now.getDate() : totalDays;
   const remainingDays = totalDays - elapsedDays;
   const dailyAvg = elapsedDays > 0 ? Math.round(expense / elapsedDays) : 0;
-  const projected = dailyAvg * totalDays;
+  // 이번 달이면 요일 습관과 지난 3개월을 섞은 예상, 한 번짜리 큰 돈은 늘려 잡지 않는다
+  const projected = isCurrentMonth
+    ? (() => { const p = monthEndProjection(state.ledgerData || {}, state.entries || [], now); return Math.round(expense - p.spent + p.projected); })()
+    : dailyAvg * totalDays;
   const savRate = income > 0 ? Math.max(0, Math.round(((income - expense) / income) * 100)) : 0;
 
   let prevM = m - 1, prevY = y;

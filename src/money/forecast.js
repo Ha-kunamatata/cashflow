@@ -4,7 +4,10 @@
 import { DAYS_KR } from '../config';
 import { today, dateKey, yyyymm, p2, fmtShort, escapeHtml } from '../utils';
 import { state } from '../state';
-import { buildForecast } from '../forecast';
+import { buildForecast, getSpendModel, estimateOn } from '../forecast';
+import { simulateBalance, fixedMatcher } from '../spendModel';
+import { NON_SPENDING } from '../insights';
+import { save } from '../state';
 
 let _chartPeriod = 30;
 
@@ -52,7 +55,7 @@ function renderForecastInsights() {
   if (!card || !contentEl) return;
 
   const fc = buildForecast(365);
-  const dangerDays = fc.filter((f) => f.balance < state.dangerLine && (f.income > 0 || f.expense > 0));
+  const dangerDays = fc.filter((f) => f.balance < state.dangerLine && f.events.length > 0);
   const topExpense = fc.filter((f) => f.expense > 0).sort((a, b) => b.expense - a.expense)[0];
 
   if (dangerDays.length === 0 && !topExpense) {
@@ -101,10 +104,13 @@ function renderForecastInsights() {
 export function renderForecastChart() {
   const el = document.getElementById('forecast-chart');
   if (!el) return;
-  const fc = buildForecast(_chartPeriod);
+  const model = estimateOn() ? getSpendModel() : null;
+  const fc = buildForecast(_chartPeriod, [], { model });
   if (!fc.length) { el.innerHTML = ''; return; }
+  const sim = model?.ok ? _simulate(fc, model) : null;
+  _renderEstimateNote(model, fc, sim);
 
-  const vals = fc.map((f) => f.balance);
+  const vals = fc.map((f) => f.balance).concat(sim ? [...sim.p10, ...sim.p90] : []);
   const min = Math.min(...vals, 0);
   const max = Math.max(...vals, state.dangerLine);
   const range = max - min || 1;
@@ -138,6 +144,13 @@ export function renderForecastChart() {
   }
 
   const linePath = smoothPath(coords);
+  // 80% 범위 띠: 위쪽(90%)을 따라가고 아래쪽(10%)으로 돌아온다
+  let bandHtml = '';
+  if (sim) {
+    const up = sim.p90.map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`);
+    const dn = sim.p10.map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`).reverse();
+    bandHtml = `<polygon points="${up.concat(dn).join(' ')}" fill="var(--c-accent)" opacity="0.16" clip-path="url(#fcClip)"/>`;
+  }
   const bottomY = (pT + cH).toFixed(1);
   const areaPath = `${linePath} L ${(pL + cW).toFixed(1)},${bottomY} L ${pL.toFixed(1)},${bottomY} Z`;
 
@@ -172,7 +185,7 @@ export function renderForecastChart() {
 
   let dots = '';
   fc.forEach((f, i) => {
-    if (!f.income && !f.expense) return;
+    if (!f.income && !(f.expense - (f.est || 0))) return;
     const fill = f.balance < state.dangerLine ? 'var(--c-neg)' : f.income > 0 ? 'var(--c-pos)' : 'var(--c-neg)';
     dots += `<circle cx="${px(i).toFixed(1)}" cy="${py(f.balance).toFixed(1)}" r="2.5" fill="${fill}" opacity="0.9"/>`;
   });
@@ -193,21 +206,69 @@ export function renderForecastChart() {
     </defs>
     ${gridHtml}
     ${dangerHtml}
-    <path d="${areaPath}" fill="url(#fcAreaGrad)" clip-path="url(#fcClip)"/>
+    ${sim ? '' : `<path d="${areaPath}" fill="url(#fcAreaGrad)" clip-path="url(#fcClip)"/>`}
+    ${bandHtml}
     <path d="${linePath}" fill="none" stroke="url(#fcLineGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#fcClip)"/>
     ${dots}
     ${dateLabels}`;
 }
 
+function _simulate(fc, model) {
+  const days = fc.map((f) => {
+    const bills = f.events.filter((e) => e.estimate && e.cardId).map((e) => ({ id: e.cardId, amt: e.amt }));
+    const billSum = bills.reduce((s, b) => s + b.amt, 0);
+    return { fixedDelta: f.income - (f.expense - (f.est || 0) - billSum), weekday: f.date.getDay(), est: f.est || 0, bills };
+  });
+  // 같은 데이터면 같은 결과 (다시 그려도 띠가 흔들리지 않게)
+  const seed = Math.round(state.balance) ^ (fc.length * 2654435761) ^ Math.round(model.daily * 7);
+  return simulateBalance(state.balance, days, model, state.dangerLine, { seed });
+}
+
+function _renderEstimateNote(model, fc, sim) {
+  const el = document.getElementById('fc-est-note');
+  if (!el) return;
+  const on = estimateOn();
+  const legendBand = document.getElementById('fc-legend-band');
+  if (legendBand) legendBand.style.display = sim ? '' : 'none';
+  const btn = (label) => `<button type="button" class="fc-est-toggle" data-fc-est="${on ? 'off' : 'on'}">${label}</button>`;
+  if (!on) {
+    el.innerHTML = `<div class="fc-est-row"><span>고정 항목과 카드값만으로 계산하고 있어요</span>${btn('생활비 넣기')}</div>`;
+    return;
+  }
+  if (!model?.ok) {
+    el.innerHTML = '<div class="fc-est-row"><span>가계부를 4주 넘게 쓰면 평소 생활비도 예측에 넣어 드려요</span></div>';
+    return;
+  }
+  let html = `<div class="fc-est-row"><span>지난 ${model.months}개월 가계부를 보고 생활비 하루 약 <b>${fmtShort(Math.round(model.daily))}</b>을 함께 뺐어요</span>${btn('빼고 보기')}</div>`;
+  if (sim) {
+    const last = fc[fc.length - 1];
+    const lo = sim.p10[sim.p10.length - 1], hi = sim.p90[sim.p90.length - 1];
+    const pct = Math.round(sim.pBelow * 100);
+    const tone = pct >= 30 ? ' warn' : '';
+    html += `<div class="fc-range">
+      <div class="fc-range-item"><span class="fc-range-k">${last.date.getMonth() + 1}/${last.date.getDate()} 잔고 (80% 확률)</span><b>${_axis(lo)}~${_axis(hi)}원</b></div>
+      <div class="fc-range-item${tone}"><span class="fc-range-k">위험 기준선 아래로 갈 확률</span><b>${pct < 1 && sim.pBelow > 0 ? '1% 미만' : pct + '%'}</b></div>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+export function toggleForecastEstimate(on) {
+  state.forecastEstimate = !!on;
+  save();
+  renderForecast();
+}
+
 export function renderMonthlyChart() {
   const now = today();
   const months = [];
+  const model = estimateOn() ? getSpendModel() : null;
+  const isFixed = fixedMatcher(state.entries || []);
+  let anyVariable = false;
 
   for (let i = -2; i <= 3; i++) {
     const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
     const ym = yyyymm(d);
-    const ymStr = String(ym);
-
     const income = state.entries
       .filter(
         (e) =>
@@ -226,12 +287,26 @@ export function renderMonthlyChart() {
       )
       .reduce((sum, e) => sum + e.amount, 0);
 
-    const cd = state.cardData[ymStr] || {};
+    // 생활비: 지난 달은 가계부 실제값, 이번 달은 쓴 만큼 더하기 남은 날 추정, 다음 달부터는 추정
+    const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const prefix = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-`;
+    let actual = 0;
+    if (i <= 0) {
+      for (const [dk, items] of Object.entries(state.ledgerData || {})) {
+        if (!dk.startsWith(prefix)) continue;
+        for (const it of items) if (it.type === 'expense' && !NON_SPENDING.has(it.category) && !isFixed(it)) actual += Number(it.amount) || 0;
+      }
+    }
+    const daily = model?.ok ? model.daily : 0;
+    const variable = i < 0 ? actual : i === 0 ? actual + daily * (dim - now.getDate()) : daily * dim;
+    if (variable > 0) anyVariable = true;
 
     months.push({
       label: `${d.getMonth() + 1}월`,
       income,
-      expense: expense + (cd.hyundai || 0) + (cd.kookmin || 0),
+      expense: expense + Math.round(variable),
+      variable: Math.round(variable),
+      future: i > 0,
     });
   }
 
@@ -249,7 +324,7 @@ export function renderMonthlyChart() {
         .map(
           (m) => `
             <div>
-              <div style="font-size:11px;color:var(--text3);margin-bottom:4px;font-weight:600">${m.label}</div>
+              <div style="font-size:11px;color:var(--text3);margin-bottom:4px;font-weight:600">${m.label}${m.future && m.variable ? ' <span style="font-weight:500">(예상)</span>' : ''}</div>
               <div class="bar-row">
                 <span class="bar-label" style="color:var(--green2)">수입</span>
                 <div class="bar-track">
@@ -269,6 +344,7 @@ export function renderMonthlyChart() {
         )
         .join('<div style="height:8px"></div>')}
     </div>
+    ${anyVariable ? '<div class="fc-month-note">지출에는 가계부 생활비가 들어 있어요. 고정 항목처럼 이미 따로 센 지출은 빼고 계산했어요.</div>' : ''}
   `;
 }
 
@@ -293,7 +369,7 @@ export function renderForecastTable() {
   let html = '';
   months.forEach((g, idx) => {
     const rows = g.days.filter((f) => {
-      if (_forecastFilter === 'event' && f.income === 0 && f.expense === 0) return false;
+      if (_forecastFilter === 'event' && f.income === 0 && f.expense - (f.est || 0) === 0) return false;
       if (_forecastFilter === 'danger' && f.balance >= state.dangerLine) return false;
       return true;
     });
@@ -318,7 +394,7 @@ export function renderForecastTable() {
         <td class="col-date">${g.m}/${p2(f.date.getDate())}</td>
         <td class="${dayClass}">${DAYS_KR[dow]}</td>
         <td class="col-in">${f.income > 0 ? fmtShort(f.income) : '-'}</td>
-        <td class="col-out">${f.expense > 0 ? fmtShort(f.expense) : '-'}</td>
+        <td class="col-out${f.est && f.expense === f.est ? ' est' : ''}">${f.expense > 0 ? fmtShort(f.expense) : '-'}</td>
         <td class="col-bal${isDanger ? ' danger' : ''}">${fmtShort(f.balance)}</td>
         <td class="col-status">${isDanger ? '<span class="st-dot danger"></span>' : f.income ? '<span class="st-dot in"></span>' : f.expense ? '<span class="st-dot out"></span>' : ''}</td>
       </tr>`;

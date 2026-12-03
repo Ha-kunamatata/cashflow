@@ -1,0 +1,282 @@
+// ════════════════════════════════════════════════════════
+// spendModel.ts — 가계부로 앞으로의 생활비를 추정하는 모델 (순수 함수)
+//  잔고 예측은 고정 항목과 입력된 카드값만 알고 있어서, 카드값을 아직 안 넣은
+//  달부터는 생활비가 0원으로 잡혀 잔고가 부풀었다. 지난 기록으로 그 빈자리를 채운다.
+// ════════════════════════════════════════════════════════
+import type { Card, Entry, LedgerData, LedgerItem } from './types';
+import { NON_SPENDING } from './insights';
+import { merchantKey } from './bankImport';
+
+export interface SpendModel {
+  ok: boolean;
+  /** 관측한 날 수 */
+  days: number;
+  /** 관측한 달 수 (근사, 표시용) */
+  months: number;
+  /** 하루에 나가는 생활비 기대값 (현금, 체크카드, 신용카드 모두) */
+  daily: number;
+  /** 요일별 비중 (일요일=0, 평균 1) */
+  weekday: number[];
+  /** 신용카드별 한 달 사용액 기대값 (daily 안에 포함) */
+  cardMonthly: Record<string, number>;
+  /** 가계부엔 안 적고 카드값만 직접 넣는 카드: 결제일에 나갈 예상액 (daily와 별개) */
+  cardBill: Record<string, number>;
+  /** 요일별 하루 지출 관측값 (시뮬레이션용) */
+  pool: number[][];
+  /** 달마다의 수준 차이 (중앙값 대비 비율, 시뮬레이션용) */
+  levelPool: number[];
+  /** 카드값만 넣는 카드의 월 금액 관측값 (시뮬레이션용) */
+  billPool: Record<string, number[]>;
+}
+
+const DAY = 86400000;
+const pad = (n: number) => String(n).padStart(2, '0');
+const key = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const AVG_MONTH = 365.25 / 12;
+
+export function median(xs: number[]): number {
+  if (!xs.length) return 0;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+export function quantile(sorted: ArrayLike<number>, q: number): number {
+  const n = sorted.length;
+  if (!n) return 0;
+  const pos = (n - 1) * q;
+  const lo = Math.floor(pos), hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+
+/** 고정 항목으로 이미 예측에 들어간 지출인지 (이름이 같으면 이중으로 세지 않는다) */
+export function fixedMatcher(entries: Entry[], type: 'expense' | 'income' = 'expense') {
+  const keys = new Set<string>();
+  const byCatAmt: { cat: string; amt: number }[] = [];
+  for (const e of entries || []) {
+    if (e.type !== type || e.repeat === '1회성') continue;
+    const k = merchantKey(e.name || '');
+    if (k.length >= 2) keys.add(k);
+    byCatAmt.push({ cat: e.category, amt: Number(e.amount) || 0 });
+  }
+  return (it: LedgerItem) => {
+    const k = merchantKey(it.memo || '');
+    if (k.length >= 2) {
+      for (const f of keys) if (k === f || (f.length >= 3 && k.includes(f)) || (k.length >= 3 && f.includes(k))) return true;
+    }
+    const a = Number(it.amount) || 0;
+    return byCatAmt.some((f) => f.cat === it.category && f.amt > 0 && Math.abs(a - f.amt) <= f.amt * 0.03);
+  };
+}
+
+/** 이 지출이 생활비 추정에 들어가는가 */
+function isVariable(it: LedgerItem, isFixed: (it: LedgerItem) => boolean) {
+  return it.type === 'expense' && !NON_SPENDING.has(it.category) && !isFixed(it);
+}
+
+export function buildSpendModel(
+  ledger: LedgerData,
+  entries: Entry[],
+  cards: Card[],
+  today: Date,
+  opts: { lookback?: number; cardData?: Record<string, Record<string, number>> } = {},
+): SpendModel {
+  const lookback = opts.lookback ?? 180;
+  const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const end = new Date(t0.getTime() - DAY); // 어제까지 (오늘은 아직 진행 중)
+  const empty: SpendModel = { ok: false, days: 0, months: 0, daily: 0, weekday: [1, 1, 1, 1, 1, 1, 1], cardMonthly: {}, cardBill: {}, pool: [[], [], [], [], [], [], []], levelPool: [], billPool: {} };
+
+  const credit = new Set(cards.filter((c) => c.type !== 'debit').map((c) => c.id));
+  const isFixed = fixedMatcher(entries);
+
+  // 기록이 시작된 날부터 센다 (기록 전 날을 0원으로 치면 생활비가 줄어 보인다)
+  const minKey = key(new Date(end.getTime() - (lookback - 1) * DAY));
+  const endKey = key(end);
+  let firstKey: string | null = null;
+  for (const [dk, items] of Object.entries(ledger || {})) {
+    if (dk < minKey || dk > endKey || !items?.some((i) => i.type === 'expense')) continue;
+    if (!firstKey || dk < firstKey) firstKey = dk;
+  }
+  if (!firstKey) return empty;
+  const [fy, fm, fd] = firstKey.split('-').map(Number);
+  const start = new Date(fy, fm - 1, fd);
+  const days = Math.round((end.getTime() - start.getTime()) / DAY) + 1;
+  if (days < 28) return { ...empty, days };
+
+  const byDay: number[] = [];
+  const wdOf: number[] = [];
+  const monthTotal = new Map<string, number>();
+  const monthCard = new Map<string, Map<string, number>>();
+  const monthDays = new Map<string, number>();
+  for (let i = 0; i < days; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const dk = key(d);
+    const mk = dk.slice(0, 7);
+    monthDays.set(mk, (monthDays.get(mk) || 0) + 1);
+    let sum = 0;
+    for (const it of ledger[dk] || []) {
+      if (!isVariable(it, isFixed)) continue;
+      const amt = Number(it.amount) || 0;
+      sum += amt;
+      if (it.cardId && credit.has(it.cardId)) {
+        const m = monthCard.get(mk) || new Map<string, number>();
+        m.set(it.cardId, (m.get(it.cardId) || 0) + amt);
+        monthCard.set(mk, m);
+      }
+    }
+    byDay.push(sum);
+    wdOf.push(d.getDay());
+    monthTotal.set(mk, (monthTotal.get(mk) || 0) + sum);
+  }
+
+  // 수준: 다 채운 달이 2개 이상이면 월 합계의 중앙값 (큰 한 번의 지출에 덜 흔들린다)
+  const fullMonths = [...monthDays].filter(([mk, n]) => {
+    const [y, m] = mk.split('-').map(Number);
+    return n === new Date(y, m, 0).getDate();
+  }).map(([mk]) => mk);
+  const meanDaily = byDay.reduce((s, v) => s + v, 0) / days;
+  let daily = meanDaily;
+  let levelPool: number[] = [];
+  if (fullMonths.length >= 2) {
+    const perDay = fullMonths.map((mk) => (monthTotal.get(mk) || 0) / (monthDays.get(mk) || 1));
+    const med = median(perDay);
+    daily = med;
+    if (med > 0) levelPool = perDay.map((v) => v / med);
+  }
+
+  // 요일 비중: 관측이 적은 요일은 평균(1) 쪽으로 당긴다
+  const wdSum = Array(7).fill(0), wdN = Array(7).fill(0);
+  const pool: number[][] = [[], [], [], [], [], [], []];
+  byDay.forEach((v, i) => { wdSum[wdOf[i]] += v; wdN[wdOf[i]]++; pool[wdOf[i]].push(v); });
+  const K = 4;
+  let weekday = wdSum.map((s, i) => {
+    const raw = meanDaily > 0 && wdN[i] ? s / wdN[i] / meanDaily : 1;
+    return (raw * wdN[i] + K) / (wdN[i] + K);
+  });
+  const wAvg = weekday.reduce((s, v) => s + v, 0) / 7;
+  weekday = weekday.map((w) => w / wAvg);
+
+  // 신용카드: 가계부에 적힌 사용액 (생활비 안에서 카드가 차지하는 몫)
+  const cardMonthly: Record<string, number> = {};
+  const cardBill: Record<string, number> = {};
+  const billPool: Record<string, number[]> = {};
+  for (const id of credit) {
+    const full = fullMonths.map((mk) => monthCard.get(mk)?.get(id) || 0);
+    let total = 0;
+    for (const m of monthCard.values()) total += m.get(id) || 0;
+    const est = full.length >= 1 ? median(full) : (total / days) * AVG_MONTH;
+    if (est > 0) { cardMonthly[id] = Math.round(est); continue; }
+    // 가계부엔 안 적고 카드값만 넣는 카드: 직접 넣은 값의 중앙값
+    if (!opts.cardData) continue;
+    const typed: number[] = [];
+    const ty = today.getFullYear(), tm = today.getMonth();
+    for (let i = 1; i <= 6; i++) {
+      const d = new Date(ty, tm - i, 1);
+      const v = Number(opts.cardData[`${d.getFullYear()}${pad(d.getMonth() + 1)}`]?.[id]) || 0;
+      if (v > 0) typed.push(v);
+    }
+    if (typed.length) { cardBill[id] = Math.round(median(typed)); billPool[id] = typed; }
+  }
+
+  return {
+    ok: daily > 0 || Object.keys(cardBill).length > 0,
+    days,
+    months: Math.max(1, Math.round(days / AVG_MONTH)),
+    daily,
+    weekday,
+    cardMonthly,
+    cardBill,
+    pool,
+    levelPool,
+    billPool,
+  };
+}
+
+/** 같은 입력이면 같은 결과가 나오는 난수 (차트가 그릴 때마다 흔들리지 않게) */
+export function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export interface SimDayInput {
+  /** 추정치를 뺀 확정 증감 (수입 - 고정 지출) */
+  fixedDelta: number;
+  weekday: number;
+  /** 이 날 추정 생활비 (0이면 뽑지 않는다) */
+  est: number;
+  /** 이 날 결제될 카드 예상액 */
+  bills: { id: string; amt: number }[];
+}
+
+export interface SimResult {
+  p10: number[];
+  p50: number[];
+  p90: number[];
+  /** 기간 안에 한 번이라도 기준선 아래로 내려갈 확률 */
+  pBelow: number;
+  /** 기간 안에 마이너스가 될 확률 */
+  pNegative: number;
+  runs: number;
+}
+
+/**
+ * 몬테카를로: 지난 기록의 하루하루를 같은 요일끼리 다시 뽑고,
+ * 달마다의 수준 차이도 한 번씩 뽑아 미래 잔고를 여러 번 굴린다.
+ */
+export function simulateBalance(
+  start: number,
+  daysIn: SimDayInput[],
+  model: SpendModel,
+  line: number,
+  opts: { runs?: number; seed?: number } = {},
+): SimResult {
+  const runs = opts.runs ?? 400;
+  const rand = rng(opts.seed ?? 12345);
+  const n = daysIn.length;
+  const out = new Float64Array(runs * n);
+  // 요일별 평균으로 나눠, 뽑은 값의 평균이 모델 기대값과 같아지게 맞춘다
+  const poolMean = model.pool.map((p) => (p.length ? p.reduce((s, v) => s + v, 0) / p.length : 0));
+  const billMed: Record<string, number> = {};
+  for (const [id, p] of Object.entries(model.billPool)) billMed[id] = median(p);
+  let below = 0, neg = 0;
+  for (let r = 0; r < runs; r++) {
+    const level = model.levelPool.length >= 3 ? model.levelPool[Math.floor(rand() * model.levelPool.length)] : 1;
+    let bal = start, hitBelow = false, hitNeg = false;
+    for (let i = 0; i < n; i++) {
+      const d = daysIn[i];
+      bal += d.fixedDelta;
+      if (d.est > 0) {
+        const p = model.pool[d.weekday];
+        const pm = poolMean[d.weekday];
+        const draw = p.length && pm > 0 ? p[Math.floor(rand() * p.length)] * (d.est / pm) : d.est;
+        bal -= draw * level;
+      }
+      for (const c of d.bills) {
+        const p = model.billPool[c.id];
+        const pm = billMed[c.id] || 0;
+        bal -= p && p.length >= 2 && pm > 0 ? p[Math.floor(rand() * p.length)] * (c.amt / pm) : c.amt;
+      }
+      out[r * n + i] = bal;
+      if (bal < line) hitBelow = true;
+      if (bal < 0) hitNeg = true;
+    }
+    if (hitBelow) below++;
+    if (hitNeg) neg++;
+  }
+  const p10: number[] = [], p50: number[] = [], p90: number[] = [];
+  const col = new Float64Array(runs);
+  for (let i = 0; i < n; i++) {
+    for (let r = 0; r < runs; r++) col[r] = out[r * n + i];
+    col.sort();
+    p10.push(quantile(col, 0.1));
+    p50.push(quantile(col, 0.5));
+    p90.push(quantile(col, 0.9));
+  }
+  return { p10, p50, p90, pBelow: below / runs, pNegative: neg / runs, runs };
+}

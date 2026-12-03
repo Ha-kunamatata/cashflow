@@ -131,27 +131,121 @@ export function slope(points: WPoint[]): number | null {
 export interface Projection {
   insufficient?: boolean;
   perWeek?: number;
+  /** 주당 변화의 80% 범위 */
+  perWeekLo?: number;
+  perWeekHi?: number;
   reached?: boolean;
   wrongWay?: boolean;
   date?: string;
   days?: number;
+  /** 도달일 80% 범위 (늦은 쪽은 추세가 꺾일 수도 있어 없을 수 있다) */
+  dateEarly?: string;
+  dateLate?: string | null;
+  /** 최근 3주 변화가 오차 범위 안: 정체기 */
+  plateau?: boolean;
 }
 
-/** 최근 28일 추세로 목표 도달 예상일 */
+/** 단순회귀 기울기와 그 표준오차 (하루당 kg) */
+export function slopeFit(points: WPoint[]): { k: number; se: number; n: number } | null {
+  if (points.length < 3) return null;
+  const xs = points.map((p) => D.toNum(p.date));
+  const ys = points.map((p) => p.w);
+  const n = xs.length;
+  const mx = xs.reduce((a, b) => a + b, 0) / n;
+  const my = ys.reduce((a, b) => a + b, 0) / n;
+  let sxx = 0, sxy = 0;
+  for (let i = 0; i < n; i++) { sxx += (xs[i] - mx) ** 2; sxy += (xs[i] - mx) * (ys[i] - my); }
+  if (!sxx) return null;
+  const k = sxy / sxx;
+  const b0 = my - k * mx;
+  let sse = 0;
+  for (let i = 0; i < n; i++) sse += (ys[i] - (b0 + k * xs[i])) ** 2;
+  // 몸무게는 하루에도 0.3kg쯤 오르내리니 잔차가 0이어도 그 정도는 흔들린다고 본다
+  const s2 = Math.max(sse / (n - 2), 0.09);
+  return { k, se: Math.sqrt(s2 / sxx), n };
+}
+
+/** t분포 90% 분위수 (양쪽 80% 구간) */
+export function t80(df: number): number {
+  const T = [0, 3.078, 1.886, 1.638, 1.533, 1.476, 1.44, 1.415, 1.397, 1.383, 1.372];
+  if (df <= 10) return T[Math.max(1, df)];
+  if (df <= 15) return 1.341;
+  if (df <= 20) return 1.325;
+  if (df <= 30) return 1.31;
+  return 1.282;
+}
+
+/** 최근 28일 추세로 목표 도달 예상일과 그 범위 */
 export function projection(series: WPoint[], goal: number | null): Projection | null {
   if (!series.length) return null;
   const last = series[series.length - 1];
   const recent = series.filter((p) => D.diff(p.date, last.date) <= 27);
   if (recent.length < 3 || D.diff(recent[0].date, last.date) < 6) return { insufficient: true };
-  const k = slope(recent);
-  if (k == null) return { insufficient: true };
-  const res: Projection = { perWeek: k * 7 };
+  const fit = slopeFit(recent);
+  if (!fit) return { insufficient: true };
+  const { k, se, n } = fit;
+  const half = t80(n - 2) * se;
+  const res: Projection = { perWeek: k * 7, perWeekLo: (k - half) * 7, perWeekHi: (k + half) * 7 };
+
+  // 정체기: 최근 3주 기울기의 80% 범위가 0을 품고, 주 0.15kg보다 작게 움직임
+  const r3 = series.filter((p) => D.diff(p.date, last.date) <= 20);
+  if (r3.length >= 5 && D.diff(r3[0].date, last.date) >= 14) {
+    const f3 = slopeFit(r3);
+    if (f3) {
+      const h3 = t80(f3.n - 2) * f3.se;
+      if (Math.abs(f3.k * 7) < 0.15 && f3.k - h3 <= 0 && f3.k + h3 >= 0) res.plateau = true;
+    }
+  }
+
   if (goal == null) return res;
   const remain = goal - last.w;
   if (Math.abs(remain) < 0.05) return { ...res, reached: true };
   if (!k || Math.sign(k) !== Math.sign(remain)) return { ...res, wrongWay: true };
   const days = Math.ceil(remain / k);
-  return { ...res, date: D.add(last.date, days), days };
+  const out: Projection = { ...res, date: D.add(last.date, days), days };
+  // 목표 방향으로 더 빠른 기울기 → 이른 날, 더 느린 기울기 → 늦은 날
+  const fast = k + Math.sign(remain) * half;
+  const slow = k - Math.sign(remain) * half;
+  out.dateEarly = D.add(last.date, Math.ceil(remain / fast));
+  out.dateLate = Math.sign(slow) === Math.sign(remain) && Math.abs(slow) > 1e-4 && remain / slow < 3650
+    ? D.add(last.date, Math.ceil(remain / slow)) : null;
+  return out;
+}
+
+/** 최근 7일 수면 빚: 목표보다 덜 잔 시간의 합 (더 잔 날은 갚은 걸로 치지 않는다) */
+export function sleepDebt(h: HealthData, todayStr = D.today(), days = 7) {
+  const goal = h.profile.sleepGoal || 7;
+  let debt = 0, recorded = 0, sum = 0;
+  for (const d of D.range(D.add(todayStr, -(days - 1)), todayStr)) {
+    const v = h.sleep?.[d];
+    if (v == null) continue;
+    recorded++;
+    sum += v;
+    debt += Math.max(0, goal - v);
+  }
+  return { debt, recorded, avg: recorded ? sum / recorded : null, goal };
+}
+
+/**
+ * 운동 습관 점수 (0~100): 최근 4주 예정일의 완료율을 가까운 날일수록 크게 쳐서 평균.
+ * 반감기 7일이라 일주일 전 하루는 오늘 하루의 절반만 반영된다.
+ * 연속 기록과 달리 하루 빠져도 0이 되지 않는다.
+ */
+export function habitScore(h: HealthData, todayStr = D.today()): { score: number; days: number } | null {
+  let wSum = 0, sSum = 0, n = 0;
+  for (let i = 0; i < 28; i++) {
+    const d = D.add(todayStr, -i);
+    const c = dayCompletion(h, d);
+    if (!c.scheduled) continue;
+    // 오늘은 아직 안 끝났을 수 있으니 다 했을 때만 센다
+    if (i === 0 && c.done < c.scheduled) continue;
+    const w = Math.pow(0.5, i / 7);
+    wSum += w;
+    sSum += w * (c.done / c.scheduled);
+    n++;
+  }
+  if (n < 3) return null;
+  return { score: Math.round((sSum / wSum) * 100), days: n };
 }
 
 /** BMI (대한비만학회 기준 분류) */

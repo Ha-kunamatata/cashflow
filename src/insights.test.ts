@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { suggestBudgetFromHistory, paceAlerts, linkInsights } from './insights';
+import { suggestBudgetFromHistory, paceAlerts, linkInsights, unusualPayments, permutationP } from './insights';
 import type { LedgerData } from './types';
 
 const add = (l: LedgerData, dk: string, category: string, amount: number, memo = '') => {
@@ -88,5 +88,47 @@ describe('linkInsights', () => {
 
   it('returns nothing without data', () => {
     expect(linkInsights({}, { weights: {}, logs: {} }, today)).toEqual([]);
+  });
+});
+
+describe('unusualPayments', () => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const now = new Date(2026, 11, 10);
+  function base() {
+    const l: Record<string, { id: string; type: 'expense'; category: string; amount: number; memo?: string }[]> = {};
+    for (let i = 10; i < 120; i += 2) {
+      const d = new Date(2026, 11, 10 - i);
+      const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      l[k] = [{ id: k, type: 'expense', category: '외식', amount: 12000 + (i % 7) * 1000 }];
+    }
+    return l;
+  }
+  it('flags a payment far above the usual', () => {
+    const l = base();
+    l['2026-12-08'] = [{ id: 'x', type: 'expense', category: '외식', amount: 96000, memo: '오마카세' }];
+    const r = unusualPayments(l, now);
+    expect(r).toHaveLength(1);
+    expect(r[0].memo).toBe('오마카세');
+    expect(r[0].ratio).toBeGreaterThan(5);
+  });
+  it('ignores normal amounts and old payments', () => {
+    const l = base();
+    l['2026-12-08'] = [{ id: 'x', type: 'expense', category: '외식', amount: 19000 }];
+    l['2026-11-20'] = [{ id: 'y', type: 'expense', category: '외식', amount: 150000 }];
+    expect(unusualPayments(l, now)).toHaveLength(0);
+  });
+  it('needs enough history in the category', () => {
+    const l: Record<string, { id: string; type: 'expense'; category: string; amount: number }[]> = {
+      '2026-11-01': [{ id: 'a', type: 'expense', category: '쇼핑', amount: 10000 }],
+      '2026-12-09': [{ id: 'b', type: 'expense', category: '쇼핑', amount: 300000 }],
+    };
+    expect(unusualPayments(l, now)).toHaveLength(0);
+  });
+});
+
+describe('permutationP', () => {
+  it('is small for clearly different groups and large for the same', () => {
+    expect(permutationP([10, 11, 12, 13, 12, 11, 10, 12], [30, 31, 29, 33, 30, 32, 31, 30])).toBeLessThan(0.01);
+    expect(permutationP([10, 30, 12, 28, 11, 31], [29, 11, 30, 13, 12, 30])).toBeGreaterThan(0.5);
   });
 });

@@ -1,0 +1,133 @@
+import { describe, it, expect } from 'vitest';
+import { buildSpendModel, simulateBalance, median, fixedMatcher, type SimDayInput } from './spendModel';
+import type { Card, Entry, LedgerData } from './types';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const k = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+function ledgerFor(from: Date, to: Date, fn: (d: Date) => { amount: number; category?: string; memo?: string; cardId?: string }[]): LedgerData {
+  const out: LedgerData = {};
+  for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
+    const items = fn(new Date(d));
+    if (items.length) out[k(d)] = items.map((x, i) => ({ id: `${k(d)}-${i}`, type: 'expense', category: x.category || '식비', amount: x.amount, memo: x.memo, cardId: x.cardId }));
+  }
+  return out;
+}
+
+const today = new Date(2026, 11, 3);
+const cards: Card[] = [{ id: 'c1', name: '현대', payDay: 15, type: 'credit' }, { id: 'd1', name: '체크', payDay: 1, type: 'debit' }];
+
+describe('median', () => {
+  it('handles odd and even', () => {
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([4, 1, 2, 3])).toBe(2.5);
+    expect(median([])).toBe(0);
+  });
+});
+
+describe('buildSpendModel', () => {
+  it('needs at least four weeks of records', () => {
+    const l = ledgerFor(new Date(2026, 10, 20), new Date(2026, 11, 2), () => [{ amount: 10000 }]);
+    expect(buildSpendModel(l, [], cards, today).ok).toBe(false);
+  });
+
+  it('learns the daily level and the weekend bump', () => {
+    // 6월부터: 평일 1만원, 주말 3만원
+    const l = ledgerFor(new Date(2026, 5, 1), new Date(2026, 11, 2), (d) => [{ amount: d.getDay() % 6 === 0 ? 30000 : 10000 }]);
+    const m = buildSpendModel(l, [], cards, today);
+    expect(m.ok).toBe(true);
+    const expected = (5 * 10000 + 2 * 30000) / 7;
+    expect(m.daily).toBeGreaterThan(expected * 0.95);
+    expect(m.daily).toBeLessThan(expected * 1.05);
+    // 주말 비중이 평일보다 크다 (당겨지긴 해도 순서는 유지)
+    expect(m.weekday[6]).toBeGreaterThan(m.weekday[3] * 2);
+    const avg = m.weekday.reduce((s, v) => s + v, 0) / 7;
+    expect(avg).toBeCloseTo(1, 6);
+  });
+
+  it('does not count fixed items, transfers or savings', () => {
+    const entries: Entry[] = [{ id: 'e', type: 'expense', category: '구독', name: '넷플릭스', amount: 17000, repeat: '매월', day: 12 }];
+    const l = ledgerFor(new Date(2026, 6, 1), new Date(2026, 11, 2), (d) => {
+      const out: { amount: number; category?: string; memo?: string }[] = [{ amount: 10000 }];
+      if (d.getDate() === 12) out.push({ amount: 17000, category: '구독', memo: '넷플릭스' });
+      if (d.getDate() === 25) out.push({ amount: 500000, category: '저축·투자', memo: '적금' });
+      return out;
+    });
+    const m = buildSpendModel(l, entries, cards, today);
+    expect(m.daily).toBeCloseTo(10000, 0);
+  });
+
+  it('a single huge purchase barely moves the level', () => {
+    const l = ledgerFor(new Date(2026, 5, 1), new Date(2026, 11, 2), (d) => {
+      const out = [{ amount: 10000 }];
+      if (k(d) === '2026-08-10') out.push({ amount: 2500000 });
+      return out;
+    });
+    const m = buildSpendModel(l, [], cards, today);
+    expect(m.daily).toBeLessThan(10600);
+  });
+
+  it('splits out credit card spending and ignores debit cards there', () => {
+    const l = ledgerFor(new Date(2026, 6, 1), new Date(2026, 11, 2), (d) => [
+      { amount: 10000, cardId: 'c1' },
+      { amount: 5000, cardId: d.getDate() % 2 ? 'd1' : undefined },
+    ]);
+    const m = buildSpendModel(l, [], cards, today);
+    expect(m.daily).toBeCloseTo(15000, 0);
+    expect(m.cardMonthly.c1).toBeGreaterThan(300000);
+    expect(m.cardMonthly.d1).toBeUndefined();
+  });
+
+  it('falls back to typed card bills when the card is never used in the ledger', () => {
+    const l = ledgerFor(new Date(2026, 6, 1), new Date(2026, 11, 2), () => [{ amount: 10000 }]);
+    const cardData = { '202609': { c1: 400000 }, '202610': { c1: 500000 }, '202611': { c1: 450000 } };
+    const m = buildSpendModel(l, [], cards, today, { cardData });
+    expect(m.cardBill.c1).toBe(450000);
+  });
+});
+
+describe('fixedMatcher', () => {
+  it('matches by name or by same category and amount', () => {
+    const is = fixedMatcher([{ id: 'a', type: 'expense', category: '주거', name: '월세', amount: 500000, repeat: '매월', day: 1 }]);
+    expect(is({ id: '1', type: 'expense', category: '주거', amount: 500000, memo: '' })).toBe(true);
+    expect(is({ id: '2', type: 'expense', category: '식비', amount: 9000, memo: '월세' })).toBe(true);
+    expect(is({ id: '3', type: 'expense', category: '식비', amount: 9000, memo: '김밥천국' })).toBe(false);
+  });
+});
+
+describe('simulateBalance', () => {
+  const l = ledgerFor(new Date(2026, 5, 1), new Date(2026, 11, 2), (d) => [{ amount: d.getDate() % 5 === 0 ? 50000 : 8000 }]);
+  const m = buildSpendModel(l, [], cards, today);
+  const days: SimDayInput[] = Array.from({ length: 60 }, (_, i) => ({
+    fixedDelta: i === 20 ? 2000000 : 0,
+    weekday: (today.getDay() + i) % 7,
+    est: i === 0 ? 0 : m.daily * m.weekday[(today.getDay() + i) % 7],
+    bills: [],
+  }));
+
+  it('is repeatable and ordered', () => {
+    const a = simulateBalance(1000000, days, m, 300000);
+    const b = simulateBalance(1000000, days, m, 300000);
+    expect(a.p50).toEqual(b.p50);
+    for (let i = 0; i < days.length; i++) {
+      expect(a.p10[i]).toBeLessThanOrEqual(a.p50[i]);
+      expect(a.p50[i]).toBeLessThanOrEqual(a.p90[i]);
+    }
+    // 시간이 갈수록 범위가 넓어진다
+    expect(a.p90[59] - a.p10[59]).toBeGreaterThan(a.p90[5] - a.p10[5]);
+  });
+
+  it('median tracks the expected path', () => {
+    const r = simulateBalance(1000000, days, m, 300000);
+    const expected = days.reduce((s, d) => s + d.fixedDelta - d.est, 1000000);
+    expect(Math.abs(r.p50[59] - expected)).toBeLessThan(Math.abs(expected) * 0.05 + 60000);
+  });
+
+  it('gives a danger probability between 0 and 1 that rises with the line', () => {
+    const low = simulateBalance(1000000, days, m, 0).pBelow;
+    const high = simulateBalance(1000000, days, m, 800000).pBelow;
+    expect(low).toBeGreaterThanOrEqual(0);
+    expect(high).toBeLessThanOrEqual(1);
+    expect(high).toBeGreaterThan(low);
+  });
+});

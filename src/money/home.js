@@ -8,7 +8,8 @@ import { computeStreak } from '../streak';
 import { today, dateKey, yyyymm, p2, fmtFull, fmtShort, fmtSigned, animateNumber, escapeHtml } from '../utils';
 import { state, save } from '../state';
 import { buildForecast } from '../forecast';
-import { paceAlerts } from '../insights';
+import { paceAlerts, unusualPayments } from '../insights';
+import { fixedMatcher } from '../spendModel';
 import { yearReviewBanner } from './yearReview';
 import { getLedgerDay, getLedgerMonth, getMonthCashflow } from './ledgerData';
 
@@ -304,7 +305,7 @@ export function renderHome() {
   }
 
   const dangerDays = fc.filter(
-    (f) => f.balance < state.dangerLine && (f.income > 0 || f.expense > 0)
+    (f) => f.balance < state.dangerLine && f.events.length > 0
   );
 
   const alertEl = document.getElementById('alert-banner');
@@ -366,7 +367,8 @@ export function renderHome() {
     }
   }
 
-  const upcoming = fc.slice(0, 30).filter((f) => f.income > 0 || f.expense > 0);
+  // 생활비 추정만 있는 날은 빼고, 실제로 잡힌 입출금이 있는 날만
+  const upcoming = fc.slice(0, 30).filter((f) => f.events.length > 0);
   const ul = document.getElementById('upcoming-list');
   if (!ul) return;
 
@@ -401,7 +403,7 @@ export function renderHome() {
           </div>
           <div class="event-right">
             ${f.income > 0 ? `<div class="event-delta money-strong" style="color:var(--green2)">${fmtSigned(f.income)}</div>` : ''}
-            ${f.expense > 0 ? `<div class="event-delta money-strong" style="color:var(--red2)">${fmtSigned(-f.expense)}</div>` : ''}
+            ${f.expense - (f.est || 0) > 0 ? `<div class="event-delta money-strong" style="color:var(--red2)">${fmtSigned(-(f.expense - (f.est || 0)))}</div>` : ''}
             <div class="event-bal" style="color:${isDanger ? 'var(--orange)' : 'var(--text3)'}">→ ${fmtShort(f.balance)}</div>
           </div>
         </div>
@@ -491,7 +493,7 @@ export function renderHomeBudgetBars() {
   const actual = getMonthActual(state.ledgerData, now.getFullYear(), now.getMonth());
 
   const cats = Object.keys(budget).filter(c => budget[c] > 0);
-  const pace = _paceHtml(now);
+  const pace = _paceHtml(now) + _unusualHtml(now);
   if (!cats.length) {
     el.innerHTML = pace + `
       <button type="button" class="card empty-cta" id="home-budget-widget-card">
@@ -568,6 +570,23 @@ function _paceHtml(now) {
     <div class="pace-head">${icon('alert', 16)}<span>평소보다 빨리 쓰고 있어요</span></div>
     <ul>${rows}</ul>
     ${alerts.length > 2 ? `<div class="pace-more">외 ${alerts.length - 2}개 카테고리</div>` : ''}
+  </div>`;
+}
+
+/** 최근 7일 중 그 카테고리 평소 금액보다 훨씬 큰 결제 */
+function _unusualHtml(now) {
+  let list = [];
+  try { list = unusualPayments(state.ledgerData, now, { isFixed: fixedMatcher(state.entries || []) }); } catch { list = []; }
+  if (!list.length) return '';
+  const rows = list.slice(0, 2).map((u) => {
+    const name = u.memo ? escapeHtml(u.memo.slice(0, 18)) : escapeHtml(u.category);
+    const r = u.ratio >= 10 ? Math.round(u.ratio) : Math.round(u.ratio * 10) / 10;
+    return `<li>${catIcon(u.category, '', 'expense', 18)}<span class="pace-txt"><b>${name} ${fmtShort(u.amount)}</b><span>${_relDay(u.date)}, ${escapeHtml(u.category)} 한 건은 보통 ${fmtShort(u.usual)}이라 ${r}배예요</span></span></li>`;
+  }).join('');
+  return `<div class="card pace-card unusual-card" role="status">
+    <div class="pace-head">${icon('alert', 16)}<span>평소보다 큰 결제가 있었어요</span></div>
+    <ul>${rows}</ul>
+    <div class="pace-more">맞게 적었는지 한 번 확인해 보세요${list.length > 2 ? `, 외 ${list.length - 2}건` : ''}</div>
   </div>`;
 }
 

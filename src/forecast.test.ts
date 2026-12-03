@@ -134,3 +134,54 @@ describe('simulateWishPurchase', () => {
     expect(result.canAfford).toBe(false);
   });
 });
+
+describe('buildForecast with ledger history', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 3));
+    resetState();
+    state.cards = [{ id: 'c1', name: '현대', payDay: 15, type: 'credit' }];
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const fill = (from: Date, to: Date, amount: number, cardId?: string) => {
+    for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
+      const dk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      (state.ledgerData[dk] ||= []).push({ id: dk + (cardId || ''), type: 'expense', category: '식비', amount, cardId });
+    }
+  };
+
+  it('does not charge card spending again on pay day when the ledger already took it', () => {
+    fill(new Date(2026, 11, 1), new Date(2026, 11, 2), 50000, 'c1');
+    state.cardData = { '202612': { c1: 100000 } };
+    state.balance = 1000000;
+    const fc = buildForecast(20, [], { estimate: false });
+    expect(fc.find((d) => d.dom === 15)!.expense).toBe(0);
+  });
+
+  it('still charges the part typed by hand beyond the ledger', () => {
+    fill(new Date(2026, 11, 1), new Date(2026, 11, 2), 50000, 'c1');
+    state.cardData = { '202612': { c1: 300000 } };
+    const fc = buildForecast(20, [], { estimate: false });
+    expect(fc.find((d) => d.dom === 15)!.expense).toBe(200000);
+  });
+
+  it('adds estimated living costs from the ledger so the future is not too rosy', () => {
+    fill(new Date(2026, 6, 1), new Date(2026, 11, 2), 20000);
+    state.balance = 3000000;
+    const off = buildForecast(60, [], { estimate: false });
+    const on = buildForecast(60, [], { estimate: true });
+    expect(off[59].balance).toBe(3000000);
+    expect(on[0].est).toBe(0); // 오늘은 이미 잔고에 들어갔다
+    const spent = 3000000 - on[59].balance;
+    expect(spent).toBeGreaterThan(59 * 20000 * 0.97);
+    expect(spent).toBeLessThan(59 * 20000 * 1.03);
+  });
+
+  it('can be switched off', () => {
+    fill(new Date(2026, 6, 1), new Date(2026, 11, 2), 20000);
+    state.balance = 1000000;
+    state.forecastEstimate = false;
+    expect(buildForecast(30)[29].balance).toBe(1000000);
+  });
+});
