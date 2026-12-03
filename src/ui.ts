@@ -1556,14 +1556,24 @@ export function saveBudgetItem() {
 }
 
 export function applyBudgetSuggestion() {
-  import('./budget').then(({ suggestBudget }) => {
-    const suggested = suggestBudget(state.ledgerData, _budgetYear, _budgetMonth);
-    for (const [cat, amt] of Object.entries(suggested)) {
-      setMonthBudget(state.budgets, _budgetYear, _budgetMonth, cat, amt);
+  import('./insights').then(({ suggestBudgetFromHistory }) => {
+    const { suggestion, months } = suggestBudgetFromHistory(state.ledgerData, _budgetYear, _budgetMonth);
+    const cats = Object.keys(suggestion);
+    if (!cats.length) { showBadge('추천할 지난 지출 기록이 없어요'); return; }
+    const key = `${_budgetYear}-${String(_budgetMonth + 1).padStart(2, '0')}`;
+    const before = { ...(state.budgets[key] || {}) };
+    // 직접 정한 예산은 그대로 두고 빈 카테고리만 채운다
+    let n = 0;
+    for (const cat of cats) {
+      if (before[cat] > 0) continue;
+      setMonthBudget(state.budgets, _budgetYear, _budgetMonth, cat, suggestion[cat]);
+      n++;
     }
+    if (!n) { showBadge('이미 모든 카테고리에 예산이 있어요'); return; }
     save();
     renderModule.renderBudget();
-    showBadge('예산 자동 추천 적용됨');
+    renderModule.renderHomeBudgetBars?.();
+    showBadge(`지난 ${months}개월 평균으로 ${n}개 카테고리를 채웠어요`);
   });
 }
 

@@ -870,3 +870,24 @@ body[data-theme="dark"] .hl-sleep-quick button.on { color: #0B0C0F; }
 .hl-bmi-bar > i { position: absolute; top: -5px; width: 4px; height: 20px; margin-left: -2px; border-radius: 2px; background: var(--c-text); box-shadow: 0 0 0 2px var(--c-surface); }
 .hl-bmi-ticks { position: relative; height: 14px; }
 .hl-bmi-ticks span { position: absolute; transform: translateX(-50%); font-size: 10.5px; color: var(--c-text4); font-variant-numeric: tabular-nums; }
+
+/* 22. 지출 속도 경고, 예산 추천 카드 */
+.pace-card { padding: 14px 16px; margin-bottom: 12px; border-color: color-mix(in srgb, var(--c-warn) 35%, var(--c-line)); background: color-mix(in srgb, var(--c-warn) 7%, var(--c-surface)); }
+.pace-head { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 800; color: var(--c-text); margin-bottom: 10px; }
+.pace-head svg { color: var(--c-warn); flex: none; }
+.pace-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pace-card li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pace-txt { display: grid; gap: 1px; min-width: 0; }
+.pace-txt b { font-size: 13.5px; font-weight: 700; color: var(--c-text); }
+.pace-txt span { font-size: 12.5px; color: var(--c-text2); font-variant-numeric: tabular-nums; }
+.pace-more { margin-top: 8px; font-size: 12px; color: var(--c-text3); }
+
+.budget-suggest-card { margin-bottom: 12px; border-color: color-mix(in srgb, var(--c-accent) 30%, var(--c-line)); background: color-mix(in srgb, var(--c-accent) 6%, var(--c-surface)); }
+.budget-suggest-card .bs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.budget-suggest-card .bs-title { font-size: 14.5px; font-weight: 800; color: var(--c-text); line-height: 1.4; }
+.budget-suggest-card .bs-sub { font-size: 12.5px; color: var(--c-text2); margin-top: 2px; }
+body[data-theme] .budget-suggest-card .btn { flex: none; background: var(--c-accent); color: var(--c-on-accent); border-color: transparent; padding: 9px 16px; font-size: 13px; }
+.budget-suggest-card .bs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.budget-suggest-card .bs-chips span { font-size: 12px; padding: 4px 9px; border-radius: 8px; background: var(--c-surface2); color: var(--c-text2); }
+.budget-suggest-card .bs-chips b { color: var(--c-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.budget-suggest-card .bs-foot { margin-top: 10px; font-size: 12px; color: var(--c-text3); }

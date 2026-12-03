@@ -27,7 +27,7 @@
    - Package ID: `com.hakunamatata.jalsalja` (한 번 정하면 못 바꿉니다)
    - App name: `잘살자`, Launcher name: `잘살자`
    - Version code `1`, Version name `1.0.0`
-   - Display mode `standalone`, Status bar color `#050b19`
+   - Display mode `standalone`, Status bar color `#F6F3EE`, Navigation bar color `#F6F3EE`
    - Signing key: **Create new** 🔑 — 비밀번호를 직접 정하고, 받은 `signing.keystore`와 `signing-key-info.txt`를 안전한 곳(클라우드 비공개 폴더 등)에 백업. 잃어버리면 업데이트가 어려워집니다.
 3. 받은 zip 안의 `*.aab`가 스토어 업로드용입니다.
 
@@ -118,3 +118,7 @@
 
 - **웹 기능 변경**: 그냥 main에 푸시 → 자동 반영 (스토어 작업 없음)
 - **아이콘·이름·패키지 설정 변경**: PWABuilder에서 같은 키스토어로 다시 빌드, Version code +1 → 새 버전 업로드
+
+## 스토어 등록 자료
+
+스크린샷 7장, 그래픽 이미지, 앱 이름과 설명 문구는 [store/LISTING.md](store/LISTING.md)에 있어요.

@@ -5,6 +5,7 @@ import { LEDGER_CAT_COLORS } from '../config';
 import { getMonthBudget, getMonthActual } from '../budget';
 import { today, p2, fmtShort, escapeHtml } from '../utils';
 import { state } from '../state';
+import { suggestBudgetFromHistory } from '../insights';
 
 // 예산 탭
 // ════════════════════════════════════════════════════════
@@ -31,7 +32,19 @@ export function renderBudget() {
   // 전월 실적 (트렌드 비교용)
   let prevM = budgetMonth - 1, prevY = budgetYear;
   if (prevM < 0) { prevM = 11; prevY--; }
-  const prevActual = getMonthActual(state.ledgerData, prevY, prevM);
+  // 이번 달이면 지난달도 같은 날짜까지만 비교 (월초에 늘 ▼로 보이는 문제 방지)
+  const _now = today();
+  const prevActual = (budgetYear === _now.getFullYear() && budgetMonth === _now.getMonth())
+    ? (() => {
+        const out = {};
+        for (let d = 1; d <= _now.getDate(); d++) {
+          for (const it of state.ledgerData?.[`${prevY}-${p2(prevM + 1)}-${p2(d)}`] || []) {
+            if (it.type === 'expense') out[it.category] = (out[it.category] || 0) + it.amount;
+          }
+        }
+        return out;
+      })()
+    : getMonthActual(state.ledgerData, prevY, prevM);
 
   const allCats = new Set([...Object.keys(budget), ...Object.keys(actual)]);
   const totalBudget = Object.values(budget).reduce((s, v) => s + v, 0);
@@ -55,7 +68,7 @@ export function renderBudget() {
   const gaugeColor = totalPct >= 100 ? 'var(--c-neg)' : totalPct >= 80 ? 'var(--c-warn)' : 'var(--c-pos)';
   const gaugeSvg = `
     <svg width="116" height="116" viewBox="0 0 116 116" style="flex-shrink:0">
-      <circle cx="${gaugeCX}" cy="${gaugeCY}" r="${gaugeR}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
+      <circle cx="${gaugeCX}" cy="${gaugeCY}" r="${gaugeR}" fill="none" stroke="var(--c-surface2)" stroke-width="10"/>
       <circle cx="${gaugeCX}" cy="${gaugeCY}" r="${gaugeR}" fill="none" stroke="${gaugeColor}" stroke-width="10"
         stroke-dasharray="${circumference.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}"
         stroke-linecap="round" transform="rotate(-90 ${gaugeCX} ${gaugeCY})" style="transition:stroke-dashoffset 1s ease"/>
@@ -77,7 +90,7 @@ export function renderBudget() {
     if (p > 0 && a > 0) {
       const trendPct = Math.round(((a - p) / p) * 100);
       const trendUp = trendPct > 0;
-      trendHtml = `<span style="font-size:11px;color:${trendUp ? 'var(--red2)' : 'var(--green2)'};font-weight:700;margin-left:4px">${trendUp ? '▲' : '▼'}${Math.abs(trendPct)}%</span>`;
+      trendHtml = `<span title="지난달 같은 기간 대비" style="font-size:11px;color:${trendUp ? 'var(--red2)' : 'var(--green2)'};font-weight:700;margin-left:4px">${trendUp ? '▲' : '▼'}${Math.abs(trendPct)}%</span>`;
     }
 
     return `
@@ -130,9 +143,28 @@ export function renderBudget() {
       </div>` : ''}
     </div>
 
+    ${(() => {
+      if (Object.keys(budget).length) return '';
+      const { suggestion, months } = suggestBudgetFromHistory(state.ledgerData, budgetYear, budgetMonth);
+      const entries = Object.entries(suggestion).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) return '';
+      const total = entries.reduce((s, [, v]) => s + v, 0);
+      return `<div class="card budget-suggest-card">
+        <div class="bs-head">
+          <div>
+            <div class="bs-title">지난 ${months}개월 평균으로 예산을 채워드릴까요?</div>
+            <div class="bs-sub">${entries.length}개 카테고리, 한 달 ${fmtShort(total)}</div>
+          </div>
+          <button class="btn btn-primary" id="btn-budget-suggest" type="button"><div class="ripple-container"></div>채우기</button>
+        </div>
+        <div class="bs-chips">${entries.slice(0, 8).map(([c, v]) => `<span>${escapeHtml(c)} <b>${fmtShort(v)}</b></span>`).join('')}${entries.length > 8 ? `<span>외 ${entries.length - 8}개</span>` : ''}</div>
+        <div class="bs-foot">채운 뒤에도 연필 버튼으로 하나씩 고칠 수 있어요</div>
+      </div>`;
+    })()}
+
     <div class="card" style="margin-bottom:12px">
       <div class="card-title">카테고리별 예산
-        <button class="btn btn-ghost" id="btn-budget-suggest" style="font-size:11px;padding:4px 10px"><div class="ripple-container"></div>자동 추천</button>
+        ${Object.keys(budget).length ? '<button class="btn btn-ghost" id="btn-budget-suggest" style="font-size:11px;padding:4px 10px"><div class="ripple-container"></div>빈 곳 자동 채우기</button>' : ''}
       </div>
       ${allCats.size === 0 ? '<div class="empty-state" style="padding:20px 0">지출 내역 또는 예산이 없습니다</div>' : catRows}
     </div>

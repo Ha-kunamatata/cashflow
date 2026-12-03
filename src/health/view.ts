@@ -1,4 +1,5 @@
 // 건강 모듈 화면 렌더링 (HTML 문자열)
+import type { LinkInsight } from '../insights';
 import * as D from './date';
 import * as A from './analytics';
 import type { Exercise, HealthData } from './model';
@@ -79,6 +80,8 @@ const P: Record<string, string> = {
   alert: '<path d="M12 3L2 20.5h20z"/><path d="M12 10v4.5M12 17.5v.01"/>',
   calendar: '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  wallet: '<path d="M3 7a2 2 0 012-2h13v4M3 7v10a2 2 0 002 2h15V9H5a2 2 0 01-2-2zM16 14h.01"/>',
+  link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
 };
 export const icon = (name: string, cls = '') => `<svg class="hl-i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[name] || ''}</svg>`;
 
@@ -540,7 +543,7 @@ function bmiCard(v: number, cat: string) {
     </section>`;
 }
 
-export function viewStats(h: HealthData, ui: UIState) {
+export function viewStats(h: HealthData, ui: UIState, link: LinkInsight[] = []) {
   const series = A.weightSeries(h);
   const trendS = A.withTrend(series);
   const { start, end } = statRange(h, ui);
@@ -581,6 +584,7 @@ export function viewStats(h: HealthData, ui: UIState) {
   return `
     <div class="hl-seg" role="group" aria-label="기간">${seg}</div>
     ${ins.length ? `<section class="hl-card hl-insights"><h2>${icon('bulb')}인사이트</h2><ul>${ins.map((i) => `<li class="${i.tone || ''}"><span class="ic">${icon(i.icon)}</span><span>${esc(i.text)}</span></li>`).join('')}</ul></section>` : ''}
+    ${link.length ? `<section class="hl-card hl-insights hl-link"><h2>${icon('link')}돈과 건강</h2><ul>${link.map((i) => `<li class="${i.tone || ''}"><span class="ic">${icon(i.icon)}</span><span><b>${esc(i.title)}</b>${esc(i.text)}</span></li>`).join('')}</ul><p class="hl-hint">가계부 기록과 운동, 체중 기록을 함께 보고 계산했어요. 이 화면에만 보이고 가계 공유 상대에게는 보이지 않아요.</p></section>` : ''}
     <section class="hl-tiles">
       ${tile('추세 체중', latest ? `${kg(latest.trend)}<small>kg</small>` : '—', latest ? `${latest.date === D.today() ? '오늘' : D.short(latest.date)} 측정 ${kg(latest.w)}kg` : '기록 없음')}
       ${tile('기간 변화', change != null ? `${signed(change)}<small>kg</small>` : '—', change != null ? '추세 체중 기준' : '기록 2개 이상 필요', dirCls(change))}

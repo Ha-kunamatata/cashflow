@@ -10,6 +10,8 @@ import { normalizeHealth, emptyHealth, uid as newId } from './model';
 import { getHealth, commitHealth, replaceHealth, startHealthSession, stopHealthSession, getSyncState } from './store';
 import { weightChart, completionChart, type Bar } from './charts';
 import * as V from './view';
+import { linkInsights, type LinkInsight } from '../insights';
+import { state as moneyState } from '../state';
 
 type Space = 'money' | 'health';
 const SPACE_KEY = 'lifemgr_space';
@@ -97,6 +99,11 @@ function syncText() {
   return base;
 }
 
+/** 가계부와 함께 보는 인사이트 (가계부가 비어 있으면 없음) */
+function moneyLinks(data: ReturnType<typeof h>): LinkInsight[] {
+  try { return linkInsights(moneyState.ledgerData || {}, data, D.today()); } catch { return []; }
+}
+
 function render() {
   renderHomeWidget();
   const root = $('health-root');
@@ -105,7 +112,7 @@ function render() {
   const views: Record<V.Tab, () => string> = {
     today: () => V.viewToday(data, ui),
     records: () => V.viewRecords(data, ui),
-    stats: () => V.viewStats(data, ui),
+    stats: () => V.viewStats(data, ui, moneyLinks(data)),
     goals: () => V.viewGoals(data, ui, syncText()),
     exercise: () => V.viewExercise(data, ui),
   };
@@ -213,6 +220,42 @@ export function onHealthLogin(uid: string) {
   if (saved === 'health') setSpace('health');
   else applySpaceUI('money');
   render();
+}
+
+/** 홈 화면 바로가기: 물 한 잔 바로 추가 */
+export function quickWater() {
+  if (!loggedIn) return;
+  ui.date = D.today();
+  ui.tab = 'today';
+  setSpace('health');
+  const data = h();
+  const goal = data.profile.waterGoal || 8;
+  const before = data.water[ui.date] || 0;
+  const next = Math.min(40, before + 1);
+  data.water[ui.date] = next;
+  vibrate(8);
+  if (before < goal && next >= goal) commit('오늘 물 목표 달성!', { tone: 'good' });
+  else commit(`물 한 잔 추가했어요 (${next}/${goal}잔)`, {
+    undo: () => {
+      const d = h();
+      if (before) d.water[ui.date] = before; else delete d.water[ui.date];
+      commit('되돌렸어요');
+    },
+  });
+}
+
+/** 홈 화면 바로가기: 오늘 몸무게 입력으로 이동 */
+export function openWeightEntry() {
+  if (!loggedIn) return;
+  ui.date = D.today();
+  ui.tab = 'today';
+  setSpace('health');
+  requestAnimationFrame(() => {
+    const input = document.querySelector<HTMLInputElement>('[data-hform="weight"] input');
+    if (!input) return;
+    input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    input.focus({ preventScroll: true });
+  });
 }
 
 export function onHealthLogout() {
