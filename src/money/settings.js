@@ -1,6 +1,7 @@
 // ════════════════════════════════════════════════════════
 // money/settings.js — 설정(가계 공유)
 // ════════════════════════════════════════════════════════
+import { getCurrentHouseholdCode, getHouseholdMeta } from '../cloud';
 import { escapeHtml } from '../utils';
 
 // 가계 공유 섹션
@@ -8,7 +9,6 @@ import { escapeHtml } from '../utils';
 export async function renderHouseholdSection() {
   const el = document.getElementById('household-section');
   if (!el) return;
-  const { getCurrentHouseholdCode, getHouseholdMeta } = await import('../firebase');
   const code = getCurrentHouseholdCode();
   if (!code) {
     el.innerHTML = `
@@ -26,7 +26,7 @@ export async function renderHouseholdSection() {
   }
   const meta = await getHouseholdMeta() || {};
   const isOwner = meta.ownerId === window.currentUser?.uid;
-  const memberStr = (meta.memberNames || []).join(' · ') || '-';
+  const memberStr = (meta.memberNames || []).join(', ') || '-';
   el.innerHTML = `
     <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:color-mix(in srgb, var(--accent) 12%, transparent);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);border-radius:12px;margin-bottom:12px">
       <span style="font-size:20px"></span>

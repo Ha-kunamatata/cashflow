@@ -40,7 +40,7 @@ export function renderMarkdown(text: string): string {
     .replace(/\*([^*\n]+?)\*/g, '<em>$1</em>');
   h = h.replace(/^---+$/gm, '<div class="ai-divider"></div>');
   h = h.replace(/^[•\-\*]\s+(.+)$/gm,
-    (_, c) => `<div class="ai-bullet"><span class="ai-bullet-dot">▸</span><span>${c}</span></div>`);
+    (_, c) => `<div class="ai-bullet"><span class="ai-bullet-dot">•</span><span>${c}</span></div>`);
   h = h.replace(/^(\d+)[.)]\s+(.+)$/gm,
     (_, n, c) => `<div class="ai-numbered"><span class="ai-num-badge">${n}</span><span>${c}</span></div>`);
   h = h.replace(/\n\n+/g, '<br><br>').replace(/\n/g, '<br>');

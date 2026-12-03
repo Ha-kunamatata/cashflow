@@ -4,7 +4,7 @@
 // @ts-nocheck
 import { INCOME_CATS, EXPENSE_CATS, LEDGER_CATEGORIES, LEDGER_INCOME_CATEGORIES, LEDGER_CAT_COLORS } from './config';
 import { uid, today, dateKey, fmtFull, fmtShort, fmtSigned, escapeHtml, showBadge, openSheet, closeSheet } from './utils';
-import { publishSharedGoal, fetchSharedGoalByCode, createHousehold, joinHousehold, leaveHousehold, getCurrentHouseholdCode } from './firebase';
+import { publishSharedGoal, fetchSharedGoalByCode, createHousehold, joinHousehold, leaveHousehold, getCurrentHouseholdCode } from './cloud';
 import { state, save, syncLedgerToBalance, DEFAULT_CARDS, normalizeTheme, THEMES, type ThemeName } from './state';
 import * as renderModule from './render';
 import { getGeminiKey, setGeminiKey, hasGeminiKey, getHomeInsight, getLedgerAnalysis, chatWithAI, renderMarkdown } from './ai';
@@ -1233,7 +1233,7 @@ export function initGeminiKeyUI() {
   if (!hasGeminiKey()) {
     const content = document.getElementById('ai-insight-content');
     if (content) {
-      content.innerHTML = `🤖 AI 인사이트를 사용하려면 설정 탭에서 Gemini API 키를 입력하세요. (무료) <button class="btn btn-ghost" data-nav="settings" style="font-size:11px;padding:3px 8px;margin-left:4px"><div class="ripple-container"></div>설정으로 →</button>`;
+      content.innerHTML = `AI 인사이트를 사용하려면 설정 탭에서 Gemini API 키를 입력하세요. (무료) <button class="btn btn-ghost" data-nav="settings" style="font-size:11px;padding:3px 8px;margin-left:4px"><div class="ripple-container"></div>설정으로 →</button>`;
     }
   }
 }
@@ -1257,14 +1257,14 @@ export function saveGeminiKey() {
 
   if (input) input.value = hasKey ? '••••••••••••••••••••' : '';
   if (status) status.textContent = hasKey ? 'API 키를 저장했어요' : 'API 키를 지웠어요';
-  showBadge(hasKey ? '✅ API 키 저장됨' : '🗑️ API 키 삭제됨');
+  showBadge(hasKey ? 'API 키를 저장했어요' : 'API 키를 지웠어요');
 
   if (hasKey) {
     refreshHomeInsight();
   } else {
     const content = document.getElementById('ai-insight-content');
     if (content) {
-      content.innerHTML = `🤖 AI 인사이트를 사용하려면 설정 탭에서 Gemini API 키를 입력하세요. (무료) <button class="btn btn-ghost" data-nav="settings" style="font-size:11px;padding:3px 8px;margin-left:4px"><div class="ripple-container"></div>설정으로 →</button>`;
+      content.innerHTML = `AI 인사이트를 사용하려면 설정 탭에서 Gemini API 키를 입력하세요. (무료) <button class="btn btn-ghost" data-nav="settings" style="font-size:11px;padding:3px 8px;margin-left:4px"><div class="ripple-container"></div>설정으로 →</button>`;
     }
   }
 }
@@ -1327,7 +1327,7 @@ export async function refreshHomeInsight(force = false) {
     const fullTimeEl = document.getElementById('ai-insight-full-time');
     if (fullTimeEl) fullTimeEl.textContent = timeStr;
   } catch (e) {
-    content.innerHTML = `<div class="ai-error"><span>⚠️</span><span>${e.message}</span></div>`;
+    content.innerHTML = `<div class="ai-error"><span>${escapeHtml(e.message)}</span></div>`;
   } finally {
     if (refreshBtn) refreshBtn.classList.remove('spinning');
   }
@@ -1342,10 +1342,10 @@ export async function runLedgerAIAnalysis() {
     const content = document.getElementById('ai-analysis-content');
     if (content) content.innerHTML = `
       <div style="text-align:center;padding:32px 20px">
-        <div style="font-size:40px;margin-bottom:16px">🔑</div>
+        <div style="display:flex;justify-content:center;color:var(--c-accent-text,var(--accent2));margin-bottom:14px">${icon('key', 32)}</div>
         <div style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:8px">API 키가 필요해요</div>
         <div style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:20px">Google AI Studio에서 무료로 Gemini API 키를<br>발급받고 설정에서 입력하면 AI 분석을 사용할 수 있어요.</div>
-        <button class="btn btn-primary" id="btn-goto-settings-from-ai" style="font-size:13px;padding:10px 22px"><div class="ripple-container"></div>⚙️ 설정에서 키 입력하기</button>
+        <button class="btn btn-primary" id="btn-goto-settings-from-ai" style="font-size:13px;padding:10px 22px"><div class="ripple-container"></div>설정에서 키 입력하기</button>
       </div>`;
     document.getElementById('btn-goto-settings-from-ai')?.addEventListener('click', () => {
       closeSheet('ai-analysis-sheet');
@@ -1383,9 +1383,9 @@ export async function runLedgerAIAnalysis() {
     const text = await getLedgerAnalysis(state, year, month);
     if (content) content.innerHTML = `<div class="ai-content ai-analysis-content-inner">${renderMarkdown(text)}</div>`;
   } catch (e) {
-    if (content) content.innerHTML = `<div class="ai-error"><span>⚠️</span><span>${e.message}</span></div>`;
+    if (content) content.innerHTML = `<div class="ai-error"><span>${escapeHtml(e.message)}</span></div>`;
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<div class="ripple-container"></div>🤖 AI 소비 분석'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = '<div class="ripple-container"></div>AI 소비 분석'; }
   }
 }
 
@@ -1397,7 +1397,7 @@ export function openAIChat() {
   if (!hasGeminiKey()) {
     const container = document.getElementById('ai-chat-messages');
     if (container) {
-      container.innerHTML = `<div style="text-align:center;padding:20px;font-size:13px;color:var(--text2);line-height:1.8">🤖 AI 채팅을 사용하려면 설정 탭에서 Gemini API 키를 입력하세요. (무료)<br><br><button class="btn btn-ghost" id="btn-goto-settings-from-chat" style="font-size:12px;padding:6px 14px"><div class="ripple-container"></div>설정으로 →</button></div>`;
+      container.innerHTML = `<div style="text-align:center;padding:20px;font-size:13px;color:var(--text2);line-height:1.8">AI 채팅을 사용하려면 설정 탭에서 Gemini API 키를 입력하세요. (무료)<br><br><button class="btn btn-ghost" id="btn-goto-settings-from-chat" style="font-size:12px;padding:6px 14px"><div class="ripple-container"></div>설정으로 →</button></div>`;
       document.getElementById('btn-goto-settings-from-chat')?.addEventListener('click', () => {
         closeSheet('ai-chat-sheet');
         navigate('settings');
@@ -1415,9 +1415,9 @@ function _renderChatMessages() {
   if (_chatMessages.length === 0) {
     container.innerHTML = `
       <div class="ai-chat-empty">
-        <div style="font-size:36px;margin-bottom:10px">🤖</div>
+        <div style="display:flex;justify-content:center;color:var(--c-accent-text,var(--accent2));margin-bottom:10px">${icon('sparkle', 30)}</div>
         <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:6px">AI 재무 도우미</div>
-        <div style="font-size:12px;color:var(--text3);line-height:1.7">재무 관련 궁금한 점을 물어보세요.<br>지출 패턴, 저축 방법, 예산 조언 등<br>무엇이든 도와드려요 😊</div>
+        <div style="font-size:12px;color:var(--text3);line-height:1.7">재무 관련 궁금한 점을 물어보세요.<br>지출 패턴, 저축 방법, 예산 조언 등<br>무엇이든 도와드려요</div>
       </div>`;
     return;
   }
@@ -1431,7 +1431,7 @@ function _renderChatMessages() {
         : `<div class="ai-content">${renderMarkdown(msg.content)}</div>`;
     return `
       <div class="ai-chat-row ${isUser ? 'user' : 'ai'}">
-        ${!isUser ? `<div class="ai-chat-avatar">🤖</div>` : ''}
+        ${!isUser ? `<div class="ai-chat-avatar">${icon('sparkle', 16)}</div>` : ''}
         <div class="ai-chat-bubble ${isUser ? 'user' : 'ai'}">${bodyContent}</div>
       </div>`;
   }).join('');
@@ -1455,7 +1455,7 @@ export async function sendAIChatMessage() {
     const reply = await chatWithAI(msg, state);
     _chatMessages[_chatMessages.length - 1] = { role: 'assistant', content: reply };
   } catch (e) {
-    _chatMessages[_chatMessages.length - 1] = { role: 'assistant', content: `⚠️ 오류: ${e.message}` };
+    _chatMessages[_chatMessages.length - 1] = { role: 'assistant', content: `오류: ${e.message}` };
   }
   _renderChatMessages();
 }

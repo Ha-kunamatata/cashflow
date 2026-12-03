@@ -159,7 +159,7 @@ export function renderAssets() {
           </svg>
         </div>
         <div class="empty-state-title">자산 없음</div>
-        <div class="empty-state-desc">예금·투자·부동산 등 자산을 등록하면<br>순자산을 추적할 수 있어요</div>
+        <div class="empty-state-desc">예금, 투자, 부동산 같은 자산을 등록하면<br>순자산을 추적할 수 있어요</div>
       </div>` : `<div class="assets-list">${assetItems}</div>`}
     </div>
 

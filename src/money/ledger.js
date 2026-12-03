@@ -532,7 +532,7 @@ function _renderMonthlyStats() {
           <div style="font-size:16px;font-weight:900;color:${prevExp > 0 && projected > prevExp ? 'var(--orange)' : 'var(--text)'};font-family:var(--mono)">${fmtShort(projected)}</div>
         </div>
       </div>
-      ${remainingDays > 0 ? `<div style="margin-top:8px;font-size:11px;color:var(--text3)">남은 ${remainingDays}일 · 일 ${fmtShort(dailyAvg)} 페이스</div>` : ''}
+      ${remainingDays > 0 ? `<div style="margin-top:8px;font-size:11px;color:var(--text3)">남은 ${remainingDays}일, 하루 ${fmtShort(dailyAvg)} 페이스</div>` : ''}
     </div>` : ''}
 
     <div class="card" style="margin-bottom:12px">
@@ -587,7 +587,7 @@ function _renderMonthlyStats() {
           return `<div class="lstat-cat-row">
             <span class="lstat-cat-name">${escapeHtml(tag)}</span>
             <div class="lstat-cat-bar"><div style="width:${pct}%;background:var(--accent);height:100%;border-radius:4px;opacity:.85"></div></div>
-            <span class="lstat-cat-amt" style="min-width:80px;text-align:right">${cnt}건 · ${fmtShort(amt)}</span>
+            <span class="lstat-cat-amt" style="min-width:80px;text-align:right">${cnt}건, ${fmtShort(amt)}</span>
           </div>`;
         }).join('')}
       </div>
@@ -623,14 +623,14 @@ function _renderMonthlyStats() {
             <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c.color || 'var(--c-accent)'};flex-shrink:0"></span>
             <span class="lstat-cat-name" style="margin-left:4px">${escapeHtml(c.name)}</span>
             <div class="lstat-cat-bar"><div style="width:${pct}%;background:${c.color || 'var(--c-accent)'};height:100%;border-radius:4px;opacity:.8"></div></div>
-            <span class="lstat-cat-amt">${count}건 · ${fmtShort(total)}</span>
+            <span class="lstat-cat-amt">${count}건, ${fmtShort(total)}</span>
           </div>`;
         }).join('');
       const cashRow = cashTotal > 0 ? `<div class="lstat-cat-row">
         <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--k5t);flex-shrink:0"></span>
         <span class="lstat-cat-name" style="margin-left:4px">현금/기타</span>
         <div class="lstat-cat-bar"><div style="width:${expense > 0 ? Math.round((cashTotal / expense) * 100) : 0}%;background:var(--k5t);height:100%;border-radius:4px;opacity:.6"></div></div>
-        <span class="lstat-cat-amt">${cashCount}건 · ${fmtShort(cashTotal)}</span>
+        <span class="lstat-cat-amt">${cashCount}건, ${fmtShort(cashTotal)}</span>
       </div>` : '';
       return `<div class="card" style="margin-bottom:12px">
         <div class="card-title">카드별 지출</div>

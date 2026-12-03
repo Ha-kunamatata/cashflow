@@ -1,6 +1,6 @@
 // 건강 데이터 저장소: 계정별 localStorage + Firestore 실시간 동기화
 import { emptyHealth, hasContent, normalizeHealth, type HealthData } from './model';
-import { saveHealthToFirebase, watchHealth } from '../firebase';
+import { saveHealthToFirebase, watchHealth } from '../cloud';
 
 const keyFor = (uid: string | null) => `lifemgr_health_${uid || 'local'}`;
 

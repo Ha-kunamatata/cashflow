@@ -13,15 +13,25 @@ describe('detectRecurringPatterns', () => {
 
   it('detects pattern appearing in 3 months', () => {
     const ledger: LedgerData = {
-      '2026-01-05': [makeItem('넷플릭스', 17000, '구독')],
-      '2026-02-05': [makeItem('넷플릭스', 17000, '구독')],
-      '2026-03-05': [makeItem('넷플릭스', 17000, '구독')],
+      '2026-01-05': [makeItem('피아노 학원', 170000, '취미')],
+      '2026-02-05': [makeItem('피아노 학원', 170000, '취미')],
+      '2026-03-05': [makeItem('피아노 학원', 170000, '취미')],
     };
     const patterns = detectRecurringPatterns(ledger, [], new Date(2026, 3, 15));
     expect(patterns.length).toBeGreaterThan(0);
-    expect(patterns[0].memo).toBe('넷플릭스');
-    expect(patterns[0].avgAmount).toBe(17000);
+    expect(patterns[0].memo).toBe('피아노 학원');
+    expect(patterns[0].avgAmount).toBe(170000);
     expect(patterns[0].confidence).toBe('high');
+  });
+
+  it('leaves subscriptions and daily spending out', () => {
+    const ledger: LedgerData = {};
+    for (const m of ['01', '02', '03']) {
+      ledger[`2026-${m}-05`] = [makeItem('넷플릭스', 17000, '구독'), makeItem('지하철', 1500, '대중교통')];
+      ledger[`2026-${m}-06`] = [makeItem('지하철', 1500, '대중교통')];
+      ledger[`2026-${m}-07`] = [makeItem('지하철', 1500, '대중교통')];
+    }
+    expect(detectRecurringPatterns(ledger, [], new Date(2026, 3, 15))).toEqual([]);
   });
 
   it('skips entries already in fixed items', () => {

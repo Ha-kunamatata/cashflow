@@ -252,8 +252,8 @@ body.light-theme .space-switch { background: rgba(15,23,42,.05); border-color: r
 .hl-body { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
 .hl-body summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--text2); list-style: none; display: flex; justify-content: space-between; padding: 4px 0; }
 .hl-body summary::-webkit-details-marker { display: none; }
-.hl-body summary::after { content: '▾'; color: var(--text3); }
-.hl-body[open] summary::after { content: '▴'; }
+.hl-body summary::after { content: ''; display: inline-block; width: 7px; height: 7px; border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; margin: 0 4px 4px auto; color: var(--text3); transform: rotate(45deg); transition: transform .2s; }
+.hl-body[open] summary::after { transform: rotate(225deg); margin-bottom: -2px; }
 .hl-body-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; align-items: end; }
 .hl-body-form label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: var(--text2); min-width: 0; }
 .hl-body-form .hl-btn { grid-column: 1 / -1; }

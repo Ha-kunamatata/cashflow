@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#F6F3EE">
 <meta name="color-scheme" content="dark">
 <title>잘살자</title>
-<meta name="description" content="돈과 건강을 한 곳에서 — 현금흐름 예측·가계부와 체중·운동·물 기록을 함께 관리하는 앱">
+<meta name="description" content="돈과 건강을 한 곳에서 — 현금흐름 예측, 가계부와 체중, 운동, 물 기록을 함께 관리하는 앱">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -94,6 +94,8 @@
       <!-- ── 이번 주 날짜 스트립 ── -->
       <div id="home-week-strip" style="margin-bottom:10px"></div>
 
+      <div id="home-yr-banner"></div>
+
       <!-- ── 오늘의 건강 위젯 (건강 공간 요약) ── -->
       <div id="home-health-widget"></div>
 
@@ -167,7 +169,7 @@
       <div class="card ai-insight-card" id="ai-insight-card" style="padding:0;overflow:hidden">
         <div class="ai-card-header">
           <div class="ai-header-left">
-            <div class="ai-robot-icon">🤖</div>
+            <div class="ai-robot-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg></div>
             <div>
               <div class="ai-card-title">AI 재무 인사이트</div>
               <div class="ai-model-badge">Gemini 2.5 Flash</div>
@@ -295,11 +297,13 @@
   <!-- 카드관리 패널 -->
   <div id="entries-panel-cards" style="display:none">
     <!-- 카드 관리 개념 안내 -->
-    <div style="padding:12px 14px;border-radius:12px;background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);margin-bottom:12px;font-size:11px;color:var(--text2);line-height:1.8">
-      <div style="font-size:12px;font-weight:800;color:var(--accent2);margin-bottom:6px">카드 관리 사용 방법</div>
-      <div style="margin-bottom:4px">📋 <strong>고정항목탭</strong>에서 항목별로 카드를 지정하면 → 결제일에 자동 차감되며 아래 표에 자동 합산됩니다.</div>
-      <div style="margin-bottom:4px">💳 <strong>여기 (카드 관리)</strong>에는 식비·쇼핑 등 매달 달라지는 변동 지출만 입력하세요.</div>
-      <div>🔢 <strong>총 청구 예상액</strong> = 고정항목 합산 + 변동 지출 입력값</div>
+    <div class="card-guide">
+      <b>카드 관리 사용 방법</b>
+      <ol>
+        <li><strong>고정 항목</strong>에서 항목마다 카드를 정하면 결제일에 자동으로 빠지고 아래 표에 합산돼요.</li>
+        <li><strong>여기</strong>에는 식비, 쇼핑처럼 매달 달라지는 지출만 넣으세요.</li>
+        <li><strong>청구 예상액</strong>은 고정 항목 합계와 여기 넣은 금액을 더한 값이에요.</li>
+      </ol>
     </div>
     <div class="card" style="margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
@@ -387,7 +391,7 @@
     <div style="margin-top:12px" id="ledger-ai-btn-wrap" data-ai>
       <button class="btn ai-ledger-btn" id="btn-ledger-ai">
         <div class="ripple-container"></div>
-        <span class="ai-ledger-btn-icon">🤖</span>
+        <span class="ai-ledger-btn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg></span>
         <div class="ai-ledger-btn-text">
           <div class="ai-ledger-btn-title">AI 소비 분석</div>
           <div class="ai-ledger-btn-sub">이번달 지출 패턴을 AI가 분석해드려요</div>
@@ -414,6 +418,7 @@
 <!-- ⑥ 리포트 -->
 
 <div class="page" id="page-report">
+  <div id="report-yr-banner"></div>
   <!-- 이달 요약 헤더 카드 -->
   <div class="report-summary-header" id="report-header-card"></div>
 
@@ -460,10 +465,10 @@
   <!-- AI 주간 소비 코칭 -->
   <div class="card" id="ai-coaching-card" style="margin-bottom:12px" data-ai>
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-      <span style="font-size:18px">🤖</span>
+      <span style="display:inline-flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg></span>
       <div style="flex:1">
         <div style="font-size:13px;font-weight:800;color:var(--text)">AI 주간 소비 코칭</div>
-        <div style="font-size:11px;color:var(--text3);margin-top:1px">카테고리 이상 지출 감지 · Gemini AI</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:1px">카테고리 이상 지출 감지, Gemini AI</div>
       </div>
       <button class="btn ai-refresh-btn" id="btn-coaching-refresh" title="새로고침">
         <div class="ripple-container"></div>
@@ -481,7 +486,7 @@
 
   <!-- 연간 재정 리뷰 -->
   <div class="card" style="margin-bottom:12px">
-    <div class="card-title">연간 재정 리뷰</div>
+    <div class="card-title">연간 결산</div>
     <div class="filter-tabs" id="annual-review-year-nav" style="margin-bottom:12px"></div>
     <div id="annual-review-content"></div>
   </div>
@@ -562,8 +567,8 @@
       <div class="card">
         <div class="card-title">알림</div>
         <div class="setting-row">
-          <div><div class="setting-label">위험선·예산·월급 알림</div><div class="setting-sub" id="notif-status-sub">잔고가 위험선에 가까워지거나, 예산을 초과하거나, 월급날 D-1일 때 브라우저 알림을 보내드려요</div></div>
-          <button class="btn btn-ghost" id="btn-enable-notifications"><div class="ripple-container"></div>알림 켜기</button>
+          <div><div class="setting-label">위험선, 예산, 월급 알림</div><div class="setting-sub" id="notif-status-sub">잔고가 위험선에 가까워지거나, 예산을 초과하거나, 월급날 D-1일 때 브라우저 알림을 보내드려요</div></div>
+          <button class="btn btn-ghost" id="btn-enable-notifications" style="white-space:nowrap;flex:none"><div class="ripple-container"></div>알림 켜기</button>
         </div>
       </div>
       <div class="card" id="household-card">
@@ -586,10 +591,10 @@
             <li>생성된 키(<code style="background:rgba(255,255,255,0.07);padding:1px 5px;border-radius:4px;font-size:11px">AIza…</code>)를 복사</li>
             <li>아래 입력창에 붙여넣고 <strong style="color:var(--text)">저장</strong></li>
           </ol>
-          <div style="margin-top:8px;padding:7px 10px;background:rgba(52,211,153,0.08);border-radius:8px;font-size:11px;color:var(--text3)">✅ 무료 플랜으로 충분합니다 · 키는 이 기기에만 저장됩니다</div>
+          <div style="margin-top:8px;padding:7px 10px;background:rgba(52,211,153,0.08);border-radius:8px;font-size:11px;color:var(--text3)">무료 플랜으로 충분합니다. 키는 이 기기에만 저장됩니다</div>
         </div>
         <div class="setting-row" style="flex-direction:column;align-items:flex-start;gap:8px">
-          <div><div class="setting-label">Gemini API 키</div><div class="setting-sub">Google AI Studio에서 발급 · 기기에만 저장됨</div></div>
+          <div><div class="setting-label">Gemini API 키</div><div class="setting-sub">Google AI Studio에서 발급, 기기에만 저장됨</div></div>
           <div style="display:flex;gap:8px;width:100%">
             <input class="setting-input" type="password" id="gemini-api-key-input" placeholder="AIza…" style="flex:1;font-size:12px;font-family:var(--mono)">
             <button class="btn btn-ghost" id="btn-save-gemini-key" style="padding:8px 14px;font-size:12px;white-space:nowrap"><div class="ripple-container"></div>저장</button>
@@ -991,7 +996,7 @@
   <div class="ai-chat-panel">
     <div class="ai-analysis-drag-bar"></div>
     <div class="ai-chat-header">
-      <div class="ai-analysis-header-icon" style="font-size:22px">🤖</div>
+      <div class="ai-analysis-header-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg></div>
       <div style="flex:1">
         <div style="font-size:15px;font-weight:800;color:var(--text)">AI 재무 도우미</div>
         <div style="font-size:11px;color:rgba(139,92,246,0.8);margin-top:1px">Gemini 2.5 Flash</div>
@@ -1014,7 +1019,7 @@
   <div class="ai-analysis-panel">
     <div class="ai-analysis-drag-bar"></div>
     <div class="ai-analysis-header">
-      <div class="ai-analysis-header-icon">🤖</div>
+      <div class="ai-analysis-header-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg></div>
       <div style="flex:1">
         <div class="ai-analysis-title">AI 재무 인사이트</div>
         <div class="ai-analysis-sub" id="ai-insight-full-time">전체 내용</div>
@@ -1030,7 +1035,7 @@
   <div class="ai-analysis-panel">
     <div class="ai-analysis-drag-bar"></div>
     <div class="ai-analysis-header">
-      <div class="ai-analysis-header-icon">🤖</div>
+      <div class="ai-analysis-header-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg></div>
       <div style="flex:1">
         <div class="ai-analysis-title">AI 소비 분석</div>
         <div class="ai-analysis-sub" id="ai-analysis-month-label">이번달</div>
@@ -1098,7 +1103,7 @@
     <div class="sheet-title">예산 설정</div>
     <div style="margin-bottom:14px;text-align:center;font-size:18px;font-weight:800;color:var(--accent2)" id="budget-editor-cat">카테고리</div>
     <div style="margin-bottom:16px">
-      <div class="form-label">예산 금액 (원) · 0 입력 시 삭제</div>
+      <div class="form-label">예산 금액 (원), 0을 넣으면 삭제</div>
       <input class="form-input" id="budget-editor-amount" type="number" placeholder="0" inputmode="numeric" style="text-align:right;font-family:var(--mono);font-size:18px">
     </div>
     <div class="sheet-actions">
@@ -1135,7 +1140,7 @@
 <div class="sheet-overlay" id="today-detail-sheet">
   <div class="sheet-panel detail-sheet">
     <div class="sheet-drag-handle"></div>
-    <div class="detail-sheet-header">오늘의 지출·수입</div>
+    <div class="detail-sheet-header">오늘의 지출과 수입</div>
     <div id="today-detail-content"></div>
     <button class="sheet-secondary-btn" id="btn-today-detail-close" style="margin-top:16px">닫기</button>
   </div>
