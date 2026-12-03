@@ -4,7 +4,7 @@
    body[data-theme] 아래에서 토큰을 정의하고, 기존 변수(--bg, --text …)를
    토큰에 연결해 예전 스타일도 같은 색 체계를 따르게 한다.
    ════════════════════════════════════════════════════════ */
-@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+@import './pretendard.css';
 
 /* ── 1. 토큰 ─────────────────────────────────────────── */
 body[data-theme] {
@@ -509,3 +509,18 @@ body[data-theme] .bs-type-pill.bs-type-active.expense { background: color-mix(in
 body[data-theme] .bs-type-pill.bs-type-active.income { background: var(--c-accent-soft); border-color: var(--c-pos); color: var(--c-pos); }
 body[data-theme] :is(.bs-info-row, .bs-rows-divider) { border-color: var(--c-line); }
 body[data-theme] .bs-info-val { color: var(--c-text); display: inline-flex; align-items: center; gap: 6px; }
+
+/* ── 16. 시작 화면과 안정감 ──────────────────────────── */
+/* 로그인 확인 중: 로고와 이름만 가운데에 (구글 버튼은 로그아웃 확인 뒤에만) */
+body.booting .lg-props, body.booting .lg-foot, body.booting .lg-tag { visibility: hidden; opacity: 0; }
+body.booting .lg-wrap { animation: none; }
+body:not(.booting) .lg-props, body:not(.booting) .lg-foot, body:not(.booting) .lg-tag { transition: opacity .25s ease; opacity: 1; }
+body[data-theme] #login-screen { transition: opacity .2s ease; }
+body[data-theme] #login-screen.splash-hiding { opacity: 0; }
+
+/* 다시 그릴 때마다 목록이 튀어 오르지 않도록 진입 애니메이션 제거 */
+body[data-theme] .stagger-item, body[data-theme] .entry-item, body[data-theme] .alert-banner,
+body[data-theme] .tab-fade-in { animation: none !important; }
+/* 탭 전환은 짧은 페이드만 (위치 이동 없음) */
+body[data-theme] .page.active.nav-right, body[data-theme] .page.active.nav-left { animation: pageFade .16s ease both; }
+@keyframes pageFade { from { opacity: 0; } to { opacity: 1; } }

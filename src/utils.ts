@@ -85,7 +85,13 @@ export function animateNumber(
 ): void {
   if (!el) return;
 
-  const startText = (el.dataset.value ?? '0').replace(/,/g, '');
+  // 처음 그릴 때는 0부터 세지 않고 바로 값을 보여 준다 (화면이 움직이지 않게)
+  if (el.dataset.value === undefined) {
+    el.textContent = formatter(Number(target) || 0);
+    el.dataset.value = String(Number(target) || 0);
+    return;
+  }
+  const startText = el.dataset.value.replace(/,/g, '');
   const start = Number(startText) || 0;
   const end = Number(target) || 0;
 
