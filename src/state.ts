@@ -50,6 +50,8 @@ export interface StateShape {
   lastSeenMonth: number;
   budgetCarryover: Record<string, number>;
   dismissedRecurringMemos: string[];
+  /** 내역 불러오기에서 사용자가 고친 분류: 'expense:가맹점키' → 카테고리 */
+  catRules: Record<string, string>;
 }
 
 export const DEFAULT_CARDS: Card[] = [];
@@ -77,6 +79,7 @@ export const state: StateShape = {
   lastSeenMonth: 0,
   budgetCarryover: {},
   dismissedRecurringMemos: [],
+  catRules: {},
 };
 
 // ── 상태 완전 초기화 (계정 전환 시 메모리 상태 리셋) ──
@@ -103,6 +106,7 @@ export function resetState(): void {
   state.lastSeenMonth     = 0;
   state.budgetCarryover   = {};
   state.dismissedRecurringMemos = [];
+  state.catRules = {};
 }
 
 // ── 저장 ──────────────────────────────────────────────
@@ -161,6 +165,7 @@ export function load(): void {
   if (!state.budgetCarryover) state.budgetCarryover = {};
   if (!state.lastSeenMonth)   state.lastSeenMonth   = 0;
   if (!state.dismissedRecurringMemos) state.dismissedRecurringMemos = [];
+  if (!state.catRules || typeof state.catRules !== 'object') state.catRules = {};
 }
 
 // ── checkData → ledgerData 마이그레이션 ───────────────
@@ -230,6 +235,7 @@ export function ensureStateFields(): void {
   if (!state.netWorthHistory) state.netWorthHistory = [];
   if (!state.budgetCarryover) state.budgetCarryover = {};
   if (!state.dismissedRecurringMemos) state.dismissedRecurringMemos = [];
+  if (!state.catRules || typeof state.catRules !== 'object') state.catRules = {};
 }
 
 export function initDefaultData(): void {

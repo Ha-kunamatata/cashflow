@@ -32,6 +32,7 @@ export interface HealthProfile {
   goalWeight: number | null;
   goalDate: string | null;
   waterGoal: number; // 하루 목표 잔 수 (1잔=250ml)
+  sleepGoal: number; // 하루 목표 수면 시간
   milestoneStep: number; // 중간 목표 간격 kg
 }
 
@@ -44,6 +45,7 @@ export interface HealthData {
   logs: Record<string, Record<string, ExerciseLog>>;
   body: Record<string, BodyMeasure>;
   water: Record<string, number>;
+  sleep: Record<string, number>; // 잠잔 시간 (시간, 0.5 단위)
   journal: Record<string, JournalEntry>;
   prefs: { onboardingDismissed: boolean; seenBadges: string[] };
 }
@@ -54,13 +56,14 @@ export function emptyHealth(): HealthData {
     updatedAt: 0,
     profile: {
       height: null, startWeight: null, startDate: null, goalWeight: null, goalDate: null,
-      waterGoal: 8, milestoneStep: 2,
+      waterGoal: 8, sleepGoal: 7, milestoneStep: 2,
     },
     exercises: [],
     weights: {},
     logs: {},
     body: {},
     water: {},
+    sleep: {},
     journal: {},
     prefs: { onboardingDismissed: false, seenBadges: [] },
   };
@@ -100,6 +103,9 @@ export function normalizeHealth(raw: unknown): HealthData {
     logs: isObj(r.logs) ? (r.logs as HealthData['logs']) : {},
     body: isObj(r.body) ? (r.body as HealthData['body']) : {},
     water: isObj(r.water) ? (r.water as HealthData['water']) : {},
+    sleep: isObj(r.sleep)
+      ? Object.fromEntries(Object.entries(r.sleep).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 24).map(([k, v]) => [k, Number(v)]))
+      : {},
     journal: isObj(r.journal) ? (r.journal as HealthData['journal']) : {},
     prefs: {
       ...base.prefs,
@@ -110,7 +116,7 @@ export function normalizeHealth(raw: unknown): HealthData {
 }
 
 export function hasContent(d: HealthData): boolean {
-  return Object.keys(d.weights).length > 0 || d.exercises.length > 0 || Object.keys(d.water).length > 0
+  return Object.keys(d.weights).length > 0 || d.exercises.length > 0 || Object.keys(d.water).length > 0 || Object.keys(d.sleep || {}).length > 0
     || Object.keys(d.journal).length > 0 || d.profile.goalWeight != null;
 }
 

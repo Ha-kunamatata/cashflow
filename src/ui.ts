@@ -13,6 +13,7 @@ import { setMonthBudget, getMonthBudget, getMonthActual } from './budget';
 import { computeStreak } from './streak';
 import { exitHealthSpace } from './health';
 import { icon, catIcon, subIcon, groupIcon } from './money/icons';
+import { classify, learnHistory, merchantKey } from './bankImport';
 
 // ── 목표 관련 ────────────────────────────────────────────
 let _editGoalId = null;
@@ -554,6 +555,10 @@ export function openLedgerItemForm(dateStr, itemId) {
 
   const memoEl = document.getElementById('ledger-item-memo') as HTMLInputElement;
   if (memoEl) memoEl.value = existing?.memo || '';
+  // 새 기록이면 메모를 보고 카테고리를 골라 준다 (직접 고르면 멈춤)
+  _catTouched = !!existing;
+  _historyCache = null;
+  _setAutoCatHint('');
 
   _ledgerItemTag = existing?.tag || null;
   _ledgerCardId = existing?.cardId || null;
@@ -580,6 +585,8 @@ export function setLedgerItemType(type) {
     _ledgerCategory = LEDGER_INCOME_CATEGORIES.includes(_ledgerCategory) ? _ledgerCategory : LEDGER_INCOME_CATEGORIES[0];
   }
   _renderItemFormType();
+  const memo = (document.getElementById('ledger-item-memo') as HTMLInputElement | null)?.value || '';
+  if (memo) autoCategoryFromMemo(memo);
 }
 
 export function getCatIcon(cat: string): string {
@@ -597,7 +604,41 @@ export function selectLedgerCatGroup(groupName) {
   _renderCatGroupTabs();
 }
 
+// ── 메모로 카테고리 자동 추천 ──
+let _catTouched = false;
+let _historyCache: Map<string, string> | null = null;
+
+function _setAutoCatHint(text: string) {
+  const el = document.getElementById('bs-cat-auto');
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+/** 메모 입력에 맞춰 카테고리를 고른다 */
+export function autoCategoryFromMemo(memo: string) {
+  if (_catTouched || !memo.trim()) { if (!_catTouched) _setAutoCatHint(''); return; }
+  if (!_historyCache) _historyCache = learnHistory(state.ledgerData || {});
+  const c = classify(memo, _ledgerItemType, { rules: state.catRules || {}, history: _historyCache });
+  if (c.source === 'default') { _setAutoCatHint(''); return; }
+  if (c.category === _ledgerCategory) { _setAutoCatHint('자동'); return; }
+  const valid = _ledgerItemType === 'income'
+    ? (LEDGER_INCOME_CATEGORIES as readonly string[]).includes(c.category)
+    : Object.values(LEDGER_CATEGORIES).some((cats) => cats.includes(c.category));
+  if (!valid) return;
+  _ledgerCategory = c.category;
+  if (_ledgerItemType === 'expense') {
+    for (const [grp, cats] of Object.entries(LEDGER_CATEGORIES)) if (cats.includes(c.category)) { _ledgerCatGroup = grp; break; }
+  }
+  _updateCatRow();
+  _renderCatChips();
+  _renderCatGroupTabs();
+  _setAutoCatHint('자동');
+}
+
 export function selectLedgerCat(catName) {
+  _catTouched = true;
+  _setAutoCatHint('');
   _ledgerCategory = catName;
   _renderCatChips();
   _updateCatRow();
@@ -972,6 +1013,14 @@ export function saveLedgerItem() {
   }
 
   if (item.type === 'expense') _pushRecentCat(item.category);
+  // 직접 고른 분류는 다음 자동 분류와 내역 불러오기에 쓴다
+  const mKey = merchantKey(memo);
+  if (_catTouched && mKey.length >= 2) {
+    if (!state.catRules) state.catRules = {};
+    state.catRules[`${item.type}:${mKey}`] = item.category;
+    const keys = Object.keys(state.catRules);
+    if (keys.length > 600) delete state.catRules[keys[0]];
+  }
 
   // Auto-sync card spending totals
   const ym = _ledgerItemDate.slice(0, 7).replace('-', '');

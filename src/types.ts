@@ -17,6 +17,7 @@ export interface Entry {
   endMonth?: string; // 'YYYYMM' — 할부 종료월
   cardId?: string; // 카드 결제 항목인 경우
   memo?: string;
+  imp?: string; // 내역 불러오기로 추가된 묶음 ID
 }
 
 /** 가계부 일별 항목 */
@@ -28,6 +29,7 @@ export interface LedgerItem {
   memo?: string;
   tag?: string | null;
   cardId?: string | null; // 결제 카드 ID (지출 시)
+  imp?: string; // 내역 불러오기로 들어온 묶음 ID (되돌리기용)
 }
 
 /** 가계부 데이터: { 'YYYY-MM-DD': LedgerItem[] } */
