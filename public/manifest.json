@@ -6,10 +6,14 @@
   "start_url": "/",
   "scope": "/",
   "lang": "ko",
-  "categories": ["finance", "health", "lifestyle"],
+  "categories": [
+    "finance",
+    "health",
+    "lifestyle"
+  ],
   "display": "standalone",
-  "background_color": "#050b19",
-  "theme_color": "#050b19",
+  "background_color": "#F6F3EE",
+  "theme_color": "#F6F3EE",
   "orientation": "portrait",
   "icons": [
     {
@@ -35,6 +39,60 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "지출 기록",
+      "short_name": "지출 기록",
+      "description": "오늘 지출을 바로 적어요",
+      "url": "/?action=add-expense",
+      "icons": [
+        {
+          "src": "/shortcuts/expense.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "물 1잔",
+      "short_name": "물 1잔",
+      "description": "오늘 마신 물을 한 잔 더해요",
+      "url": "/?action=water",
+      "icons": [
+        {
+          "src": "/shortcuts/water.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "체중 기록",
+      "short_name": "체중 기록",
+      "description": "오늘 체중을 적어요",
+      "url": "/?action=weight",
+      "icons": [
+        {
+          "src": "/shortcuts/weight.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "은행 내역 불러오기",
+      "short_name": "내역 불러오기",
+      "description": "거래내역 파일이나 결제 문자를 넣어요",
+      "url": "/?action=import",
+      "icons": [
+        {
+          "src": "/shortcuts/import.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

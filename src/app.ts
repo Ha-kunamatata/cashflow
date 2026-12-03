@@ -3,7 +3,7 @@
 // ════════════════════════════════════════════════════════
 // @ts-nocheck
 import './styles/style.css';
-import { initHealth, onHealthLogin, onHealthLogout } from './health';
+import { initHealth, onHealthLogin, onHealthLogout, quickWater, openWeightEntry } from './health';
 import './styles/theme.css';
 import { hasGeminiKey } from './ai';
 import { icon, catIcon } from './money/icons';
@@ -184,6 +184,7 @@ import {
   hideLoading,
   fmtShort,
   escapeHtml,
+  dateKey,
 } from './utils';
 
 
@@ -611,6 +612,23 @@ async function _checkNotifications() {
 // 이 기기에 지난 로그인 기록과 저장 데이터가 있으면 확인을 기다리지 않고 바로 앱을 띄운다.
 let _shellShown = false;
 
+// 홈 화면 바로가기(manifest shortcuts)로 들어온 경우 한 번만 실행
+let _launchActionDone = false;
+function _runLaunchAction() {
+  if (_launchActionDone) return;
+  _launchActionDone = true;
+  let action = null;
+  try { action = new URLSearchParams(location.search).get('action'); } catch { /* 무시 */ }
+  if (!action) return;
+  try { history.replaceState(null, '', location.pathname); } catch { /* 무시 */ }
+  setTimeout(() => {
+    if (action === 'add-expense') openLedgerItemForm(dateKey(new Date()), null);
+    else if (action === 'import') openImportSheet('file');
+    else if (action === 'water') quickWater();
+    else if (action === 'weight') openWeightEntry();
+  }, 350);
+}
+
 function _showAppShell() {
   document.getElementById('topbar').style.display = 'flex';
   document.getElementById('bottom-nav').style.display = 'flex';
@@ -665,6 +683,7 @@ initHealth();
     onHealthLogin(cachedUid);
     renderAll();
     _showAppShell();
+    _runLaunchAction();
   }
 }
 
@@ -676,6 +695,7 @@ initAuth(
     const wasShown = _shellShown;
     _showAppShell();
     onHealthLogin(user.uid);
+    _runLaunchAction();
 
     // 아바타
     const img = document.getElementById('user-avatar-img');

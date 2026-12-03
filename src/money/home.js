@@ -8,6 +8,7 @@ import { computeStreak } from '../streak';
 import { today, dateKey, yyyymm, p2, fmtFull, fmtShort, fmtSigned, animateNumber, escapeHtml } from '../utils';
 import { state, save } from '../state';
 import { buildForecast } from '../forecast';
+import { paceAlerts } from '../insights';
 import { getLedgerDay, getLedgerMonth, getMonthCashflow } from './ledgerData';
 
 // 주간 요약 카드
@@ -480,8 +481,9 @@ export function renderHomeBudgetBars() {
   const actual = getMonthActual(state.ledgerData, now.getFullYear(), now.getMonth());
 
   const cats = Object.keys(budget).filter(c => budget[c] > 0);
+  const pace = _paceHtml(now);
   if (!cats.length) {
-    el.innerHTML = `
+    el.innerHTML = pace + `
       <button type="button" class="card empty-cta" id="home-budget-widget-card">
         <span class="cat-ic k1">${icon('target', 20)}</span>
         <span class="empty-cta-txt"><b>이번 달 예산 정하기</b><span>카테고리별로 얼마 썼는지 한눈에 볼 수 있어요</span></span>
@@ -518,7 +520,7 @@ export function renderHomeBudgetBars() {
       </div>`;
   }).join('');
 
-  el.innerHTML = `
+  el.innerHTML = pace + `
     <div class="card" style="padding:14px 16px;cursor:pointer" id="home-budget-widget-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
         <div style="font-size:12px;font-weight:800;color:var(--text)">이달 예산</div>
@@ -539,6 +541,25 @@ export function renderHomeBudgetBars() {
 }
 
 
+
+/** 평소보다 빨리 쓰고 있는 카테고리 경고 (지난 3개월 같은 날짜 기준) */
+function _paceHtml(now) {
+  let alerts = [];
+  try { alerts = paceAlerts(state.ledgerData, now); } catch { alerts = []; }
+  if (!alerts.length) return '';
+  const top = alerts.slice(0, 2);
+  const rows = top.map(a => {
+    const why = a.usual > 0
+      ? `평소 이맘때 ${fmtShort(a.usual)}, 지금 ${fmtShort(a.spent)} (${Math.round(a.ratio * 10) / 10}배)`
+      : `평소엔 거의 안 쓰는데 이번 달 ${fmtShort(a.spent)}`;
+    return `<li>${catIcon(a.category, '', 'expense', 18)}<span class="pace-txt"><b>${escapeHtml(a.category)}</b><span>${why}</span></span></li>`;
+  }).join('');
+  return `<div class="card pace-card" role="status">
+    <div class="pace-head">${icon('alert', 16)}<span>평소보다 빨리 쓰고 있어요</span></div>
+    <ul>${rows}</ul>
+    ${alerts.length > 2 ? `<div class="pace-more">외 ${alerts.length - 2}개 카테고리</div>` : ''}
+  </div>`;
+}
 
 function _roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
