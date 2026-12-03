@@ -7,6 +7,7 @@ import { initHealth, onHealthLogin, onHealthLogout } from './health';
 import './styles/theme.css';
 import { hasGeminiKey } from './ai';
 import { icon, catIcon } from './money/icons';
+import { openImportSheet } from './money/importSheet';
 import { normalizeTheme, type ThemeName } from './state';
 
 // ── 예전 주소(cashflow-6mn.pages.dev)로 들어오면 새 주소로 이동 ──
@@ -99,6 +100,7 @@ import {
   setLedgerItemType,
   selectLedgerCatGroup,
   selectLedgerCat,
+  autoCategoryFromMemo,
   selectLedgerTag,
   saveLedgerItem,
   deleteLedgerItem,
@@ -1906,6 +1908,13 @@ if ('serviceWorker' in navigator) {
 
 // 홈 최근 거래 빠른 추가 버튼 이벤트 델리게이션
 document.getElementById('home-recent-tx')?.addEventListener('click', (e) => {
+  const act = (e.target as Element).closest('[data-home-act]') as HTMLElement | null;
+  if (act) {
+    if (act.dataset.homeAct === 'import') openImportSheet();
+    else if (act.dataset.homeAct === 'paste') openImportSheet('text');
+    else if (act.dataset.homeAct === 'ledger') window._nav?.('ledger');
+    return;
+  }
   const btn = (e.target as Element).closest('.btn-quick-add');
   if (!btn) return;
   e.stopPropagation();
@@ -1943,6 +1952,11 @@ document.getElementById('home-recent-tx')?.addEventListener('click', (e) => {
     openLedgerItemForm(_todayKey(), null);
   });
 
+  document.getElementById('btn-fab-import')?.addEventListener('click', () => {
+    closeDial();
+    openImportSheet();
+  });
+
   document.getElementById('btn-fab-chat')?.addEventListener('click', () => {
     closeDial();
     openAIChat();
@@ -1960,6 +1974,8 @@ document.getElementById('ledger-templates-chips')?.addEventListener('click', (e)
 });
 
 document.getElementById('btn-save-template')?.addEventListener('click', saveCurrentAsTemplate);
+document.getElementById('btn-open-import')?.addEventListener('click', () => openImportSheet());
+document.getElementById('btn-settings-import-bank')?.addEventListener('click', () => openImportSheet());
 
 document.getElementById('btn-receipt-ocr')?.addEventListener('click', () => {
   document.getElementById('receipt-photo-input')?.click();
@@ -2138,6 +2154,12 @@ document.getElementById('report-cat-trend-chips')?.addEventListener('click', (e)
   const memoInput = document.getElementById('ledger-item-memo');
   const sugBox    = document.getElementById('memo-suggestions');
   if (!memoInput || !sugBox) return;
+
+  let _autoT = 0;
+  memoInput.addEventListener('input', () => {
+    clearTimeout(_autoT);
+    _autoT = window.setTimeout(() => autoCategoryFromMemo(memoInput.value), 250);
+  });
 
   function _getMemoHistory() {
     const history = [];

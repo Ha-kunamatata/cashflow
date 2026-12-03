@@ -112,3 +112,18 @@ describe('normalizeHealth', () => {
     expect(h.prefs.seenBadges).toEqual([]);
   });
 });
+
+describe('수면', () => {
+  it('시간 표기', async () => {
+    const { fmtHours } = await import('./analytics');
+    expect(fmtHours(7.5)).toBe('7시간 30분');
+    expect(fmtHours(8)).toBe('8시간');
+    expect(fmtHours(0.5)).toBe('30분');
+  });
+  it('잘못된 수면 값은 버린다', async () => {
+    const { normalizeHealth } = await import('./model');
+    const h = normalizeHealth({ sleep: { '2026-12-01': 7.5, '2026-12-02': 'x', bad: 6, '2026-12-03': 30 } });
+    expect(h.sleep).toEqual({ '2026-12-01': 7.5 });
+    expect(h.profile.sleepGoal).toBe(7);
+  });
+});

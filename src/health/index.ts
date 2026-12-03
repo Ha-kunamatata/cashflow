@@ -236,7 +236,7 @@ function setExLog(id: string, next: { done: boolean; value?: number } | null) {
   if (after.scheduled && after.done === after.scheduled && before.done < before.scheduled) {
     ui.celebrate = true;
     vibrate([20, 40, 20]);
-    commit('🎉 운동을 모두 완료했어요!', { tone: 'good' });
+    commit('오늘 운동을 모두 끝냈어요', { tone: 'good' });
   } else {
     vibrate();
     commit();
@@ -314,6 +314,22 @@ function onClick(e: Event) {
       else data.water[ui.date] = next;
       vibrate(8);
       if (before < goal && next >= goal) commit('오늘 물 목표 달성!', { tone: 'good' });
+      else commit();
+      break;
+    }
+    case 'sleep-set':
+    case 'sleep-add': {
+      const goal = data.profile.sleepGoal || 7;
+      if (!data.sleep) data.sleep = {};
+      const before = data.sleep[ui.date];
+      const base = before ?? (t.dataset.hact === 'sleep-add' ? goal - 0.5 : 0);
+      const raw = t.dataset.hact === 'sleep-set' ? Number(t.dataset.v) : base + Number(t.dataset.n);
+      const next = Math.max(0, Math.min(16, Math.round(raw * 2) / 2));
+      if (t.dataset.hact === 'sleep-set' && before === next) delete data.sleep[ui.date];
+      else if (next === 0) delete data.sleep[ui.date];
+      else data.sleep[ui.date] = next;
+      vibrate(6);
+      if ((before == null || before < goal) && (data.sleep[ui.date] ?? 0) >= goal) commit('푹 잤어요', { tone: 'good' });
       else commit();
       break;
     }
@@ -441,7 +457,7 @@ function onSubmit(e: Event) {
     }
     case 'profile': {
       const g = numOf(fd.get('goalWeight')), hgt = numOf(fd.get('height')), s = numOf(fd.get('startWeight'));
-      const water = numOf(fd.get('waterGoal')), step = numOf(fd.get('milestoneStep'));
+      const water = numOf(fd.get('waterGoal')), step = numOf(fd.get('milestoneStep')), sleepG = numOf(fd.get('sleepGoal'));
       if ((g != null && (g < 20 || g > 400)) || (s != null && (s < 20 || s > 400))) return toast('체중은 20~400kg 사이로 입력해주세요');
       if (hgt != null && (hgt < 100 || hgt > 250)) return toast('키는 100~250cm 사이로 입력해주세요');
       Object.assign(data.profile, {
@@ -449,6 +465,7 @@ function onSubmit(e: Event) {
         startDate: (fd.get('startDate') as string) || null,
         goalDate: (fd.get('goalDate') as string) || null,
         waterGoal: water && water >= 1 ? Math.round(water) : 8,
+        sleepGoal: sleepG && sleepG >= 4 && sleepG <= 12 ? Math.round(sleepG * 2) / 2 : 7,
         milestoneStep: step && step >= 0.5 ? step : 2,
       });
       commit('목표를 저장했어요');

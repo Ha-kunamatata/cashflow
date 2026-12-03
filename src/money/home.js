@@ -323,7 +323,18 @@ export function renderHome() {
     allItems.sort((a, b) => b._dk.localeCompare(a._dk));
     const recent = allItems.slice(0, 5);
     if (!recent.length) {
-      recentEl.style.display = 'none';
+      // 처음 쓰는 사람: 은행 내역을 불러오면 바로 채워진다
+      recentEl.style.display = '';
+      recentEl.innerHTML = `
+        <div class="home-start card">
+          <div class="home-start-ic">${icon('upload', 22)}</div>
+          <b>은행 내역으로 바로 시작해요</b>
+          <p>거래내역 파일이나 결제 문자를 넣으면 가계부, 고정 지출, 잔고까지 알아서 채워 드려요.</p>
+          <div class="home-start-btns">
+            <button type="button" class="home-start-primary" data-home-act="import">파일 불러오기</button>
+            <button type="button" class="home-start-ghost" data-home-act="paste">문자 붙여넣기</button>
+          </div>
+        </div>`;
     } else {
       recentEl.style.display = '';
       const rows = recent.map((item, i) => {
@@ -339,7 +350,7 @@ export function renderHome() {
         </div>`;
       }).join('');
       recentEl.innerHTML = `
-        <div class="home-section-hdr sec-link" data-action="ledger">최근 지출 <span class="sec-more">가계부 ${icon('chev', 14)}</span></div>
+        <div class="home-section-hdr sec-link" data-action="ledger" data-home-act="ledger">최근 지출 <span class="sec-more">가계부 ${icon('chev', 14)}</span></div>
         <div class="card" style="padding:0;overflow:hidden">${rows}</div>`;
     }
   }

@@ -202,15 +202,16 @@ export function milestones(h: HealthData, series: WPoint[]) {
 
 /** 주간 요약 (월요일 시작), 최근 주가 앞 */
 export function weekly(h: HealthData, series: WPoint[], start: string, end: string) {
-  const weeks = new Map<string, { ws: number[]; s: number; d: number; water: number; days: number }>();
+  const weeks = new Map<string, { ws: number[]; s: number; d: number; water: number; days: number; sleep: number[] }>();
   for (const date of D.range(start, end)) {
     const wk = D.weekStart(date);
-    if (!weeks.has(wk)) weeks.set(wk, { ws: [], s: 0, d: 0, water: 0, days: 0 });
+    if (!weeks.has(wk)) weeks.set(wk, { ws: [], s: 0, d: 0, water: 0, days: 0, sleep: [] });
     const g = weeks.get(wk)!;
     const c = dayCompletion(h, date);
     g.s += c.scheduled;
     g.d += c.done;
     g.water += h.water[date] || 0;
+    if (h.sleep?.[date] != null) g.sleep.push(h.sleep[date]);
     g.days++;
   }
   for (const p of series) {
@@ -223,6 +224,7 @@ export function weekly(h: HealthData, series: WPoint[], start: string, end: stri
     count: g.ws.length,
     rate: g.s ? g.d / g.s : null,
     waterAvg: g.days ? g.water / g.days : 0,
+    sleepAvg: g.sleep.length ? g.sleep.reduce((a, b) => a + b, 0) / g.sleep.length : null,
     change: null as number | null,
   }));
   let prev: number | null = null;
@@ -231,6 +233,13 @@ export function weekly(h: HealthData, series: WPoint[], start: string, end: stri
     if (r.avg != null) prev = r.avg;
   }
   return rows.reverse();
+}
+
+/** 7.5 → '7시간 30분' */
+export function fmtHours(v: number): string {
+  const m = Math.round(v * 60);
+  const hh = Math.floor(m / 60), mm = m % 60;
+  return hh && mm ? `${hh}시간 ${mm}분` : hh ? `${hh}시간` : `${mm}분`;
 }
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -242,16 +251,16 @@ export function insights(h: HealthData, todayStr = D.today(), n = 4): { icon: st
   const proj = projection(series, h.profile.goalWeight);
   if (proj && !proj.insufficient && proj.perWeek != null) {
     const pw = proj.perWeek;
-    if (Math.abs(pw) < 0.05) out.push({ icon: '⚖️', text: '최근 4주 동안 체중이 거의 그대로예요.' });
+    if (Math.abs(pw) < 0.05) out.push({ icon: 'scale', text: '최근 4주 동안 체중이 거의 그대로예요.' });
     else {
       const losing = pw < 0;
       const wantLoss = h.profile.goalWeight != null && series.length && h.profile.goalWeight < series[series.length - 1].w;
       out.push({
-        icon: losing ? '📉' : '📈',
+        icon: losing ? 'down' : 'up',
         text: `최근 4주 추세로 주당 ${Math.abs(pw).toFixed(2)}kg씩 ${losing ? '줄고' : '늘고'} 있어요.`,
         tone: h.profile.goalWeight == null ? undefined : losing === wantLoss ? 'good' : 'warn',
       });
-      if (losing && pw < -1) out.push({ icon: '⚠️', text: '주 1kg 넘게 빠지고 있어요. 근손실을 막으려면 단백질과 근력 운동을 챙기세요.', tone: 'warn' });
+      if (losing && pw < -1) out.push({ icon: 'alert', text: '주 1kg 넘게 빠지고 있어요. 근손실을 막으려면 단백질과 근력 운동을 챙기세요.', tone: 'warn' });
     }
   }
   const thisWk = D.weekStart(todayStr);
@@ -260,7 +269,7 @@ export function insights(h: HealthData, todayStr = D.today(), n = 4): { icon: st
   const a0 = avg(series.filter((p) => p.date >= lastWk && p.date < thisWk).map((p) => p.w));
   if (a1 != null && a0 != null) {
     const d = Math.round((a1 - a0) * 10) / 10;
-    out.push({ icon: '🗓️', text: d === 0 ? '이번 주 평균 체중은 지난주와 같아요.' : `이번 주 평균 체중은 지난주보다 ${Math.abs(d).toFixed(1)}kg ${d < 0 ? '낮아요' : '높아요'}.` });
+    out.push({ icon: 'calendar', text: d === 0 ? '이번 주 평균 체중은 지난주와 같아요.' : `이번 주 평균 체중은 지난주보다 ${Math.abs(d).toFixed(1)}kg ${d < 0 ? '낮아요' : '높아요'}.` });
   }
   // 요일별 운동 달성률
   const byDow = Array.from({ length: 7 }, () => ({ s: 0, d: 0 }));
@@ -274,7 +283,7 @@ export function insights(h: HealthData, todayStr = D.today(), n = 4): { icon: st
     const worst = rated.reduce((a, b) => (b.r < a.r ? b : a));
     const best = rated.reduce((a, b) => (b.r > a.r ? b : a));
     if (best.r - worst.r >= 0.25) {
-      out.push({ icon: '🏃', text: `${D.DOW[worst.i]}요일 운동 달성률이 ${Math.round(worst.r * 100)}%로 가장 낮아요. ${D.DOW[best.i]}요일(${Math.round(best.r * 100)}%)처럼 시간을 미리 정해두세요.`, tone: 'warn' });
+      out.push({ icon: 'dumbbell', text: `${D.DOW[worst.i]}요일 운동 달성률이 ${Math.round(worst.r * 100)}%로 가장 낮아요. ${D.DOW[best.i]}요일(${Math.round(best.r * 100)}%)처럼 시간을 미리 정해두세요.`, tone: 'warn' });
     }
   }
   const last7 = D.range(D.add(todayStr, -6), todayStr);
@@ -283,14 +292,37 @@ export function insights(h: HealthData, todayStr = D.today(), n = 4): { icon: st
     const wa = avg(recorded.map((d) => h.water[d]))!;
     const goal = h.profile.waterGoal || 8;
     out.push({
-      icon: '💧',
+      icon: 'drop',
       text: `최근 7일 하루 평균 물 ${wa.toFixed(1)}잔(약 ${(wa * 0.25).toFixed(1)}L)을 마셨어요${wa >= goal ? ' — 목표 달성!' : `. 목표까지 ${(goal - wa).toFixed(1)}잔 부족해요.`}`,
       tone: wa >= goal ? 'good' : undefined,
     });
   }
+  // 수면: 최근 7일 평균과 운동과의 관계
+  const sleepDays = last7.filter((d) => h.sleep?.[d] != null);
+  if (sleepDays.length >= 3) {
+    const sa = avg(sleepDays.map((d) => h.sleep[d]))!;
+    const sg = h.profile.sleepGoal || 7;
+    out.push({
+      icon: 'moon',
+      text: `최근 7일 평균 ${fmtHours(sa)} 잤어요${sa >= sg ? '. 충분해요.' : `. 목표보다 ${fmtHours(sg - sa)} 부족해요.`}`,
+      tone: sa >= sg ? 'good' : 'warn',
+    });
+  }
+  const pairs = D.range(D.add(todayStr, -59), todayStr)
+    .map((d) => ({ s: h.sleep?.[d], c: dayCompletion(h, d) }))
+    .filter((x) => x.s != null && x.c.scheduled > 0) as { s: number; c: { scheduled: number; done: number } }[];
+  if (pairs.length >= 8) {
+    const sg = h.profile.sleepGoal || 7;
+    const rate = (xs: typeof pairs) => { const s = xs.reduce((n, x) => n + x.c.scheduled, 0); return s ? xs.reduce((n, x) => n + x.c.done, 0) / s : null; };
+    const good = rate(pairs.filter((x) => x.s >= sg));
+    const bad = rate(pairs.filter((x) => x.s < sg));
+    if (good != null && bad != null && good - bad >= 0.15) {
+      out.push({ icon: 'moon', text: `${sg}시간 넘게 잔 날은 운동 달성률이 ${Math.round((good - bad) * 100)}%p 높았어요.`, tone: 'good' });
+    }
+  }
   const last30 = D.range(D.add(todayStr, -29), todayStr).filter((d) => h.weights[d] != null).length;
   if (series.length && last30 > 0) {
-    out.push({ icon: '📝', text: `지난 30일 중 ${last30}일 체중을 기록했어요.${last30 >= 25 ? ' 아주 꾸준해요!' : last30 < 12 ? ' 매일 기록할수록 추세가 정확해져요.' : ''}`, tone: last30 >= 25 ? 'good' : undefined });
+    out.push({ icon: 'edit', text: `지난 30일 중 ${last30}일 체중을 기록했어요.${last30 >= 25 ? ' 아주 꾸준해요!' : last30 < 12 ? ' 매일 기록할수록 추세가 정확해져요.' : ''}`, tone: last30 >= 25 ? 'good' : undefined });
   }
   return out.slice(0, n);
 }
@@ -317,6 +349,7 @@ export function badges(h: HealthData, todayStr = D.today()): Badge[] {
   def('ex-100', '💪', '운동 100회', '운동을 100번 완료', exDone >= 100);
   def('water-7', '💧', '수분 충전', '물 목표를 7일 달성', waterDays >= 7);
   def('journal-7', '📓', '마음 일기', '컨디션 기록 7일', journalDays >= 7);
+  def('sleep-7', '🌙', '꿀잠 일주일', `${h.profile.sleepGoal || 7}시간 이상 7일 수면`, Object.values(h.sleep || {}).filter((v) => v >= (h.profile.sleepGoal || 7)).length >= 7);
   def('milestone-1', '🚩', '첫 중간 목표', '첫 마일스톤 달성', ms.some((m) => m.reached));
   def('goal', '🏆', '목표 달성', '목표 체중에 도달', ms.length > 0 && ms[ms.length - 1].reached);
   return list.map((b) => ({ ...b, earned: earned[b.id] }));
