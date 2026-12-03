@@ -256,7 +256,7 @@ function _renderTrendChart() {
 
   // 범례
   const legend = _trendSelectedCats.map((cat, ci) =>
-    `<div style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text2)"><div style="width:10px;height:3px;background:${COLORS[ci % COLORS.length]};border-radius:2px"></div>${escapeHtml(cat)}</div>`
+    `<div style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2)"><div style="width:10px;height:3px;background:${COLORS[ci % COLORS.length]};border-radius:2px"></div>${escapeHtml(cat)}</div>`
   ).join('');
 
   chartEl.innerHTML = `
@@ -282,7 +282,7 @@ export async function renderWeeklyCoachingCard(force = false) {
   const TTL = 7 * 24 * 3600 * 1000;
   if (!force && cached && Date.now() - cached.ts < TTL) {
     el.innerHTML = `<div class="ai-coaching-body">${cached.html}</div>
-      <div style="font-size:10px;color:var(--text3);margin-top:8px">마지막 업데이트: ${new Date(cached.ts).toLocaleDateString('ko-KR')}</div>`;
+      <div style="font-size:11px;color:var(--text3);margin-top:8px">마지막 업데이트: ${new Date(cached.ts).toLocaleDateString('ko-KR')}</div>`;
     return;
   }
 
@@ -293,7 +293,7 @@ export async function renderWeeklyCoachingCard(force = false) {
     const html = renderMarkdown(insight);
     localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), html }));
     el.innerHTML = `<div class="ai-coaching-body">${html}</div>
-      <div style="font-size:10px;color:var(--text3);margin-top:8px">방금 업데이트됨</div>`;
+      <div style="font-size:11px;color:var(--text3);margin-top:8px">방금 업데이트됨</div>`;
   } catch (err) {
     el.innerHTML = `<div style="font-size:12px;color:var(--text3)">${escapeHtml(err.message || 'AI 분석 실패')}</div>`;
   }
@@ -327,7 +327,7 @@ export function renderReport() {
       const good = inv ? pct < 0 : pct > 0;
       const col = good ? 'var(--c-pos)' : 'var(--c-neg)';
       const arrow = pct > 0 ? '▲' : '▼';
-      return `<span style="font-size:10px;color:${col};font-weight:700;margin-left:4px">${arrow}${Math.abs(pct)}%</span>`;
+      return `<span style="font-size:11px;color:${col};font-weight:700;margin-left:4px">${arrow}${Math.abs(pct)}%</span>`;
     };
     headerEl.innerHTML = `
       <div class="report-hdr-title">${now.getFullYear()}년 ${now.getMonth() + 1}월</div>
@@ -341,7 +341,7 @@ export function renderReport() {
           <div class="report-hdr-val">${fmtShort(curMonth.expense)}${trendBadge(vsExp, true)}</div>
         </div>
         <div class="report-hdr-cell">
-          <div class="report-hdr-label">순현금</div>
+          <div class="report-hdr-label">남는 돈</div>
           <div class="report-hdr-val" style="color:${netColor}">${fmtSigned(curMonth.net)}</div>
         </div>
         <div class="report-hdr-cell">
@@ -479,7 +479,7 @@ export function renderReport() {
             <div style="height:4px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden">
               <div style="height:100%;width:${pct}%;background:${col};border-radius:4px;opacity:.8;transition:width 0.5s ease"></div>
             </div>
-            <div style="font-size:10px;color:var(--text3);margin-top:3px">${escapeHtml(e.category)} · 매월 ${e.day || '-'}일</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:3px">${escapeHtml(e.category)} · 매월 ${e.day || '-'}일</div>
           </div>
         </div>`;
       }).join('');
@@ -496,7 +496,7 @@ export function renderReport() {
       <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px">
         <div class="report-health-circle" style="border-color:${scoreColor}">
           <div style="font-size:22px;font-weight:900;color:${scoreColor};font-family:var(--mono)">${score}</div>
-          <div style="font-size:9px;color:var(--text3)">/ 100</div>
+          <div style="font-size:11px;color:var(--text3)">/ 100</div>
         </div>
         <div>
           <div style="font-size:16px;font-weight:800;color:${scoreColor}">${hs.grade}등급 · ${scoreLabel}</div>
@@ -544,24 +544,25 @@ export function renderReport() {
           <div class="report-mom-label">수입</div>
           <div class="report-mom-value" style="color:var(--green2)">${fmtShort(curMonth.income)}</div>
           <div class="report-mom-delta" style="color:${inDelta >= 0 ? 'var(--green2)' : 'var(--red2)'}">
-            ${inDelta >= 0 ? '▲' : '▼'} ${fmtShort(Math.abs(inDelta))} 전월비
+            ${inDelta >= 0 ? '▲' : '▼'} ${fmtShort(Math.abs(inDelta))}
           </div>
         </div>
         <div class="report-mom-item">
           <div class="report-mom-label">지출</div>
           <div class="report-mom-value" style="color:var(--red2)">${fmtShort(curMonth.expense)}</div>
           <div class="report-mom-delta" style="color:${expDelta <= 0 ? 'var(--green2)' : 'var(--red2)'}">
-            ${expDelta > 0 ? '▲' : '▼'} ${fmtShort(Math.abs(expDelta))} 전월비
+            ${expDelta > 0 ? '▲' : '▼'} ${fmtShort(Math.abs(expDelta))}
           </div>
         </div>
         <div class="report-mom-item">
-          <div class="report-mom-label">순현금</div>
+          <div class="report-mom-label">남는 돈</div>
           <div class="report-mom-value" style="color:${curMonth.net >= 0 ? 'var(--green2)' : 'var(--red2)'}">${fmtSigned(curMonth.net)}</div>
           <div class="report-mom-delta" style="color:${netDelta >= 0 ? 'var(--green2)' : 'var(--red2)'}">
-            ${netDelta >= 0 ? '▲' : '▼'} ${fmtShort(Math.abs(netDelta))} 전월비
+            ${netDelta >= 0 ? '▲' : '▼'} ${fmtShort(Math.abs(netDelta))}
           </div>
         </div>
-      </div>`;
+      </div>
+      <p class="report-mom-note">화살표는 지난달과 비교한 변화예요</p>`;
   }
 
   renderWeeklyCoachingCard();

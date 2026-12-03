@@ -77,7 +77,7 @@ export function renderBudget() {
     if (p > 0 && a > 0) {
       const trendPct = Math.round(((a - p) / p) * 100);
       const trendUp = trendPct > 0;
-      trendHtml = `<span style="font-size:9px;color:${trendUp ? 'var(--red2)' : 'var(--green2)'};font-weight:700;margin-left:4px">${trendUp ? '▲' : '▼'}${Math.abs(trendPct)}%</span>`;
+      trendHtml = `<span style="font-size:11px;color:${trendUp ? 'var(--red2)' : 'var(--green2)'};font-weight:700;margin-left:4px">${trendUp ? '▲' : '▼'}${Math.abs(trendPct)}%</span>`;
     }
 
     return `
@@ -87,7 +87,7 @@ export function renderBudget() {
         <span style="flex:1;font-size:12px;font-weight:600;color:var(--text)">${escapeHtml(cat)}</span>
         <div style="flex:1.5;min-width:80px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
-            <span style="font-size:10px;font-family:var(--mono);color:${over ? 'var(--red2)' : 'var(--text2)'}">
+            <span style="font-size:11px;font-family:var(--mono);color:${over ? 'var(--red2)' : 'var(--text2)'}">
               ${fmtShort(a)}${b > 0 ? `<span style="color:var(--text3)">/${fmtShort(b)}</span>` : ''}
             </span>
             ${trendHtml}
@@ -117,15 +117,15 @@ export function renderBudget() {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
         ${remainingDays > 0 ? `
         <div style="background:color-mix(in srgb, var(--accent) 10%, transparent);border-radius:10px;padding:10px">
-          <div style="font-size:9px;color:var(--text3);margin-bottom:2px">오늘부터 일 한도</div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:2px">오늘부터 일 한도</div>
           <div style="font-size:17px;font-weight:900;color:var(--accent2);font-family:var(--mono)">${fmtShort(dailyAllowance)}</div>
-          <div style="font-size:9px;color:var(--text3);margin-top:1px">남은 ${remainingDays}일</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:1px">남은 ${remainingDays}일</div>
         </div>` : ''}
         ${elapsedDays > 0 ? `
         <div style="background:${projected > totalBudget ? 'color-mix(in srgb, var(--red2) 8%, transparent)' : 'color-mix(in srgb, var(--green2) 8%, transparent)'};border-radius:10px;padding:10px">
-          <div style="font-size:9px;color:var(--text3);margin-bottom:2px">월말 예상 지출</div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:2px">월말 예상 지출</div>
           <div style="font-size:17px;font-weight:900;color:${projected > totalBudget ? 'var(--red2)' : 'var(--green2)'};font-family:var(--mono)">${fmtShort(projected)}</div>
-          <div style="font-size:9px;color:var(--text3);margin-top:1px">${projected > totalBudget ? `초과 ${fmtShort(projected - totalBudget)} 예상` : '예산 내 유지 중'}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:1px">${projected > totalBudget ? `초과 ${fmtShort(projected - totalBudget)} 예상` : '예산 내 유지 중'}</div>
         </div>` : ''}
       </div>` : ''}
     </div>
@@ -160,7 +160,7 @@ export function renderBudget() {
           </button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:5px">
-          ${carryItems.slice(0, 6).map(x => `<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:color-mix(in srgb, var(--accent) 10%, transparent);color:var(--accent2)">${escapeHtml(x.cat)} +${fmtShort(x.leftover)}</span>`).join('')}
+          ${carryItems.slice(0, 6).map(x => `<span style="font-size:11px;padding:2px 8px;border-radius:6px;background:color-mix(in srgb, var(--accent) 10%, transparent);color:var(--accent2)">${escapeHtml(x.cat)} +${fmtShort(x.leftover)}</span>`).join('')}
         </div>
       </div>`;
     })()}

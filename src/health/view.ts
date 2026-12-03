@@ -231,7 +231,7 @@ function weightCard(h: HealthData, ui: UIState) {
         ${w != null ? `<button class="hl-icon-btn ghost sm" data-hact="del-weight" aria-label="이 날 체중 기록 삭제">${icon('trash')}</button>` : ''}
       </div>
       <details class="hl-body" ${hasBody ? 'open' : ''}>
-        <summary>체성분·둘레 ${hasBody ? '<span class="hl-muted">기록됨</span>' : '<span class="hl-muted">선택</span>'}</summary>
+        <summary>체성분과 둘레 ${hasBody ? '<span class="hl-muted">기록됨</span>' : '<span class="hl-muted">선택</span>'}</summary>
         <form class="hl-body-form" data-hform="body">
           ${field('fat', '체지방률', '%', b.fat, '0.1')}
           ${field('muscle', '골격근량', 'kg', b.muscle, '0.1')}
@@ -567,14 +567,22 @@ export function viewGoals(h: HealthData, ui: UIState, syncText: string) {
     <section class="hl-card">
       <div class="hl-head"><h2>${icon('flag')}중간 목표</h2><span class="hl-muted">${ms.filter((m) => m.reached).length}/${ms.length} 달성</span></div>
       <ol class="hl-milestones">${ms.map((m) => `<li class="${m.reached ? 'done' : ''} ${m === nextMs ? 'next' : ''} ${m.isGoal ? 'goal' : ''}">
-        <span class="dot">${m.reached ? icon('check') : m.isGoal ? '🏆' : ''}</span><span>${kg(m.value)}kg</span></li>`).join('')}</ol>
+        <span class="dot">${m.reached ? icon('check') : m.isGoal ? icon('medal') : ''}</span><span>${kg(m.value)}kg</span></li>`).join('')}</ol>
       ${nextMs && latest ? `<p class="hl-hint">다음 목표 <b>${kg(nextMs.value)}kg</b>까지 ${kg(Math.abs(latest.w - nextMs.value))}kg 남았어요.</p>` : ''}
     </section>` : '';
 
+  // 받은 배지와 다음에 받을 배지 2개만 먼저 보여 주고, 나머지는 접어 둔다
+  const earnedB = bd.filter((x) => x.earned);
+  const lockedB = bd.filter((x) => !x.earned);
+  const badgeLi = (x: (typeof bd)[number]) =>
+    `<li class="${x.earned ? 'on' : ''}" title="${esc(x.desc)}"><span class="emo">${icon('medal')}</span><b>${esc(x.name)}</b><span class="hl-muted">${esc(x.desc)}</span></li>`;
+  const restB = lockedB.slice(2);
   const badgeHtml = `
     <section class="hl-card">
-      <div class="hl-head"><h2>${icon('medal')}배지</h2><span class="hl-muted">${bd.filter((x) => x.earned).length}/${bd.length}</span></div>
-      <ul class="hl-badges">${bd.map((x) => `<li class="${x.earned ? 'on' : ''}" title="${esc(x.desc)}"><span class="emo">${x.icon}</span><b>${esc(x.name)}</b><span class="hl-muted">${esc(x.desc)}</span></li>`).join('')}</ul>
+      <div class="hl-head"><h2>${icon('medal')}배지</h2><span class="hl-muted">${earnedB.length}/${bd.length}</span></div>
+      ${earnedB.length ? '' : '<p class="hl-hint">기록을 이어 가면 배지를 받을 수 있어요. 가까운 배지부터 보여 드려요.</p>'}
+      <ul class="hl-badges">${[...earnedB, ...lockedB.slice(0, 2)].map(badgeLi).join('')}</ul>
+      ${restB.length ? `<details class="hl-more"><summary>나머지 배지 ${restB.length}개 보기</summary><ul class="hl-badges">${restB.map(badgeLi).join('')}</ul></details>` : ''}
     </section>`;
 
   const numIn = (name: string, val: number | null, ph: string, step: string, min: string, max: string) =>

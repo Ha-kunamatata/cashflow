@@ -169,7 +169,7 @@ export function renderHome() {
       state.balance < state.dangerLine
         ? '주의가 필요해요. 잔고가 위험 기준선 아래입니다.'
         : net > 0
-          ? '좋아요. 월 순현금이 플러스 흐름을 유지하고 있어요.'
+          ? '좋아요. 매달 남는 돈이 플러스를 유지하고 있어요.'
           : '고정 지출 비중이 높아요. 지출 구조를 점검해보세요.';
   }
 
@@ -499,7 +499,7 @@ export function renderHomeBudgetBars() {
       <div style="margin-bottom:9px">
         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
           <span style="font-size:11px;color:var(--text2);font-weight:600">${escapeHtml(cat)}</span>
-          <span style="font-size:10px;font-family:var(--mono);font-weight:700;color:${color}">${fmtShort(act)}<span style="color:var(--text3);font-weight:400"> / ${fmtShort(bgt)}</span></span>
+          <span style="font-size:11px;font-family:var(--mono);font-weight:700;color:${color}">${fmtShort(act)}<span style="color:var(--text3);font-weight:400"> / ${fmtShort(bgt)}</span></span>
         </div>
         <div style="height:5px;background:var(--bg4);border-radius:6px;overflow:hidden">
           <div style="height:100%;width:${pct}%;background:${color};border-radius:6px;transition:width 0.5s ease"></div>

@@ -53,15 +53,15 @@ export function renderWishlist() {
     summaryBar.style.display = '';
     summaryInner.innerHTML = `
       <div style="flex:1;min-width:100px">
-        <div style="font-size:10px;font-weight:700;color:var(--text3);letter-spacing:0.5px">미구매 합계</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.5px">미구매 합계</div>
         <div style="font-size:18px;font-weight:900;color:var(--red2);font-family:var(--mono)">${fmtShort(total)}</div>
       </div>
       <div style="flex:1;min-width:100px">
-        <div style="font-size:10px;font-weight:700;color:var(--text3);letter-spacing:0.5px">꼭 살 것</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.5px">꼭 살 것</div>
         <div style="font-size:18px;font-weight:900;color:var(--orange);font-family:var(--mono)">${fmtShort(mustTotal)}</div>
       </div>
       <div style="flex:1;min-width:100px">
-        <div style="font-size:10px;font-weight:700;color:var(--text3);letter-spacing:0.5px">구매 완료</div>
+        <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.5px">구매 완료</div>
         <div style="font-size:18px;font-weight:900;color:var(--green2);font-family:var(--mono)">${boughtCount}개</div>
       </div>
     `;
@@ -127,8 +127,8 @@ export function renderWishlist() {
           <div style="flex:1;min-width:0">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
               <span class="wish-priority-badge" style="background:${priColor}20;color:${priColor};border-color:${priColor}40">${escapeHtml(priLabel)}</span>
-              ${w.category ? `<span style="font-size:10px;color:var(--text3)">${escapeHtml(w.category)}</span>` : ''}
-              ${dateStr ? `<span style="font-size:10px;color:var(--text3)">${dateStr}</span>` : ''}
+              ${w.category ? `<span style="font-size:11px;color:var(--text3)">${escapeHtml(w.category)}</span>` : ''}
+              ${dateStr ? `<span style="font-size:11px;color:var(--text3)">${dateStr}</span>` : ''}
             </div>
             <div class="wish-name">${escapeHtml(w.name)}</div>
             <div class="wish-price">${priceStr}</div>

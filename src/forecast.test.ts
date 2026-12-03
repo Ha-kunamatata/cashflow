@@ -101,7 +101,7 @@ describe('simulateWishPurchase', () => {
     const result = simulateWishPurchase({ price: 100_000_000 });
     expect(result.canAfford).toBe(false);
     expect(result.safeDate).toBeNull();
-    expect(result.impactSummary).toContain('구매 불가');
+    expect(result.impactSummary).toContain('잔고가 부족');
   });
 
   it('finds today as the safe date when balance already covers the price', () => {
@@ -116,7 +116,7 @@ describe('simulateWishPurchase', () => {
     state.balance = 150000;
     state.dangerLine = 100000;
     const result = simulateWishPurchase({ price: 100000, targetDate: '2026-01-01' });
-    expect(result.impactSummary).toContain('⚠️');
+    expect(result.impactSummary).toContain('위험 기준선');
     expect(result.balanceAfter).toBe(50000);
   });
 
@@ -124,7 +124,7 @@ describe('simulateWishPurchase', () => {
     state.balance = 300000;
     state.dangerLine = 100000;
     const result = simulateWishPurchase({ price: 100000, targetDate: '2026-01-01' });
-    expect(result.impactSummary).toContain('✅');
+    expect(result.impactSummary).toContain('남아요');
     expect(result.canAfford).toBe(true);
   });
 

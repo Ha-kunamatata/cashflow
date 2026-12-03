@@ -59,9 +59,9 @@ export function renderAssets() {
           <div class="asset-name">${escapeHtml(a.name)}</div>
           <div style="display:flex;gap:6px;align-items:center;margin-top:3px">
             <span class="purpose-tag" style="background:color-mix(in srgb, ${col} 14%, transparent);color:${col};border-color:transparent">${escapeHtml(a.purpose)}</span>
-            <span style="font-size:10px;color:var(--text3)">${escapeHtml(typeInfo.label)}</span>
+            <span style="font-size:11px;color:var(--text3)">${escapeHtml(typeInfo.label)}</span>
           </div>
-          ${a.memo ? `<div style="font-size:10px;color:var(--text3);margin-top:3px">${escapeHtml(a.memo)}</div>` : ''}
+          ${a.memo ? `<div style="font-size:11px;color:var(--text3);margin-top:3px">${escapeHtml(a.memo)}</div>` : ''}
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
           <span class="asset-amount">${fmtShort(a.amount)}</span>
@@ -109,7 +109,7 @@ export function renderAssets() {
     historyChart = `
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <span style="font-size:10px;font-weight:700;color:var(--text3)">${history.length}개월 순자산 추이</span>
+          <span style="font-size:11px;font-weight:700;color:var(--text3)">${history.length}개월 순자산 추이</span>
           <span style="font-size:11px;font-weight:700;color:${trendColor}">${trend >= 0 ? '▲' : '▼'} ${fmtShort(Math.abs(trend))}</span>
         </div>
         <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:100%;overflow:visible">
@@ -123,7 +123,7 @@ export function renderAssets() {
           <path d="${lineD}" fill="none" stroke="${trendColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           <circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="3" fill="${trendColor}"/>
         </svg>
-        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text3);margin-top:2px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:2px">
           <span>${Math.floor(history[0].ym / 100)}/${history[0].ym % 100}월</span>
           <span>${Math.floor(history[history.length-1].ym / 100)}/${history[history.length-1].ym % 100}월</span>
         </div>
