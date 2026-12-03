@@ -469,7 +469,7 @@ function _updateNotificationSettingsUI() {
 
   if (Notification.permission === 'granted') {
     btn.style.display = 'none';
-    sub.textContent = '✅ 알림이 켜져 있어요 — 위험선·예산·월급·할부 알림을 보내드려요';
+    sub.textContent = '알림이 켜져 있어요. 위험 기준선, 예산, 월급날, 할부 종료를 알려 드려요';
   } else if (Notification.permission === 'denied') {
     btn.style.display = 'none';
     sub.textContent = '🚫 브라우저에서 알림이 차단됐어요. 브라우저 설정에서 이 사이트의 알림 권한을 허용해주세요';
@@ -516,7 +516,7 @@ async function _checkNotifications() {
   // 1. 월급 D-1
   const salaryEntry = state.entries.find(e => e.type === 'income' && e.repeat === '매월' && e.day);
   if (salaryEntry && tomorrow.getDate() === salaryEntry.day) {
-    send('salary', '💰 내일 월급날!', `${salaryEntry.name} ${fmtShort(salaryEntry.amount)} 입금 예정`);
+    send('salary', '내일은 월급날이에요', `${salaryEntry.name} ${fmtShort(salaryEntry.amount)} 입금 예정`);
   }
 
   // 2. 예산 초과 경고 (80% 이상 소진 카테고리)
@@ -531,9 +531,9 @@ async function _checkNotifications() {
     const key = `budget_over_${now.getMonth()}`;
     const isExceeded = overCats.some(([cat, bgt]) => (actual[cat] || 0) >= bgt);
     if (isExceeded) {
-      send(key + '_exceeded', '🚨 예산 초과!', `${names} 카테고리가 예산을 초과했어요`);
+      send(key + '_exceeded', '예산을 넘었어요', `${names} 카테고리가 예산을 초과했어요`);
     } else {
-      send(key + '_warn', '⚠️ 예산 80% 소진', `${names} 등 ${overCats.length}개 카테고리 주의`);
+      send(key + '_warn', '예산의 80%를 썼어요', `${names} 등 ${overCats.length}개 카테고리 주의`);
     }
   }
 
@@ -542,14 +542,14 @@ async function _checkNotifications() {
   const soon = fc.slice(1, 4).find(f => f.balance < state.dangerLine && (f.income > 0 || f.expense > 0));
   if (soon) {
     const dayStr = `${soon.date.getMonth() + 1}/${p2(soon.date.getDate())}`;
-    send('danger_soon', '⚠️ 잔고 위험 임박', `${dayStr} 잔고 ${fmtShort(soon.balance)} 위험선 이하 예상`);
+    send('danger_soon', '잔고가 곧 위험 기준선 아래로 내려가요', `${dayStr} 잔고 ${fmtShort(soon.balance)} 위험선 이하 예상`);
   }
 
   // 4. 큰 지출 예정일 D-1 (5만원 이상)
   const bigTomorrow = fc[1];
   if (bigTomorrow && bigTomorrow.expense >= 50000) {
     const names = bigTomorrow.events.slice(0, 2).map(e => e.name).join(', ');
-    send(`big_exp_${tomorrow.getDate()}`, '💳 내일 큰 지출 예정', `${fmtShort(bigTomorrow.expense)} — ${names}`);
+    send(`big_exp_${tomorrow.getDate()}`, '내일 큰 지출이 있어요', `${fmtShort(bigTomorrow.expense)} — ${names}`);
   }
 
   // 5. 할부 종료 임박 (다음 달 마지막)
@@ -560,7 +560,7 @@ async function _checkNotifications() {
       (parseInt(e.endMonth, 10) === todayYm || parseInt(e.endMonth, 10) === nextYm)
   );
   if (endingHalbu.length > 0) {
-    send('halbu_end', '✅ 할부 종료 임박', `${endingHalbu.map(e => e.name).slice(0, 2).join(', ')} 등 ${endingHalbu.length}건 곧 종료`);
+    send('halbu_end', '할부 종료 임박', `${endingHalbu.map(e => e.name).slice(0, 2).join(', ')} 등 ${endingHalbu.length}건 곧 종료`);
   }
 }
 
@@ -1556,7 +1556,7 @@ function _showSpaceDetailSheet() {
           <div style="padding:10px 12px;border-radius:10px;background:var(--bg3);border:1px solid var(--border);margin-bottom:10px;font-size:11px;color:var(--text2);line-height:1.8">
             📅 이달 남은 기간: <strong style="color:var(--text)">${daysLeft}일</strong><br>
             💚 월 수입: <strong style="color:var(--green2)">${fmtShort(monthlyIncome)}</strong> / 💸 월 지출: <strong style="color:var(--red2)">${fmtShort(monthlyExpense)}</strong><br>
-            ${dangerDays>0?`⚠️ <strong style="color:var(--orange)">${dangerDays}일</strong> 위험선 이하 예측`:`✅ 60일 내 위험선 이하 예측 없음`}
+            ${dangerDays>0?`<strong style="color:var(--orange)">${dangerDays}일</strong> 동안 위험 기준선 아래로 예상돼요`:`60일 안에 위험 기준선 아래로 내려가는 날은 없어요`}
           </div>
           <button class="btn btn-ghost" data-nav="forecast" style="width:100%;border-radius:10px;font-weight:700">📈 상세 예측 보기 →</button>`;
         openSheet('space-detail-sheet');
@@ -1819,7 +1819,7 @@ document.getElementById('btn-wish-multianalyze')?.addEventListener('click', asyn
       </div>
       <div style="background:${canAffordAll ? 'color-mix(in srgb, var(--green2) 10%, transparent)' : 'color-mix(in srgb, var(--yellow) 10%, transparent)'};border:1px solid ${canAffordAll ? 'color-mix(in srgb, var(--green2) 30%, transparent)' : 'color-mix(in srgb, var(--yellow) 30%, transparent)'};border-radius:12px;padding:14px;margin-bottom:16px;text-align:center">
         <div style="font-size:17px;font-weight:900;color:${canAffordAll ? 'var(--green2)' : 'var(--orange)'}">
-          ${canAffordAll ? '✅ 지금 모두 구매 가능!' : '⏳ 잔고 부족'}
+          ${canAffordAll ? '지금 모두 살 수 있어요' : '잔고가 부족해요'}
         </div>
         <div style="font-size:12px;color:var(--text2);margin-top:4px">${safeDateStr}</div>
       </div>

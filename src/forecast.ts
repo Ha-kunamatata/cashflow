@@ -165,8 +165,8 @@ export function simulateWishPurchase(item: WishItemForecastInput): WishSimResult
       const dangerLine = state.dangerLine || 100000;
       const impact =
         afterBuy < dangerLine
-          ? `⚠️ 구매 후 안전선(${(dangerLine / 10000).toFixed(0)}만원) 미달`
-          : `✅ 구매 후 잔고 ${fmt(afterBuy)}`;
+          ? `구매하면 잔고가 위험 기준선(${(dangerLine / 10000).toFixed(0)}만원) 아래로 내려가요`
+          : `구매해도 잔고 ${fmt(afterBuy)}이 남아요`;
       return {
         safeDate,
         impactSummary: impact,
@@ -179,7 +179,7 @@ export function simulateWishPurchase(item: WishItemForecastInput): WishSimResult
   if (!safeDate) {
     return {
       safeDate: null,
-      impactSummary: '365일 내 구매 불가 (잔고 부족)',
+      impactSummary: '1년 안에는 잔고가 부족해요',
       canAfford: false,
       balanceAfter: 0,
     };
@@ -188,8 +188,8 @@ export function simulateWishPurchase(item: WishItemForecastInput): WishSimResult
   const dangerLine = state.dangerLine || 100000;
   const impactSummary =
     balanceAfter < dangerLine
-      ? `⚠️ 구매 후 안전선 미달 (잔고 ${fmt(balanceAfter)})`
-      : `✅ 안전 — 구매 후 잔고 ${fmt(balanceAfter)}`;
+      ? `구매하면 잔고가 위험 기준선 아래로 내려가요 (잔고 ${fmt(balanceAfter)})`
+      : `구매해도 잔고 ${fmt(balanceAfter)}이 남아요`;
 
   return { safeDate, impactSummary, canAfford: canAffordNow, balanceAfter };
 }

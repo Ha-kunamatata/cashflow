@@ -54,7 +54,7 @@ function renderForecastInsights() {
 
   if (dangerDays.length > 0) {
     html += `<div style="margin-bottom:${topExpense ? '12px' : '0'}">
-      <div style="font-size:10px;color:var(--text3);font-weight:700;letter-spacing:0.8px;margin-bottom:6px">위험 예상일 (${dangerDays.length}건)</div>`;
+      <div style="font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.8px;margin-bottom:6px">위험 예상일 (${dangerDays.length}건)</div>`;
     html += dangerDays
       .slice(0, 5)
       .map(
@@ -77,7 +77,7 @@ function renderForecastInsights() {
       .join(', ');
     html += `<div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border)">
       <div>
-        <div style="font-size:10px;color:var(--text3);font-weight:700;letter-spacing:0.8px">최대 지출일</div>
+        <div style="font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.8px">최대 지출일</div>
         <div style="font-size:12px;color:var(--text);margin-top:2px">${topExpense.date.getMonth() + 1}/${topExpense.date.getDate()} · ${names}</div>
       </div>
       <span style="font-family:var(--mono);font-size:14px;font-weight:800;color:var(--red2)">-${fmtShort(topExpense.expense)}</span>
@@ -232,7 +232,7 @@ export function renderMonthlyChart() {
         .map(
           (m) => `
             <div>
-              <div style="font-size:9px;color:var(--text3);margin-bottom:4px;font-weight:600">${m.label}</div>
+              <div style="font-size:11px;color:var(--text3);margin-bottom:4px;font-weight:600">${m.label}</div>
               <div class="bar-row">
                 <span class="bar-label" style="color:var(--green2)">수입</span>
                 <div class="bar-track">
@@ -255,41 +255,75 @@ export function renderMonthlyChart() {
   `;
 }
 
+// 사용자가 펼치거나 접은 달 (키: 'YYYY-M'). 기본값은 이번 달과 위험한 달만 펼침
+const _monthToggle = new Map();
+
 export function renderForecastTable() {
   const fc = buildForecast(365);
-  let html = '';
-  let lastMonth = -1;
-  let lastYear = -1;
-
+  const todayKey = dateKey(today());
+  // 달별로 묶기
+  const months = [];
   for (const f of fc) {
-    if (_forecastFilter === 'event' && f.income === 0 && f.expense === 0) continue;
-    if (_forecastFilter === 'danger' && f.balance >= state.dangerLine) continue;
+    const key = `${f.date.getFullYear()}-${f.date.getMonth() + 1}`;
+    let g = months[months.length - 1];
+    if (!g || g.key !== key) { g = { key, y: f.date.getFullYear(), m: f.date.getMonth() + 1, days: [], inc: 0, exp: 0, min: Infinity, danger: 0 }; months.push(g); }
+    g.days.push(f);
+    g.inc += f.income; g.exp += f.expense;
+    if (f.balance < g.min) g.min = f.balance;
+    if (f.balance < state.dangerLine) g.danger++;
+  }
 
-    const m = f.date.getMonth() + 1;
-    const y = f.date.getFullYear();
-    if (m !== lastMonth || y !== lastYear) {
-      html += `<tr class="month-header"><td colspan="6">${y}년 ${m}월</td></tr>`;
-      lastMonth = m;
-      lastYear = y;
-    }
-
-    const isDanger = f.balance < state.dangerLine;
-    const dow = f.date.getDay();
-    const dayClass = 'col-day' + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '');
-    const isToday = dateKey(f.date) === dateKey(today());
-
-    html += `
-      <tr class="${isDanger ? 'danger' : f.income > 0 ? 'income-row' : ''}">
-        <td class="col-date" style="${isToday ? 'font-weight:700;color:var(--accent2)' : ''}">${m}/${p2(f.date.getDate())}</td>
+  let html = '';
+  months.forEach((g, idx) => {
+    const rows = g.days.filter((f) => {
+      if (_forecastFilter === 'event' && f.income === 0 && f.expense === 0) return false;
+      if (_forecastFilter === 'danger' && f.balance >= state.dangerLine) return false;
+      return true;
+    });
+    if (!rows.length) return;
+    const open = _monthToggle.has(g.key) ? _monthToggle.get(g.key) : (idx === 0 || g.danger > 0);
+    const end = g.days[g.days.length - 1].balance;
+    html += `<tr class="month-header fc-month${open ? ' open' : ''}${g.danger ? ' has-danger' : ''}" data-month="${g.key}" role="button" tabindex="0" aria-expanded="${open}">
+      <td colspan="6"><div class="fc-month-row">
+        <span class="fc-month-name">${g.y}년 ${g.m}월</span>
+        ${g.danger ? `<span class="fc-month-badge">위험 ${g.danger}일</span>` : ''}
+        <span class="fc-month-end">월말 ${fmtShort(end)}</span>
+        <span class="fc-month-chev" aria-hidden="true"></span>
+      </div></td></tr>`;
+    if (!open) return;
+    for (const f of rows) {
+      const isDanger = f.balance < state.dangerLine;
+      const dow = f.date.getDay();
+      const dayClass = 'col-day' + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '');
+      const isToday = dateKey(f.date) === todayKey;
+      html += `
+      <tr class="${isDanger ? 'danger' : f.income > 0 ? 'income-row' : ''}${isToday ? ' is-today' : ''}">
+        <td class="col-date">${g.m}/${p2(f.date.getDate())}</td>
         <td class="${dayClass}">${DAYS_KR[dow]}</td>
         <td class="col-in">${f.income > 0 ? fmtShort(f.income) : '-'}</td>
         <td class="col-out">${f.expense > 0 ? fmtShort(f.expense) : '-'}</td>
         <td class="col-bal${isDanger ? ' danger' : ''}">${fmtShort(f.balance)}</td>
         <td class="col-status">${isDanger ? '<span class="st-dot danger"></span>' : f.income ? '<span class="st-dot in"></span>' : f.expense ? '<span class="st-dot out"></span>' : ''}</td>
-      </tr>
-    `;
-  }
+      </tr>`;
+    }
+  });
+  if (!html) html = `<tr><td colspan="6" class="fc-empty">${_forecastFilter === 'danger' ? '1년 동안 위험한 날이 없어요' : '표시할 날이 없어요'}</td></tr>`;
 
   const el = document.getElementById('forecast-tbody');
-  if (el) el.innerHTML = html;
+  if (el) {
+    el.innerHTML = html;
+    if (!el.dataset.accordion) {
+      el.dataset.accordion = '1';
+      const toggle = (row) => {
+        const key = row.dataset.month;
+        _monthToggle.set(key, !row.classList.contains('open'));
+        renderForecastTable();
+      };
+      el.addEventListener('click', (e) => { const row = e.target.closest('tr.fc-month'); if (row) toggle(row); });
+      el.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const row = e.target.closest('tr.fc-month'); if (row) { e.preventDefault(); toggle(row); }
+      });
+    }
+  }
 }

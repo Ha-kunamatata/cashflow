@@ -469,7 +469,7 @@ function _renderDaySheet() {
         <span class="bs-day-sum-val green">${income > 0 ? fmtShort(income) : '없음'}</span>
       </div>
       <div class="bs-day-sum-chip">
-        <span class="bs-day-sum-lbl">순액</span>
+        <span class="bs-day-sum-lbl">남는 돈</span>
         <span class="bs-day-sum-val" style="color:${netColor}">${items.length ? fmtSigned(net) : '-'}</span>
       </div>`;
   }
@@ -1173,7 +1173,7 @@ export function initGeminiKeyUI() {
   if (input) {
     const stored = getGeminiKey();
     input.value = stored ? '••••••••••••••••••••' : '';
-    if (status) status.textContent = stored ? '✅ API 키가 저장되어 있습니다' : '키를 입력하면 AI 기능이 활성화됩니다';
+    if (status) status.textContent = stored ? 'API 키가 저장되어 있어요' : '키를 넣으면 AI 기능이 켜져요';
   }
 
   // AI insight card & FAB are always visible
@@ -1207,7 +1207,7 @@ export function saveGeminiKey() {
   document.body.classList.toggle('no-ai', !hasKey);
 
   if (input) input.value = hasKey ? '••••••••••••••••••••' : '';
-  if (status) status.textContent = hasKey ? '✅ API 키가 저장되었습니다' : 'API 키가 삭제되었습니다';
+  if (status) status.textContent = hasKey ? 'API 키를 저장했어요' : 'API 키를 지웠어요';
   showBadge(hasKey ? '✅ API 키 저장됨' : '🗑️ API 키 삭제됨');
 
   if (hasKey) {

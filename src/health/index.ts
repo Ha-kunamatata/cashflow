@@ -90,10 +90,10 @@ function undoable(mutate: () => void, msg: string) {
 // ---------- render ----------
 function syncText() {
   const s = getSyncState();
-  const base = '건강 기록은 구글 계정에 저장돼 휴대폰·PC에서 함께 쓸 수 있어요. 가계 공유 중이어도 건강 기록은 나만 볼 수 있어요.';
-  if (s === 'syncing') return `☁️ 동기화 중… ${base}`;
-  if (s === 'error') return `⚠️ 동기화 실패 — 인터넷 연결 후 자동으로 다시 시도해요. ${base}`;
-  if (s === 'synced') return `✅ 동기화됨. ${base}`;
+  const base = '건강 기록은 구글 계정에 저장돼 휴대폰과 PC에서 함께 쓸 수 있어요. 가계 공유 중이어도 건강 기록은 나만 볼 수 있어요.';
+  if (s === 'syncing') return `동기화 중이에요. ${base}`;
+  if (s === 'error') return `동기화하지 못했어요. 인터넷에 연결되면 다시 시도해요. ${base}`;
+  if (s === 'synced') return `동기화됐어요. ${base}`;
   return base;
 }
 

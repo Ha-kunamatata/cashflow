@@ -127,7 +127,7 @@ export function renderGoals() {
             ${g.targetDate ? `
               <div style="display:flex;gap:6px;align-items:center;margin-top:3px;flex-wrap:wrap">
                 <div class="goal-date">${g.targetDate.slice(0, 4)}년 ${parseInt(g.targetDate.slice(4), 10)}월 목표</div>
-                ${monthsLeft > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:6px;background:${urgency === 'urgent' ? 'color-mix(in srgb, var(--red2) 15%, transparent)' : urgency === 'warning' ? 'color-mix(in srgb, var(--yellow) 15%, transparent)' : 'rgba(255,255,255,0.07)'};color:${urgency === 'urgent' ? 'var(--red2)' : urgency === 'warning' ? 'var(--orange)' : 'var(--text3)'}">D-${daysLeft}</span>` : ''}
+                ${monthsLeft > 0 ? `<span style="font-size:11px;padding:1px 6px;border-radius:6px;background:${urgency === 'urgent' ? 'color-mix(in srgb, var(--red2) 15%, transparent)' : urgency === 'warning' ? 'color-mix(in srgb, var(--yellow) 15%, transparent)' : 'rgba(255,255,255,0.07)'};color:${urgency === 'urgent' ? 'var(--red2)' : urgency === 'warning' ? 'var(--orange)' : 'var(--text3)'}">D-${daysLeft}</span>` : ''}
               </div>` : ''}
           </div>
           <div style="display:flex;gap:6px;margin-left:auto;align-items:flex-start">
@@ -146,7 +146,7 @@ export function renderGoals() {
             ${_goalRing(pct, barColor, 64)}
           </div>
           <div style="flex:1;min-width:0">
-            <div style="font-size:10px;color:var(--text3);font-weight:700;letter-spacing:0.5px;margin-bottom:4px">저축 현황</div>
+            <div style="font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.5px;margin-bottom:4px">저축 현황</div>
             <div style="display:flex;align-items:baseline;gap:5px;flex-wrap:wrap">
               <span style="font-family:var(--mono);font-size:20px;font-weight:900;color:var(--accent2)">${fmtFull(saved)}</span>
               <span style="font-size:11px;color:var(--text3)">/ ${fmtShort(target)}</span>
@@ -159,11 +159,11 @@ export function renderGoals() {
         ${pct < 100 && monthsLeft > 0 ? `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
           <div style="padding:8px 10px;border-radius:10px;background:var(--bg3);border:1px solid var(--border)">
-            <div style="font-size:10px;color:var(--text3);font-weight:700;margin-bottom:3px">월 필요 저축액</div>
+            <div style="font-size:11px;color:var(--text3);font-weight:700;margin-bottom:3px">월 필요 저축액</div>
             <div style="font-family:var(--mono);font-size:14px;font-weight:900;color:${urgency === 'urgent' ? 'var(--red2)' : 'var(--text)'}">${fmtShort(monthlyRequired)}</div>
           </div>
           <div style="padding:8px 10px;border-radius:10px;background:var(--bg3);border:1px solid var(--border)">
-            <div style="font-size:10px;color:var(--text3);font-weight:700;margin-bottom:3px">남은 기간</div>
+            <div style="font-size:11px;color:var(--text3);font-weight:700;margin-bottom:3px">남은 기간</div>
             <div style="font-family:var(--mono);font-size:14px;font-weight:900;color:var(--text)">${monthsLeft}개월</div>
           </div>
         </div>
@@ -179,7 +179,7 @@ export function renderGoals() {
         <div class="goal-share-row" style="justify-content:space-between;align-items:center">
           <button class="goal-share-btn" data-share-id="${g.id}">${icon('link', 13)} ${g.sharedCode ? '코드 복사' : '공유 코드 만들기'}</button>
           ${g.sharedCode ? `<span class="goal-invite-code-inline">${escapeHtml(g.sharedCode)}</span>` : ''}
-          ${g.sharedFrom ? `<span style="font-size:10px;color:var(--text3)">${escapeHtml(g.sharedFrom)}님과 함께</span>` : ''}
+          ${g.sharedFrom ? `<span style="font-size:11px;color:var(--text3)">${escapeHtml(g.sharedFrom)}님과 함께</span>` : ''}
         </div>
       </div>`;
   }).join('');
