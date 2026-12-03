@@ -4,7 +4,7 @@
 import { icon, catIcon } from './icons';
 import { CAT_COLORS } from '../config';
 import { detectRecurringPatterns } from '../recurring';
-import { today, yyyymm, p2, fmtShort, fmtSigned, escapeHtml } from '../utils';
+import { today, yyyymm, p2, fmtFull, fmtShort, fmtSigned, escapeHtml } from '../utils';
 import { state } from '../state';
 import { getCards } from '../forecast';
 
@@ -39,11 +39,11 @@ function _renderRecurringHint() {
       <div style="display:flex;flex-direction:column;gap:6px">
         ${patterns.slice(0, 5).map(p => `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <span style="font-size:11px;color:var(--text2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(p.memo)} <span style="font-size:10px;color:var(--text3)">· 매월 ~${p.suggestedDay}일</span></span>
+            <span style="font-size:14px;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(p.memo)} <span style="font-size:12px;color:var(--text3)">매월 ${p.suggestedDay}일쯤</span></span>
             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-              <span style="font-size:11px;font-family:var(--mono);font-weight:700;color:var(--orange)">${fmtShort(p.avgAmount)}</span>
-              <button type="button" class="btn btn-ghost" data-recur-action="register" data-recur-memo="${escapeHtml(p.memo)}" data-recur-category="${escapeHtml(p.category)}" data-recur-amount="${p.avgAmount}" data-recur-day="${p.suggestedDay}" style="padding:3px 8px;font-size:10px;border-radius:8px"><div class="ripple-container"></div>등록</button>
-              <button type="button" class="btn btn-ghost" data-recur-action="dismiss" data-recur-memo="${escapeHtml(p.memo)}" style="padding:3px 6px;font-size:10px;border-radius:8px;color:var(--text3)"><div class="ripple-container"></div></button>
+              <span style="font-size:14px;font-weight:700;color:var(--text)">${fmtShort(p.avgAmount)}</span>
+              <button type="button" class="btn btn-ghost" data-recur-action="register" data-recur-memo="${escapeHtml(p.memo)}" data-recur-category="${escapeHtml(p.category)}" data-recur-amount="${p.avgAmount}" data-recur-day="${p.suggestedDay}" style="padding:6px 10px;min-height:0;font-size:12.5px;border-radius:9px"><div class="ripple-container"></div>등록</button>
+              <button type="button" class="btn btn-ghost" data-recur-action="dismiss" data-recur-memo="${escapeHtml(p.memo)}" style="padding:6px 10px;min-height:0;font-size:12.5px;border-radius:9px;color:var(--text3);background:transparent"><div class="ripple-container"></div>무시</button>
             </div>
           </div>`).join('')}
       </div>
@@ -134,7 +134,7 @@ export function renderEntries() {
         <div class="entries-summary-value" style="color:var(--red2)">${fmtShort(mExpense)}</div>
       </div>
       <div class="entries-summary-item">
-        <div class="entries-summary-label">순현금흐름</div>
+        <div class="entries-summary-label">남는 돈</div>
         <div class="entries-summary-value" style="color:${netFlow >= 0 ? 'var(--green2)' : 'var(--red2)'}">${fmtSigned(netFlow)}</div>
       </div>
     `;
@@ -202,22 +202,16 @@ export function renderEntries() {
     const repeatInfo = e.repeat === '매월' ? `매월 ${e.day}일` : e.repeat === '1회성' ? escapeHtml(e.date) : '격주';
 
     html += `
-      <div class="entry-item" style="${isEnded ? 'opacity:0.45' : ''}">
+      <div class="entry-item" data-id="${e.id}" role="button" tabindex="0" style="${isEnded ? 'opacity:0.45' : ''}">
         <div class="entry-left">
-          <div class="entry-dot" style="background:${CAT_COLORS[e.category] || '#64748b'};color:${CAT_COLORS[e.category] || '#64748b'}"></div>
+          <div class="entry-dot" style="background:${CAT_COLORS[e.category] || 'var(--k5t)'};color:${CAT_COLORS[e.category] || 'var(--k5t)'}"></div>
           <div class="entry-info">
             <div class="entry-name">${escapeHtml(e.name)}</div>
-            <div class="entry-meta">${escapeHtml(e.category)} · ${repeatInfo} ${cardBadge} ${endBadge}</div>
+            <div class="entry-meta">${escapeHtml(e.category)}, ${repeatInfo} ${cardBadge} ${endBadge}</div>
           </div>
         </div>
         <div class="entry-right">
-          <span class="entry-amount ${amtClass}">${e.type === 'income' ? '+' : '-'}${fmtShort(e.amount)}</span>
-          <button class="icon-btn edit" data-id="${e.id}">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
-              <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4z"/>
-            </svg>
-          </button>
+          <span class="entry-amount ${amtClass}">${e.type === 'income' ? '+' : '-'}${fmtFull(e.amount)}</span>
           <button class="icon-btn del" data-id="${e.id}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="3 6 5 6 21 6"/>

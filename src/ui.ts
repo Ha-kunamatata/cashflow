@@ -489,10 +489,10 @@ function _renderDaySheet() {
   }
 
   const cardMap: Record<string, { name: string; color: string }> = {};
-  (state.cards || []).forEach(c => { cardMap[c.id] = { name: c.name, color: c.color || '#6366f1' }; });
+  (state.cards || []).forEach(c => { cardMap[c.id] = { name: c.name, color: c.color || 'var(--c-accent)' }; });
 
   list.innerHTML = items.map((item, idx) => {
-    const col  = LEDGER_CAT_COLORS[item.category] || '#64748b';
+    const col  = LEDGER_CAT_COLORS[item.category] || 'var(--k5t)';
     const sign = item.type === 'expense' ? '-' : '+';
     const amtCls = item.type === 'expense' ? 'red' : 'green';
     const cardInfo = item.cardId && cardMap[item.cardId];
@@ -601,7 +601,8 @@ export function selectLedgerCat(catName) {
   _ledgerCategory = catName;
   _renderCatChips();
   _updateCatRow();
-  // 저장 버튼 누를 때 닫힘 (auto-close 제거)
+  // 고르면 바로 닫는다 (저장 버튼을 따로 누르지 않아도 되게)
+  setTimeout(() => closeSheet('ledger-cat-sheet'), 120);
 }
 
 function _updateCalcDisplay() {
@@ -783,11 +784,11 @@ function _renderPaymentSheet() {
   let html = opt('', icon('cash', 18), '현금', !_ledgerCardId);
   if (debitCards.length > 0) {
     html += `<div class="pay-section-label">체크카드</div>`;
-    html += debitCards.map(c => opt(c.id, '', escapeHtml(c.name), _ledgerCardId === c.id, c.color || '#6366f1')).join('');
+    html += debitCards.map(c => opt(c.id, '', escapeHtml(c.name), _ledgerCardId === c.id, c.color || 'var(--c-accent)')).join('');
   }
   if (creditCards.length > 0) {
     html += `<div class="pay-section-label">신용카드</div>`;
-    html += creditCards.map(c => opt(c.id, '', escapeHtml(c.name), _ledgerCardId === c.id, c.color || '#6366f1')).join('');
+    html += creditCards.map(c => opt(c.id, '', escapeHtml(c.name), _ledgerCardId === c.id, c.color || 'var(--c-accent)')).join('');
   }
   el.innerHTML = html;
 }
@@ -840,7 +841,7 @@ function _renderCardPicker() {
   const cashItem = `<button class="ledger-card-chip ${!_ledgerCardId ? 'active' : ''}" data-card-id="">현금</button>`;
   const cardItems = cards.map(c => {
     const sel = _ledgerCardId === c.id;
-    const dot = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c.color || '#6366f1'};margin-right:4px;vertical-align:middle;flex-shrink:0"></span>`;
+    const dot = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c.color || 'var(--c-accent)'};margin-right:4px;vertical-align:middle;flex-shrink:0"></span>`;
     return `<button class="ledger-card-chip ${sel ? 'active' : ''}" data-card-id="${escapeHtml(c.id)}">${dot}${escapeHtml(c.name)}</button>`;
   }).join('');
 
@@ -905,7 +906,7 @@ function _renderCatChips() {
 
   el.className = 'bs-cat-grid-3';
   el.innerHTML = cats.map(cat => {
-    const col = LEDGER_CAT_COLORS[cat] || '#64748b';
+    const col = LEDGER_CAT_COLORS[cat] || 'var(--k5t)';
     const sel  = cat === _ledgerCategory;
     return `<button class="bs-cat-card${sel ? ' bs-cat-selected' : ''}" data-cat="${escapeHtml(cat)}" style="--cat-col:${col}">
       <span class="bs-cat-card-icon">${subIcon(cat, 22)}</span>
@@ -1628,7 +1629,7 @@ export function openCardForm(id) {
   document.getElementById('card-form-title').textContent = card ? '카드 수정' : '카드 추가';
   document.getElementById('cf-name').value = card?.name || '';
   (document.getElementById('cf-type') as HTMLSelectElement).value = card?.type || 'debit';
-  document.getElementById('cf-color').value = card?.color || '#3b82f6';
+  document.getElementById('cf-color').value = card?.color || 'var(--c-accent)';
   document.getElementById('cf-payday').value = card?.payDay || 1;
   openSheet('card-form-overlay');
 }

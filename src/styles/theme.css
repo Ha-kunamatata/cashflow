@@ -524,3 +524,61 @@ body[data-theme] .tab-fade-in { animation: none !important; }
 /* 탭 전환은 짧은 페이드만 (위치 이동 없음) */
 body[data-theme] .page.active.nav-right, body[data-theme] .page.active.nav-left { animation: pageFade .16s ease both; }
 @keyframes pageFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── 17. 점검 반영 (1) ───────────────────────────────── */
+/* 상단 바 아래 첫 카드가 가려지지 않게 */
+body[data-theme] .page { padding-top: calc(78px + env(safe-area-inset-top, 0px)); }
+/* 활성 칩: 예전 그림자와 그라데이션을 지우고 보조 탭과 같은 모양으로 */
+body[data-theme] .filter-tab.active {
+  background: var(--c-accent-soft); background-image: none; box-shadow: none;
+  border-color: transparent; color: var(--c-accent-text); font-weight: 700;
+}
+/* 잔고를 가렸을 때는 잔고에 대한 평가 문구도 숨김 */
+body.bal-hidden #balance-insight { visibility: hidden; height: 0; margin: 0; }
+/* 홈 칩은 한 줄로 가로 스크롤 */
+body[data-theme] #home-chips { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 0 16px; }
+body[data-theme] #home-chips::-webkit-scrollbar { display: none; }
+body[data-theme] #home-chips > * { flex: none; }
+/* 고정 지출 요약 4칸 → 2x2 */
+body[data-theme] .entries-summary { display: grid !important; grid-template-columns: 1fr 1fr; }
+body[data-theme] .entries-summary-value { overflow: visible; text-overflow: clip; }
+/* 달력 칸 */
+body[data-theme] .ledger-day-expense, body[data-theme] .ledger-day-income { font-size: 11px; font-weight: 600; font-family: var(--ff); white-space: nowrap; }
+body[data-theme] .ledger-day-expense { color: var(--c-text2); }
+body[data-theme] .ledger-day-income { color: var(--c-pos); }
+body[data-theme] .ldf-pin { width: 5px; height: 5px; border-radius: 50%; padding: 0; background: var(--c-text4); display: inline-block; flex: none; }
+body[data-theme] .ledger-day-fixed { font-size: 10px; }
+/* 가계부 입력 시트의 분류 탭 글자 */
+body[data-theme] .bs-cat-group-label { font-size: 12.5px; font-weight: 600; }
+body[data-theme] .bs-cat-card-name { font-size: 12.5px; }
+/* FAB을 열면 뒤를 살짝 어둡게 */
+body[data-theme] #fab-backdrop { background: rgba(10,12,16,.32); }
+body[data-theme] .ledger-cal-summary { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+body[data-theme] .ledger-cal-sum-item { width: auto; min-width: 0; }
+
+/* ── 18. 점검 반영 (2) ───────────────────────────────── */
+/* 목록 안쪽 카드는 배경 없이 구분선으로 (카드 안 카드 정리) */
+body[data-theme] :is(.asset-item, .fixed-item) { background: transparent; border: 0; border-bottom: 1px solid var(--c-line); border-radius: 0; padding-left: 0; padding-right: 0; }
+body[data-theme] :is(.asset-item, .fixed-item):last-child { border-bottom: 0; }
+/* 위시: 순서 바꾸기 손잡이, 목표로 전환은 숨겨 행을 단순하게 */
+body[data-theme] .wish-drag-handle, body[data-theme] .wish-to-goal-btn { display: none; }
+/* 건강: 운동 요일 선택 */
+body[data-theme] .hl-dpick span { width: 40px; max-width: 40px; font-size: 13.5px; font-weight: 700; background: var(--c-surface2); border: 1.5px solid transparent; color: var(--c-text3); }
+body[data-theme] .hl-dpick input:checked + span { background: var(--c-accent-soft); border-color: var(--c-accent); color: var(--c-accent-text); }
+/* 건강: 체중 입력 빈 값은 옅게 */
+body[data-theme] .hl-w-field input::placeholder { color: var(--c-text4); }
+/* 상단 바 아바타가 '?'일 때도 아이콘처럼 */
+body[data-theme] .user-avatar-placeholder { font-size: 14px; }
+/* 목표 진행 막대 트랙 */
+body[data-theme] .goal-progress-track { background: var(--c-surface3); }
+/* 고정 항목 행: 누르면 수정, 금액은 차분하게, 삭제 아이콘은 옅게 */
+body[data-theme] .entry-item { cursor: pointer; padding: 14px 16px; }
+body[data-theme] .entry-name { font-size: 15px; font-weight: 700; color: var(--c-text); }
+body[data-theme] .entry-meta { font-size: 12.5px; color: var(--c-text3); }
+body[data-theme] .entry-amount { font-size: 15.5px; font-weight: 700; font-family: var(--ff); color: var(--c-text); }
+body[data-theme] .entry-amount.income, body[data-theme] .entry-amount.green { color: var(--c-pos); }
+body[data-theme] .entry-item .icon-btn.del { background: transparent; color: var(--c-text4); }
+body[data-theme] .entry-dot { box-shadow: none; }
+.setting-input-wrap { display: inline-flex; align-items: center; gap: 6px; }
+.setting-input-wrap .setting-input { width: 130px; text-align: right; }
+.setting-unit { font-size: 14px; color: var(--c-text2); font-weight: 600; }

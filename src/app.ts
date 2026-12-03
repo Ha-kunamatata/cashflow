@@ -830,6 +830,7 @@ function _applyBalanceVisibility() {
   const eyeClosed = document.getElementById('balance-eye-closed');
   const topbarBal = document.getElementById('topbar-balance');
   if (!balEl) return;
+  document.body.classList.toggle('bal-hidden', _balHidden);
   if (_balHidden) {
     balEl.style.display = 'none';
     if (maskEl) maskEl.style.display = '';
@@ -928,8 +929,9 @@ document.getElementById('form-overlay')?.addEventListener('click', closeFormIfOu
 
 // 수입/지출 목록 이벤트 위임
 document.getElementById('entries-list')?.addEventListener('click', (e) => {
-  const editBtn = e.target.closest('.icon-btn.edit');
   const delBtn = e.target.closest('.icon-btn.del');
+  // 행 아무 곳이나 누르면 수정 (삭제 버튼 제외)
+  const editBtn = delBtn ? null : (e.target.closest('.icon-btn.edit') || e.target.closest('.entry-item[data-id]'));
   if (editBtn?.dataset.id) editEntry(editBtn.dataset.id);
   if (delBtn?.dataset.id) deleteEntry(delBtn.dataset.id);
 });
@@ -1004,7 +1006,7 @@ function _renderInlinePanel(dk) {
   const income  = items.filter(i => i.type === 'income' ).reduce((s, i) => s + i.amount, 0);
 
   const itemsHtml = items.length ? items.map(item => {
-    const col  = LEDGER_CAT_COLORS[item.category] || '#64748b';
+    const col  = LEDGER_CAT_COLORS[item.category] || 'var(--k5t)';
     const sign = item.type === 'expense' ? '-' : '+';
     const amtCls = item.type === 'expense' ? 'red' : 'green';
     return `<div class="lday-card-wrap" data-id="${item.id}">
@@ -1042,9 +1044,9 @@ function _renderInlinePanel(dk) {
   const catSummaryHtml = expense > 0 && topCats.length > 1 ? `
     <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
       ${topCats.map(([cat, amt]) => {
-        const col = LEDGER_CAT_COLORS[cat] || '#64748b';
+        const col = LEDGER_CAT_COLORS[cat] || 'var(--k5t)';
         const pct = Math.round((amt / expense) * 100);
-        return `<div style="display:flex;align-items:center;gap:4px;background:${col}18;border-radius:8px;padding:3px 8px">
+        return `<div style="display:flex;align-items:center;gap:4px;background:color-mix(in srgb, ${col} 12%, transparent);border-radius:8px;padding:3px 8px">
           <span style="width:6px;height:6px;border-radius:50%;background:${col};flex-shrink:0"></span>
           <span style="font-size:10px;font-weight:700;color:${col}">${escapeHtml(cat)}</span>
           <span style="font-size:10px;color:var(--text3)">${pct}%</span>
@@ -2074,7 +2076,7 @@ document.getElementById('report-cat-trend-chips')?.addEventListener('click', (e)
       const dayInc = dayItems.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
 
       const cardsHtml = dayItems.map(item => {
-        const col = LEDGER_CAT_COLORS[item.category] || '#64748b';
+        const col = LEDGER_CAT_COLORS[item.category] || 'var(--k5t)';
         const sign = item.type === 'expense' ? '-' : '+';
         const amtColor = item.type === 'expense' ? 'var(--red2)' : 'var(--green2)';
         return `<div class="search-result-card" data-dk="${dk}">

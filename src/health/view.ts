@@ -220,7 +220,7 @@ function weightCard(h: HealthData, ui: UIState) {
         <button type="button" class="hl-step" data-hact="w-step" data-n="-0.1" aria-label="0.1kg 빼기">${icon('minus')}</button>
         <label class="hl-w-field">
           <input name="w" type="number" inputmode="decimal" step="0.1" min="20" max="400" enterkeyhint="done"
-            value="${w ?? ''}" placeholder="${prev ? kg(prev.w) : '00.0'}" aria-label="체중 (kg)" autocomplete="off">
+            value="${w ?? ''}" placeholder="${prev ? kg(prev.w) : '0.0'}" aria-label="체중 (kg)" autocomplete="off">
           <span class="w-unit">kg</span>
         </label>
         <button type="button" class="hl-step" data-hact="w-step" data-n="0.1" aria-label="0.1kg 더하기">${icon('plus')}</button>
@@ -658,7 +658,7 @@ export function viewExercise(h: HealthData, ui: UIState) {
           <div class="quick">
             <button type="button" class="hl-link" data-hact="days" data-v="all">매일</button>
             <button type="button" class="hl-link" data-hact="days" data-v="weekday">평일</button>
-            <button type="button" class="hl-link" data-hact="days" data-v="mwf">월·수·금</button>
+            <button type="button" class="hl-link" data-hact="days" data-v="mwf">월수금</button>
             <button type="button" class="hl-link" data-hact="days" data-v="weekend">주말</button>
           </div>
         </fieldset>

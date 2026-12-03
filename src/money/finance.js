@@ -18,7 +18,9 @@ function _fmtPrice(price, currency) {
   if (currency === 'USD') return price < 10 ? price.toFixed(4) : price < 1000 ? price.toFixed(2) : price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return price.toFixed(2);
 }
-function _currSym(currency) { return { KRW: '₩', USD: '$', EUR: '€', GBP: '£' }[currency] || ''; }
+function _currSym(currency) { return { USD: '$', EUR: '€', GBP: '£' }[currency] || ''; }
+// 원화는 기호 없이 뒤에 '원'을 붙인다
+function _unit(currency) { return currency === 'KRW' || !currency ? '원' : ''; }
 function _numFmt(n) { return Math.abs(n) >= 1e8 ? (n/1e8).toFixed(1)+'억' : Math.abs(n) >= 1e4 ? (n/1e4).toFixed(0)+'만' : n.toLocaleString('ko-KR'); }
 function _mktBadge(market) {
   const m = { KRX:'<span class="fin-mkt-badge krx">KRX</span>', US:'<span class="fin-mkt-badge us">US</span>', CRYPTO:'<span class="fin-mkt-badge crypto">₿</span>', OTHER:'<span class="fin-mkt-badge other">기타</span>' };
@@ -173,7 +175,7 @@ function _renderHoldingCard(item, totalCurrent) {
   if (data?.price != null) {
     const ps = _fmtPrice(data.price, curr);
     priceRow = `<div class="fin-hc-price-row">
-      <span class="fin-hc-price">${cs}${ps}</span>
+      <span class="fin-hc-price">${cs}${ps}${_unit(curr)}</span>
       ${data.updatedOn ? `<span class="fin-hc-chg flat">${escapeHtml(data.updatedOn.slice(5).replace('-', '.'))} 기준</span>` : ''}
     </div>`;
 
@@ -184,8 +186,8 @@ function _renderHoldingCard(item, totalCurrent) {
     const pCls = pnl >= 0 ? 'up' : 'down';
     const pSign = pnl >= 0 ? '+' : '';
     pnlRow = `<div class="fin-hc-pnl-row">
-      <span class="fin-hc-eval">평가 ${cs}${_fmtPrice(currentVal, curr)}</span>
-      <span class="fin-hc-pnl ${pCls}">${pSign}${_fmtPrice(Math.abs(pnl), curr)} <span class="fin-hc-pnl-pct">(${pSign}${pnlPct.toFixed(1)}%)</span></span>
+      <span class="fin-hc-eval">평가금액 ${cs}${_fmtPrice(currentVal, curr)}${_unit(curr)}</span>
+      <span class="fin-hc-pnl ${pCls}">${pSign}${_fmtPrice(Math.abs(pnl), curr)}${_unit(curr)} <span class="fin-hc-pnl-pct">(${pSign}${pnlPct.toFixed(1)}%)</span></span>
     </div>`;
 
     if (totalCurrent > 0) {
@@ -205,7 +207,7 @@ function _renderHoldingCard(item, totalCurrent) {
         <div class="fin-hc-info">
           <div class="fin-hc-name">${escapeHtml(name)}</div>
           <div class="fin-hc-meta">${_mktBadge(item.market)}<span class="fin-hc-ticker">${escapeHtml(item.symbol)}</span><span class="fin-hc-qty">${qty.toLocaleString()}주</span></div>
-          <div class="fin-hc-avg">평균단가 ${cs}${_fmtPrice(avg, curr)}</div>
+          <div class="fin-hc-avg">평균단가 ${cs}${_fmtPrice(avg, curr)}${_unit(curr)}</div>
         </div>
         <div class="fin-hc-right">
           ${priceRow}
@@ -231,7 +233,7 @@ function _renderWatchCard(item) {
     const cs = _currSym(curr);
     const ps = _fmtPrice(data.price, curr);
     priceBlock = `<div class="fin-wc-price-wrap">
-      <div class="fin-wc-price">${cs}${ps}</div>
+      <div class="fin-wc-price">${cs}${ps}${_unit(curr)}</div>
       ${data.updatedOn ? `<div class="fin-wc-chg flat">${escapeHtml(data.updatedOn.slice(5).replace('-', '.'))} 기준</div>` : ''}
     </div>`;
   } else {

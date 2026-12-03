@@ -1,13 +1,14 @@
 // ════════════════════════════════════════════════════════
 // money/report.js — 통계 리포트
 // ════════════════════════════════════════════════════════
+import { CAT_COLORS, LEDGER_CAT_COLORS } from '../config';
 import { icon } from './icons';
 import { getMonthBudget, getMonthActual } from '../budget';
 import { computeStreak } from '../streak';
 import { today, yyyymm, p2, fmtShort, fmtSigned, escapeHtml } from '../utils';
 import { state } from '../state';
 import { hasGeminiKey, renderMarkdown, getWeeklyCoachingInsight } from '../ai';
-import { getLedgerMonth } from './ledgerData';
+import { getLedgerMonth, getMonthCashflow } from './ledgerData';
 
 let _annualReviewYear = null;
 let _annualReviewListenerReady = false;
@@ -16,15 +17,10 @@ let _annualReviewListenerReady = false;
 // 리포트 탭 (고퀄리티 전면 개편)
 // ════════════════════════════════════════════════════════
 
-// 카테고리 컬러 팔레트 (확장)
-const REPORT_CAT_COLORS = {
-  '월급': '#34d399', '부수입': '#6ee7b7', '이자': '#a7f3d0',
-  '카드': '#f87171', '할부': '#fb923c', '공과금': '#facc15',
-  '보험': '#c084fc', '식비': '#60a5fa', '교통': '#38bdf8',
-  '통신': '#a78bfa', '구독': '#f472b6', '기타지출': '#94a3b8',
-  '주거': '#fbbf24', '의료': '#4ade80', '문화': '#e879f9',
-  '교육': '#22d3ee', '생활': '#fb923c', '저축': '#34d399',
-};
+// 차트 팔레트: 테마 토큰. 도넛과 범례는 큰 순서대로 이 색을 쓴다
+const CHART_PALETTE = ['var(--k1t)', 'var(--k0t)', 'var(--k2t)', 'var(--k4t)', 'var(--k3t)', 'var(--k5t)'];
+const _pal = (i) => CHART_PALETTE[i % CHART_PALETTE.length];
+const _catTone = (cat) => CAT_COLORS[cat] || LEDGER_CAT_COLORS[cat] || 'var(--k5t)';
 
 function _calcHealthScore(cf) {
   const { income, expense } = cf;
@@ -76,30 +72,20 @@ function _calcHealthScore(cf) {
 }
 
 function _calcMonthCF(d) {
-  const ym = yyyymm(d);
-  const ymStr = String(ym);
-  const income = state.entries
-    .filter((e) => e.type === 'income' && e.repeat === '매월')
-    .reduce((s, e) => s + e.amount, 0);
-  const fixedExp = state.entries
-    .filter((e) => e.type === 'expense' && e.repeat === '매월' && (!e.endMonth || parseInt(e.endMonth, 10) >= ym))
-    .reduce((s, e) => s + e.amount, 0);
-  const cd = state.cardData[ymStr] || {};
-  const ledger = getLedgerMonth(d.getFullYear(), d.getMonth());
-  const expense = fixedExp + (cd.hyundai || 0) + (cd.kookmin || 0) + ledger.expense;
-  return { income, expense, net: income - expense, ym };
+  const cf = getMonthCashflow(d.getFullYear(), d.getMonth());
+  return { income: cf.income, expense: cf.expense, net: cf.net, ym: cf.ym };
 }
 
 function _buildDonutSvg(cats, total, R = 52, CX = 60, CY = 60) {
   if (!cats.length || total === 0) return '';
   let paths = '', angle = -Math.PI / 2;
-  cats.forEach(([cat, amt]) => {
+  cats.forEach(([, amt], ci) => {
     const pct = amt / total;
     const a = pct * 2 * Math.PI;
     const x1 = CX + R * Math.cos(angle), y1 = CY + R * Math.sin(angle);
     const x2 = CX + R * Math.cos(angle + a), y2 = CY + R * Math.sin(angle + a);
     const large = a > Math.PI ? 1 : 0;
-    const col = REPORT_CAT_COLORS[cat] || '#64748b';
+    const col = _pal(ci);
     paths += `<path d="M${CX},${CY} L${x1.toFixed(1)},${y1.toFixed(1)} A${R},${R} 0 ${large},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${col}" opacity="0.88"/>`;
     angle += a;
   });
@@ -157,14 +143,14 @@ export function _renderHeatmap(year) {
     }
 
     const col4 = intensity === 0 ? 'var(--bg4)' :
-      intensity < 0.33 ? '#1e4620' : intensity < 0.66 ? '#296b30' : '#2ea043';
+      intensity < 0.33 ? 'color-mix(in srgb, var(--c-accent) 35%, var(--bg3))' : intensity < 0.66 ? 'color-mix(in srgb, var(--c-accent) 65%, var(--bg3))' : 'var(--c-accent)';
     const x = col * (cellSize + gap);
     const y = row * (cellSize + gap);
     cells += `<rect x="${x}" y="${y + 14}" width="${cellSize}" height="${cellSize}" rx="2" fill="${col4}" opacity="${exp > 0 ? '0.92' : '0.4'}"><title>${dk}: ${exp > 0 ? fmtShort(exp) : '기록 없음'}</title></rect>`;
   }
 
   const labels = monthLabels.map(({ col, label }) =>
-    `<text x="${col * (cellSize + gap)}" y="11" fill="var(--text3)" font-size="9" font-family="monospace">${label}</text>`
+    `<text x="${col * (cellSize + gap)}" y="11" fill="var(--text3)" font-size="10" font-family="Pretendard Variable,Pretendard,sans-serif">${label}</text>`
   ).join('');
 
   el.innerHTML = `<svg width="${W}" height="${H + 14}" viewBox="0 0 ${W} ${H + 14}" style="overflow:visible">${labels}${cells}</svg>`;
@@ -240,7 +226,7 @@ function _renderTrendChart() {
     return;
   }
 
-  const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444'];
+  const COLORS = CHART_PALETTE;
   const W = 320, H = 80, PAD = { t: 10, b: 24, l: 40, r: 10 };
   const innerW = W - PAD.l - PAD.r;
   const innerH = H - PAD.t - PAD.b;
@@ -253,7 +239,7 @@ function _renderTrendChart() {
   let paths = '', dots = '', labels = '';
 
   labels = months.map((m, i) =>
-    `<text x="${PAD.l + i * stepX}" y="${H}" fill="var(--text3)" font-size="8" text-anchor="middle" font-family="monospace">${m.label}</text>`
+    `<text x="${PAD.l + i * stepX}" y="${H}" fill="var(--text3)" font-size="8" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif">${m.label}</text>`
   ).join('');
 
   _trendSelectedCats.forEach((cat, ci) => {
@@ -372,12 +358,12 @@ export function renderReport() {
   if (netEl) {
     const isLight = document.body.classList.contains('light-theme');
     const maxAmt = Math.max(...months.flatMap(m => [m.income, m.expense]), 1);
-    const W = 560, H = 186;
-    const pT = 14, pR = 12, pB = 52, pL = 48; // 좌측 Y축 공간 48px
+    const W = 340, H = 220;
+    const pT = 34, pR = 6, pB = 30, pL = 44; // 위쪽은 범례 자리
     const chartW = W - pL - pR;
     const chartH = H - pT - pB;
     const mW = chartW / months.length;
-    const bW = Math.min(mW * 0.36, 28);
+    const bW = Math.min(mW * 0.3, 16);
     const gap = 5;
 
     const gridCol  = isLight ? 'color-mix(in srgb, var(--accent) 8%, transparent)'  : 'rgba(255,255,255,0.07)';
@@ -398,7 +384,7 @@ export function renderReport() {
       // 그리드 라인
       grid += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="${gridCol}" stroke-width="1" stroke-dasharray="3 4"/>`;
       // Y축 눈금 텍스트 (우측 정렬, 바와 겹치지 않음)
-      grid += `<text x="${pL - 5}" y="${(parseFloat(y) + 3.5).toFixed(1)}" text-anchor="end" font-size="9" fill="${labelCol}" font-family="${FONT}">${fmtShort(val)}</text>`;
+      grid += `<text x="${pL - 5}" y="${(parseFloat(y) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="${labelCol}" font-family="${FONT}">${fmtShort(val)}</text>`;
     }
 
     // ── 바 + 하단 이중 라벨 ──────────────────────────────
@@ -418,25 +404,19 @@ export function renderReport() {
 
       // 하단 라벨 1: 월 이름
       const monthY = (baseY + 18).toFixed(1);
-      labels += `<text x="${cx.toFixed(1)}" y="${monthY}" text-anchor="middle" font-size="10.5" fill="${labelCol}" font-family="${FONT}" font-weight="700">${m.label}</text>`;
+      labels += `<text x="${cx.toFixed(1)}" y="${monthY}" text-anchor="middle" font-size="12" fill="${labelCol}" font-family="${FONT}" font-weight="700">${m.label}</text>`;
 
-      // 하단 라벨 2: 순현금 (+/-) — 월 이름 아래
-      const net     = m.income - m.expense;
-      const netSign = net >= 0 ? '+' : '';
-      const netCol  = net >= 0
-        ? (isLight ? 'rgba(22,163,74,0.9)' : 'color-mix(in srgb, var(--green2) 90%, transparent)')
-        : (isLight ? 'color-mix(in srgb, var(--red2) 90%, transparent)' : 'color-mix(in srgb, var(--red2) 90%, transparent)');
-      const netY = (baseY + 34).toFixed(1);
-      labels += `<text x="${cx.toFixed(1)}" y="${netY}" text-anchor="middle" font-size="9" fill="${netCol}" font-family="${FONT}" font-weight="700">${netSign}${fmtShort(net)}</text>`;
+
+      
     });
 
     // ── 범례 (우상단) ────────────────────────────────────
     const lx = W - pR;
     const legend = `
-      <circle cx="${lx-76}" cy="12" r="4.5" fill="${incCol}"/>
-      <text x="${lx-68}" y="16" font-size="10" fill="${labelCol}" font-family="${FONT}">수입</text>
-      <circle cx="${lx-36}" cy="12" r="4.5" fill="${expCol}"/>
-      <text x="${lx-28}" y="16" font-size="10" fill="${labelCol}" font-family="${FONT}">지출</text>`;
+      <circle cx="${lx-84}" cy="12" r="4.5" fill="${incCol}"/>
+      <text x="${lx-74}" y="16" font-size="12" fill="${labelCol}" font-family="${FONT}">수입</text>
+      <circle cx="${lx-38}" cy="12" r="4.5" fill="${expCol}"/>
+      <text x="${lx-28}" y="16" font-size="12" fill="${labelCol}" font-family="${FONT}">지출</text>`;
 
     netEl.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${grid}${bars}${labels}${legend}</svg>`;
   }
@@ -454,8 +434,8 @@ export function renderReport() {
       donutEl.innerHTML = '<div class="empty-state" style="padding:16px 0">지출 항목 없음</div>';
     } else {
       const svgPaths = _buildDonutSvg(cats, total, 44, 52, 52);
-      const legend = cats.slice(0, 5).map(([cat, amt]) => {
-        const col = REPORT_CAT_COLORS[cat] || '#64748b';
+      const legend = cats.slice(0, 5).map(([cat, amt], li) => {
+        const col = _pal(li);
         const pct = Math.round((amt / total) * 100);
         return `<div class="report-cat-legend-row">
           <span style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block;flex-shrink:0"></span>
@@ -487,7 +467,7 @@ export function renderReport() {
     } else {
       const maxAmt2 = expEntries[0].amount;
       topEl.innerHTML = expEntries.map((e, i) => {
-        const col = REPORT_CAT_COLORS[e.category] || '#64748b';
+        const col = _catTone(e.category);
         const pct = Math.round((e.amount / maxAmt2) * 100);
         return `<div class="report-top-item">
           <span class="report-top-rank">${i + 1}</span>
@@ -701,7 +681,7 @@ export function renderReportCatModal() {
 
   const svgPaths = _buildDonutSvg(cats, total, 68, 80, 80);
   const rows = cats.map(([cat, amt], i) => {
-    const col = REPORT_CAT_COLORS[cat] || '#64748b';
+    const col = _pal(i);
     const pct = Math.round((amt / total) * 100);
     return `<div class="report-modal-cat-row" style="animation-delay:${i * 40}ms">
       <span style="width:10px;height:10px;border-radius:50%;background:${col};flex-shrink:0;margin-top:3px"></span>
@@ -723,8 +703,8 @@ export function renderReportCatModal() {
   el.innerHTML = `
     <div style="display:flex;flex-direction:column;align-items:center;padding:16px 0 8px">
       <svg width="160" height="160" viewBox="0 0 160 160">${svgPaths}
-        <text x="80" y="76" fill="var(--text)" font-size="11" text-anchor="middle" font-family="monospace" font-weight="700">총 지출</text>
-        <text x="80" y="91" fill="var(--accent2)" font-size="13" text-anchor="middle" font-family="monospace" font-weight="900">${fmtShort(total)}</text>
+        <text x="80" y="76" fill="var(--text)" font-size="11" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif" font-weight="700">총 지출</text>
+        <text x="80" y="91" fill="var(--accent2)" font-size="13" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif" font-weight="900">${fmtShort(total)}</text>
       </svg>
     </div>
     <div style="padding:0 4px 16px;display:flex;flex-direction:column;gap:10px">${rows}</div>`;

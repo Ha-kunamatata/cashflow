@@ -8,7 +8,7 @@ import { computeStreak } from '../streak';
 import { today, dateKey, yyyymm, p2, fmtFull, fmtShort, fmtSigned, animateNumber, escapeHtml } from '../utils';
 import { state, save } from '../state';
 import { buildForecast } from '../forecast';
-import { getLedgerDay, getLedgerMonth } from './ledgerData';
+import { getLedgerDay, getLedgerMonth, getMonthCashflow } from './ledgerData';
 
 // 주간 요약 카드
 // ════════════════════════════════════════════════════════
@@ -176,23 +176,23 @@ export function renderHome() {
   // ── 이번달 가계부 통계 (잔고 카드 내 3분할) ──────────────
   const heroStatsEl = document.getElementById('hero-month-stats');
   if (heroStatsEl) {
-    const { expense: mExp, income: mInc } = getLedgerMonth(today().getFullYear(), today().getMonth());
-    const savRate = mInc > 0 ? Math.max(0, Math.round((1 - mExp / mInc) * 100)) : (mExp === 0 ? 0 : -1);
+    const cf = getMonthCashflow(today().getFullYear(), today().getMonth());
+    const mInc = cf.income, mExp = cf.expense;
     heroStatsEl.innerHTML = `
       <div class="hero-stats-row">
         <div class="hero-stat-item">
-          <div class="hero-stat-lbl">이번달 수입</div>
-          <div class="hero-stat-val pos">+${mInc > 0 ? mInc.toLocaleString('ko-KR') : '0'}</div>
+          <div class="hero-stat-lbl">이번 달 수입</div>
+          <div class="hero-stat-val pos">${fmtShort(mInc)}</div>
         </div>
         <div class="hero-stat-sep"></div>
         <div class="hero-stat-item">
-          <div class="hero-stat-lbl">이번달 지출</div>
-          <div class="hero-stat-val">-${mExp > 0 ? mExp.toLocaleString('ko-KR') : '0'}</div>
+          <div class="hero-stat-lbl">이번 달 지출</div>
+          <div class="hero-stat-val">${fmtShort(mExp)}</div>
         </div>
         <div class="hero-stat-sep"></div>
         <div class="hero-stat-item">
           <div class="hero-stat-lbl">저축률</div>
-          <div class="hero-stat-val">${savRate >= 0 ? savRate + '%' : '-'}</div>
+          <div class="hero-stat-val">${cf.savingsRate === null ? '—' : cf.savingsRate + '%'}</div>
         </div>
       </div>`;
   }
@@ -329,15 +329,13 @@ export function renderHome() {
       const rows = recent.map((item, i) => {
         const label = item.memo || item.category || '기타';
         const dateStr = _relDay(item._dk);
-        const quickData = JSON.stringify({ type: item.type, category: item.category, amount: item.amount, memo: item.memo || '' });
         return `<div class="recent-tx-row stagger-item" style="${i > 0 ? 'border-top:1px solid var(--border);' : ''}--stagger-idx:${i}">
           ${catIcon(item.category, item.memo, item.type)}
           <div class="recent-tx-info">
             <div class="recent-tx-name">${escapeHtml(label)}</div>
             <div class="recent-tx-meta">${dateStr}<span class="meta-gap"></span>${escapeHtml((item.category || '').split('/')[0])}</div>
           </div>
-          <div class="recent-tx-amount ${item.type === 'income' ? 'green' : 'red'}">${item.type === 'income' ? '+' : '-'}${fmtShort(item.amount)}</div>
-          <button class="btn-quick-add" data-item='${quickData.replace(/'/g, "&#39;")}' title="오늘 똑같이 추가" style="flex-shrink:0;margin-left:8px;width:28px;height:28px;border-radius:8px;border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);background:color-mix(in srgb, var(--accent) 10%, transparent);color:var(--accent2);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1">+</button>
+          <div class="recent-tx-amount ${item.type === 'income' ? 'green' : 'red'}">${item.type === 'income' ? '+' : '-'}${fmtFull(item.amount)}</div>
         </div>`;
       }).join('');
       recentEl.innerHTML = `
@@ -369,7 +367,7 @@ export function renderHome() {
       return `
         <div class="event-row stagger-item" data-forecast-idx="${i}" style="--stagger-idx:${Math.min(i,8)}">
           <div class="event-left">
-            <span class="event-date">${f.date.getMonth() + 1}/${p2(f.date.getDate())}</span>
+            <span class="event-date">${f.date.getMonth() + 1}월 ${f.date.getDate()}일</span>
             <span class="event-day" style="${dayColor}">${DAYS_KR[dow]}</span>
             <div class="event-tags">
               ${f.events
@@ -414,8 +412,9 @@ function _renderMonthlyRecap() {
   const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const prevY = prevDate.getFullYear();
   const prevM = prevDate.getMonth();
-  const { expense, income, catTotals } = getLedgerMonth(prevY, prevM);
-  const savRate = income > 0 ? Math.max(0, Math.round(((income - expense) / income) * 100)) : 0;
+  const pcf = getMonthCashflow(prevY, prevM);
+  const { expense, income, catTotals } = pcf;
+  const savRate = pcf.savingsRate === null ? 0 : pcf.savingsRate;
   const topCat = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
   const markSeen = () => { state.lastSeenMonth = currentYm; save(); };
 

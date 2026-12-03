@@ -62,7 +62,6 @@
 <div class="topbar" id="topbar" style="display:none">
   <div class="topbar-left" id="btn-topbar-home" style="cursor:pointer" role="button" tabindex="0" aria-label="홈으로 이동">
     <div class="topbar-title">잘살자</div>
-    <div class="topbar-sub">let's live well</div>
   </div>
   <div class="space-switch" role="group" aria-label="공간 전환">
     <button type="button" data-space="money" class="on" aria-pressed="true">자금</button>
@@ -544,8 +543,8 @@
       <div class="card">
         <div class="card-title">기본 설정</div>
         <div class="setting-row">
-          <div><div class="setting-label">위험 기준선</div><div class="setting-sub">이 금액 아래면 빨간색 경고</div></div>
-          <input class="setting-input" type="number" id="setting-danger" value="100000" inputmode="numeric">
+          <div><div class="setting-label">위험 기준선</div><div class="setting-sub">잔고가 이 금액보다 적어질 것 같으면 알려 드려요</div></div>
+          <span class="setting-input-wrap"><input class="setting-input" type="number" id="setting-danger" value="100000" inputmode="numeric" step="10000"><span class="setting-unit">원</span></span>
         </div>
         <div class="setting-row theme-row">
           <div><div class="setting-label">화면 테마</div><div class="setting-sub">이 계정의 모든 기기에 같이 적용돼요</div></div>
@@ -568,7 +567,7 @@
         <div id="household-section"></div>
       </div>
       <details class="card advanced-card">
-        <summary class="card-title advanced-summary">고급 기능 <span class="setting-sub" style="font-weight:600">AI 분석 (Gemini API 키 필요)</span></summary>
+        <summary class="card-title advanced-summary">고급 기능 <span class="setting-sub" style="font-weight:600">AI 소비 분석, 영수증 인식</span></summary>
         <div class="setting-sub" style="margin:4px 0 12px;line-height:1.6">본인의 Google Gemini API 키를 등록하면 AI 소비 분석, 영수증 인식, AI 도우미가 켜져요. 키는 이 기기에만 저장되고, 분석할 때 가계부 내용이 Google로 전송돼요.</div>
         <div class="card-title" style="font-size:13px">Gemini API 키
 
@@ -599,11 +598,11 @@
       <div class="card">
         <div class="card-title">데이터 관리</div>
         <div style="display:flex;flex-direction:column;gap:8px">
-          <button class="btn" id="btn-export" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>📤 내보내기 (JSON)</button>
-          <button class="btn" id="btn-export-csv" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>📊 내보내기 (Excel/CSV)</button>
-          <button class="btn" id="btn-import" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>📥 데이터 가져오기 (JSON)</button>
+          <button class="btn" id="btn-export" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>백업 파일 내보내기 (JSON)</button>
+          <button class="btn" id="btn-export-csv" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>엑셀용 내보내기 (CSV)</button>
+          <button class="btn" id="btn-import" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>백업 파일 불러오기</button>
           <input type="file" id="import-file" accept=".json" style="display:none">
-          <button class="btn" id="btn-reset" style="padding:12px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:var(--red2);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>🗑️ 전체 초기화</button>
+          <button class="btn" id="btn-reset" style="padding:12px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:var(--red2);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>자금 기록 전체 초기화</button>
         </div>
       </div>
       <div class="card">
@@ -870,7 +869,7 @@
         </span>
       </button>
       <div class="bs-info-row bs-memo-row">
-        <span class="bs-info-label">거래처</span>
+        <span class="bs-info-label">메모</span>
         <div style="flex:1;position:relative">
           <input class="bs-memo-input" id="ledger-item-memo" type="text" placeholder="입력하세요" autocomplete="off">
           <div id="memo-suggestions" class="memo-suggestions"></div>

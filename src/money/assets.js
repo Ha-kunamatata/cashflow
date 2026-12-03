@@ -31,16 +31,16 @@ export function renderAssets() {
       const x2 = CX + R * Math.cos(angle + a);
       const y2 = CY + R * Math.sin(angle + a);
       const large = a > Math.PI ? 1 : 0;
-      const col = PURPOSE_COLORS[purpose] || '#64748b';
+      const col = PURPOSE_COLORS[purpose] || 'var(--k5t)';
       donutSvg += `<path d="M${CX},${CY} L${x1.toFixed(1)},${y1.toFixed(1)} A${R},${R} 0 ${large},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${col}" opacity="0.88"/>`;
       angle += a;
     });
     donutSvg += `<circle cx="${CX}" cy="${CY}" r="24" fill="var(--bg2)"/>`;
-    donutSvg += `<text x="${CX}" y="${CY + 4}" fill="var(--text)" font-size="9" text-anchor="middle" font-family="monospace" font-weight="700">${fmtShort(total)}</text>`;
+    donutSvg += `<text x="${CX}" y="${CY + 4}" fill="var(--text)" font-size="9" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif" font-weight="700">${fmtShort(total)}</text>`;
   }
 
   const purposeLegend = purposes.map(([p, amt]) => {
-    const col = PURPOSE_COLORS[p] || '#64748b';
+    const col = PURPOSE_COLORS[p] || 'var(--k5t)';
     return `<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2)">
       <span style="width:8px;height:8px;border-radius:50%;background:${col};flex-shrink:0"></span>
       <span>${escapeHtml(p)}</span>
@@ -51,14 +51,14 @@ export function renderAssets() {
   // Asset list
   const assetItems = assets.map(a => {
     const typeInfo = ASSET_TYPES[a.type] || ASSET_TYPES.other;
-    const col = PURPOSE_COLORS[a.purpose] || '#64748b';
+    const col = PURPOSE_COLORS[a.purpose] || 'var(--k5t)';
     return `
       <div class="asset-card">
         <div class="asset-icon cat-ic ${ASSET_TONE[a.type] || 'k5'}">${icon(ASSET_ICON[a.type] || 'box', 19)}</div>
         <div class="asset-info">
           <div class="asset-name">${escapeHtml(a.name)}</div>
           <div style="display:flex;gap:6px;align-items:center;margin-top:3px">
-            <span class="purpose-tag" style="background:${col}22;color:${col};border-color:${col}44">${escapeHtml(a.purpose)}</span>
+            <span class="purpose-tag" style="background:color-mix(in srgb, ${col} 14%, transparent);color:${col};border-color:transparent">${escapeHtml(a.purpose)}</span>
             <span style="font-size:10px;color:var(--text3)">${escapeHtml(typeInfo.label)}</span>
           </div>
           ${a.memo ? `<div style="font-size:10px;color:var(--text3);margin-top:3px">${escapeHtml(a.memo)}</div>` : ''}
@@ -105,7 +105,7 @@ export function renderAssets() {
     const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0]},${p[1]}`).join(' ');
     const areaD = `${lineD} L${pts[pts.length-1][0]},${H} L${pts[0][0]},${H} Z`;
     const trend = history[history.length-1].total - history[0].total;
-    const trendColor = trend >= 0 ? '#34d399' : '#f87171';
+    const trendColor = trend >= 0 ? 'var(--c-pos)' : 'var(--c-neg)';
     historyChart = `
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
