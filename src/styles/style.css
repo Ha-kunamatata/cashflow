@@ -1540,7 +1540,7 @@ body.light-theme .topbar-balance-pill { background:rgba(0,0,0,0.04); border-colo
    ════════════════════════════════════════════════════════ */
 .ledger-month-chip-btn { cursor: pointer; user-select: none; transition: opacity 0.15s; }
 .ledger-month-chip-btn:hover { opacity: 0.75; }
-.ledger-month-chip-btn::after { content: ' ▾'; font-size: 10px; opacity: 0.5; }
+.ledger-month-chip-btn::after { content: ''; display: inline-block; width: 7px; height: 7px; border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; margin: 0 0 3px 7px; transform: rotate(45deg); opacity: .55; }
 
 /* ════════════════════════════════════════════════════════
    라이트 테마 오버라이드
@@ -2035,7 +2035,7 @@ body.light-theme .ledger-month-nav-label {
   cursor: pointer; user-select: none;
 }
 #btn-ledger-month-label:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
-#btn-ledger-month-label::after { content: ' ▾'; font-size: 10px; opacity: 0.5; }
+#btn-ledger-month-label::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px 7px; border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; transform: rotate(45deg); opacity: .55; }
 
 /* 달력 그리드 */
 .ledger-cal-summary {
@@ -5298,8 +5298,8 @@ body.no-ai [data-ai] { display: none !important; }
 /* ── 설정: 고급 기능 접이식 카드 ── */
 .advanced-card > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .advanced-card > summary::-webkit-details-marker { display: none; }
-.advanced-card > summary::after { content: '▾'; margin-left: auto; color: var(--text3); transition: transform .2s; }
-.advanced-card[open] > summary::after { transform: rotate(180deg); }
+.advanced-card > summary::after { content: ''; display: inline-block; width: 7px; height: 7px; border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor; margin: 0 4px 4px auto; color: var(--text3); transform: rotate(45deg); transition: transform .2s; }
+.advanced-card[open] > summary::after { transform: rotate(225deg); margin-bottom: -2px; }
 
 /* ── 화면 안 보조 탭 (달력 / 월별 요약 / 예산 등): 상단 전환 버튼보다 한 단계 가볍게 ── */
 .ledger-sub-tabs { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }

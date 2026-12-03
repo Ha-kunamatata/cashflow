@@ -7,6 +7,14 @@ import { state } from '../state';
 import { buildForecast } from '../forecast';
 
 let _chartPeriod = 30;
+
+/** 축 눈금은 좁으니 '원'을 빼고 짧게 */
+function _axis(v) {
+  const a = Math.abs(v), sign = v < 0 ? '-' : '';
+  if (a >= 1e8) return sign + (a / 1e8).toFixed(a >= 1e9 ? 0 : 1).replace(/\.0$/, '') + '억';
+  if (a >= 1e4) return sign + Math.round(a / 1e4).toLocaleString() + '만';
+  return sign + Math.round(a).toLocaleString();
+}
 let _forecastFilter = 'event';
 
 // ════════════════════════════════════════════════════════
@@ -29,6 +37,9 @@ export function setForecastFilter(filter, btn) {
 }
 
 export function renderForecast() {
+  // 위험 기준선 입력칸을 항상 저장된 값과 맞춘다 (입력 중이면 건드리지 않음)
+  const dl = document.getElementById('danger-line-input');
+  if (dl && document.activeElement !== dl) dl.value = state.dangerLine || '';
   renderForecastInsights();
   renderForecastChart();
   renderMonthlyChart();
@@ -78,7 +89,7 @@ function renderForecastInsights() {
     html += `<div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border)">
       <div>
         <div style="font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.8px">최대 지출일</div>
-        <div style="font-size:12px;color:var(--text);margin-top:2px">${topExpense.date.getMonth() + 1}/${topExpense.date.getDate()} · ${names}</div>
+        <div style="font-size:12px;color:var(--text);margin-top:2px">${topExpense.date.getMonth() + 1}/${topExpense.date.getDate()}, ${names}</div>
       </div>
       <span style="font-family:var(--mono);font-size:14px;font-weight:800;color:var(--red2)">-${fmtShort(topExpense.expense)}</span>
     </div>`;
@@ -98,8 +109,8 @@ export function renderForecastChart() {
   const max = Math.max(...vals, state.dangerLine);
   const range = max - min || 1;
 
-  const W = 560, H = 168;
-  const pT = 14, pR = 14, pB = 36, pL = 52;
+  const W = 360, H = 156;
+  const pT = 12, pR = 10, pB = 24, pL = 46;
   const cW = W - pL - pR, cH = H - pT - pB;
 
   el.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -136,8 +147,8 @@ export function renderForecastChart() {
     const v = min + (range / tickCount) * t;
     const y = py(v).toFixed(1);
     gridHtml += `
-      <line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
-      <text x="${pL - 6}" y="${(parseFloat(y) + 3.5).toFixed(1)}" fill="var(--text3)" font-size="9" text-anchor="end" font-family="Pretendard Variable,Pretendard,sans-serif">${fmtShort(v)}</text>`;
+      <line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="var(--c-line)" stroke-width="1"/>
+      <text x="${pL - 6}" y="${(parseFloat(y) + 3.5).toFixed(1)}" fill="var(--text3)" font-size="10.5" text-anchor="end" font-family="Pretendard Variable,Pretendard,sans-serif">${_axis(v)}</text>`;
   }
 
   const dangerY = py(state.dangerLine);
@@ -147,14 +158,16 @@ export function renderForecastChart() {
     dangerHtml = `
       <rect x="${pL}" y="${dangerY.toFixed(1)}" width="${cW}" height="${Math.max(0, zeroY - dangerY).toFixed(1)}" fill="color-mix(in srgb, var(--yellow) 6%, transparent)"/>
       <line x1="${pL}" y1="${dangerY.toFixed(1)}" x2="${W - pR}" y2="${dangerY.toFixed(1)}" stroke="var(--c-warn)" stroke-width="1.2" stroke-dasharray="4 3"/>
-      <text x="${pL + 4}" y="${(dangerY - 4).toFixed(1)}" fill="var(--c-warn)" font-size="8.5" font-family="Pretendard Variable,Pretendard,sans-serif">위험</text>`;
+      <text x="${pL + 4}" y="${(dangerY - 4).toFixed(1)}" fill="var(--c-warn)" font-size="10" font-family="Pretendard Variable,Pretendard,sans-serif">위험</text>`;
   }
 
   const step = _chartPeriod <= 30 ? 7 : _chartPeriod <= 90 ? 14 : 30;
   let dateLabels = '';
   fc.forEach((f, i) => {
-    if (i % step !== 0 && i !== fc.length - 1) return;
-    dateLabels += `<text x="${px(i).toFixed(1)}" y="${H - 4}" fill="var(--text3)" font-size="9" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif">${f.date.getMonth() + 1}/${f.date.getDate()}</text>`;
+    const last = i === fc.length - 1;
+    // 마지막 날짜와 겹치는 눈금은 건너뛴다
+    if (!last && (i % step !== 0 || fc.length - 1 - i < step * 0.6)) return;
+    dateLabels += `<text x="${px(i).toFixed(1)}" y="${H - 4}" fill="var(--text3)" font-size="10.5" text-anchor="${last ? 'end' : i === 0 ? 'start' : 'middle'}" font-family="Pretendard Variable,Pretendard,sans-serif">${f.date.getMonth() + 1}/${f.date.getDate()}</text>`;
   });
 
   let dots = '';
@@ -225,6 +238,10 @@ export function renderMonthlyChart() {
   const maxVal = Math.max(...months.map((m) => Math.max(m.income, m.expense)), 1);
   const el = document.getElementById('monthly-chart');
   if (!el) return;
+  if (months.every((m) => !m.income && !m.expense)) {
+    el.innerHTML = '<div class="empty-state" style="padding:18px 0"><div class="empty-state-desc">월급, 월세 같은 고정 항목을 넣으면<br>달마다 들어오고 나갈 돈을 보여드려요</div></div>';
+    return;
+  }
 
   el.innerHTML = `
     <div class="monthly-chart-bar">

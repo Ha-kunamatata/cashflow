@@ -5,6 +5,7 @@ import { icon, catIcon } from './icons';
 import { CAT_COLORS } from '../config';
 import { detectRecurringPatterns } from '../recurring';
 import { today, yyyymm, p2, fmtFull, fmtShort, fmtSigned, escapeHtml } from '../utils';
+import { subsSummaryCard } from './subsSheet';
 import { state } from '../state';
 import { getCards } from '../forecast';
 
@@ -71,37 +72,7 @@ export function setEntryFilter(filter, btn) {
 export function renderSubscriptionRadar() {
   const el = document.getElementById('subscription-radar');
   if (!el) return;
-  const SUB_CATS = new Set(['구독', '인터넷·통신', '보험']);
-  const subs = state.entries.filter(e =>
-    e.type === 'expense' && e.repeat === '매월' && SUB_CATS.has(e.category)
-  );
-  if (!subs.length) { el.innerHTML = ''; return; }
-  const total = subs.reduce((s, e) => s + e.amount, 0);
-  el.innerHTML = `
-    <div class="card">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-        <span class="cat-ic k2">${icon('ticket', 18)}</span>
-        <div>
-          <div style="font-size:15px;font-weight:700;color:var(--text)">구독과 정기결제</div>
-          <div style="font-size:12.5px;color:var(--text3);margin-top:2px">안 쓰는 구독이 없는지 확인해 보세요</div>
-        </div>
-        <div style="margin-left:auto;text-align:right">
-          <div style="font-size:11px;color:var(--text3)">월 합계</div>
-          <div style="font-size:15px;font-weight:800;color:var(--text)">${fmtShort(total)}</div>
-        </div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:6px">
-        ${subs.map(e => `
-          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg3);border-radius:10px">
-            ${catIcon(e.category, '', 'expense', 17)}
-            <div style="flex:1;min-width:0">
-              <div style="font-size:13px;font-weight:700;color:var(--text)">${escapeHtml(e.name)}</div>
-              <div style="font-size:12px;color:var(--text3)">${escapeHtml(e.category)}, 매월 ${e.day || '-'}일</div>
-            </div>
-            <div style="font-size:13px;font-weight:800;font-family:var(--mono);color:var(--red2)">-${fmtShort(e.amount)}</div>
-          </div>`).join('')}
-      </div>
-    </div>`;
+  el.innerHTML = subsSummaryCard();
 }
 
 export function renderEntries() {
@@ -159,7 +130,7 @@ export function renderEntries() {
         </svg>
       </div>
       <div class="empty-state-title">고정 항목 없음</div>
-      <div class="empty-state-desc">월급·구독·보험 등 매달 반복되는<br>수입/지출을 여기에 등록하세요</div>
+      <div class="empty-state-desc">월급, 구독, 보험처럼 매달 반복되는<br>수입/지출을 여기에 등록하세요</div>
     </div>`;
     return;
   }
@@ -317,7 +288,7 @@ export function renderCardMonths() {
           </div>
           ${fixedAmt > 0 ? `<div style="font-size:11px;color:var(--text3);margin-bottom:3px;padding-left:14px">고정 자동합산: <span style="color:var(--accent2);font-weight:700">${fmtShort(fixedAmt)}</span></div>` : ''}
           ${ledgerAmt > 0 ? `<div style="font-size:11px;color:var(--green2);margin-bottom:3px;padding-left:14px;font-weight:700">가계부 기록: ${fmtShort(ledgerAmt)}</div>` : ''}
-          <div style="font-size:11px;color:var(--text3);margin-bottom:3px;padding-left:14px">추가 입력 (식비·쇼핑 등)</div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:3px;padding-left:14px">추가 입력 (식비, 쇼핑 등)</div>
           <input class="card-num-input" type="number" value="${varAmt || ''}" placeholder="0" inputmode="numeric"
             data-ym="${ym}" data-card="${escapeHtml(card.id)}"
             style="border-color:${escapeHtml(card.color)};border-width:1.5px">

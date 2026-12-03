@@ -417,7 +417,7 @@ function onClick(e: Event) {
     }
     case 'export': exportData(); break;
     case 'reset':
-      if (confirm('건강 기록(체중·운동·물·컨디션)과 목표를 모두 삭제할까요? 자금 데이터는 그대로예요.')) {
+      if (confirm('건강 기록(체중, 운동, 물, 수면, 컨디션)과 목표를 모두 삭제할까요? 자금 데이터는 그대로예요.')) {
         undoable(() => { replaceHealth(emptyHealth()); }, '건강 데이터를 모두 삭제했어요');
       }
       break;

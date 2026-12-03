@@ -7,7 +7,10 @@ import { initHealth, onHealthLogin, onHealthLogout, quickWater, openWeightEntry 
 import './styles/theme.css';
 import { hasGeminiKey } from './ai';
 import { icon, catIcon } from './money/icons';
-import { openImportSheet } from './money/importSheet';
+import { openYearReview } from './money/yearReview';
+import { openSubsSheet } from './money/subsSheet';
+// 내역 불러오기 화면은 처음 열 때 불러온다
+const openImportSheet = (mode?: string) => import('./money/importSheet').then((m) => m.openImportSheet(mode));
 import { normalizeTheme, type ThemeName } from './state';
 
 // ── 예전 주소(cashflow-6mn.pages.dev)로 들어오면 새 주소로 이동 ──
@@ -25,7 +28,7 @@ import {
   loadFromFirebase,
   startSync,
   deleteAccount,
-} from './firebase';
+} from './cloud';
 
 import {
   state,
@@ -475,10 +478,10 @@ function _updateNotificationSettingsUI() {
     sub.textContent = '알림이 켜져 있어요. 위험 기준선, 예산, 월급날, 할부 종료를 알려 드려요';
   } else if (Notification.permission === 'denied') {
     btn.style.display = 'none';
-    sub.textContent = '🚫 브라우저에서 알림이 차단됐어요. 브라우저 설정에서 이 사이트의 알림 권한을 허용해주세요';
+    sub.textContent = '알림이 차단돼 있어요. 브라우저 설정에서 이 사이트의 알림 권한을 허용해주세요';
   } else {
     btn.style.display = '';
-    btn.textContent = '🔔 알림 켜기';
+    btn.textContent = '알림 켜기';
     sub.textContent = '잔고가 위험선에 가까워지거나, 예산을 초과하거나, 월급날 D-1일 때 브라우저 알림을 보내드려요';
   }
 }
@@ -746,7 +749,7 @@ initAuth(
         localStorage.setItem('cashflow_v21', JSON.stringify(state));
       } else {
         console.warn('클라우드 데이터 검증 실패 — 병합을 건너뜁니다.', cloud);
-        showBadge('동기화 데이터 이상 · 건너뜀');
+        showBadge('동기화 데이터가 이상해서 건너뛰었어요');
       }
     }
 
@@ -1498,7 +1501,7 @@ function _showTodayDetailSheet() {
           </div>
         </div>
         ${rows}
-        <button class="btn btn-ghost" data-nav="ledger" style="width:100%;margin-top:12px;border-radius:10px;font-weight:700">📅 가계부로 이동 →</button>`;
+        <button class="btn btn-ghost" data-nav="ledger" style="width:100%;margin-top:12px;border-radius:10px;font-weight:700">가계부로 이동</button>`;
       openSheet('today-detail-sheet');
     });
   });
@@ -1521,20 +1524,19 @@ function _showSalaryDetailSheet() {
       const rows = incomeEntries.map(e=>`
         <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
           <div><div style="font-size:13px;font-weight:700;color:var(--text)">${escapeHtml(e.name)}</div>
-          <div style="font-size:11px;color:var(--text3)">매월 ${e.day}일 · ${e.category||'수입'}</div></div>
+          <div style="font-size:11px;color:var(--text3)">매월 ${e.day}일, ${e.category||'수입'}</div></div>
           <div style="font-family:var(--mono);font-size:14px;font-weight:800;color:var(--green2)">+${fmtShort(e.amount)}</div>
         </div>`).join('');
       const el = document.getElementById('salary-detail-content');
       if (!el) return;
       el.innerHTML = `
         <div style="text-align:center;padding:12px 0 16px">
-          <div style="font-size:40px">💰</div>
           <div style="font-size:22px;font-weight:900;color:var(--green2);margin-top:6px">${fmtShort(totalMonthly)}</div>
           <div style="font-size:12px;color:var(--text3)">월 총 수입</div>
-          ${nextSalary?`<div style="margin-top:10px;padding:8px 14px;border-radius:10px;background:color-mix(in srgb, var(--green2) 10%, transparent);border:1px solid color-mix(in srgb, var(--green2) 25%, transparent);display:inline-block"><div style="font-size:11px;color:var(--text3)">다음 수입일</div><div style="font-size:15px;font-weight:900;color:var(--green2)">${nextSalary} · D-${daysLeft}</div></div>`:''}
+          ${nextSalary?`<div style="margin-top:10px;padding:8px 14px;border-radius:10px;background:color-mix(in srgb, var(--green2) 10%, transparent);border:1px solid color-mix(in srgb, var(--green2) 25%, transparent);display:inline-block"><div style="font-size:11px;color:var(--text3)">다음 수입일</div><div style="font-size:15px;font-weight:900;color:var(--green2)">${nextSalary}, D-${daysLeft}</div></div>`:''}
         </div>
         ${rows||'<div style="text-align:center;padding:20px;color:var(--text3)">등록된 수입 항목이 없습니다</div>'}
-        <button class="btn btn-ghost" data-nav="entries" style="width:100%;margin-top:12px;border-radius:10px;font-weight:700">📋 항목 관리 →</button>`;
+        <button class="btn btn-ghost" data-nav="entries" style="width:100%;margin-top:12px;border-radius:10px;font-weight:700">고정 항목 관리</button>`;
       openSheet('salary-detail-sheet');
     });
   });
@@ -1576,11 +1578,11 @@ function _showSpaceDetailSheet() {
             </div>
           </div>
           <div style="padding:10px 12px;border-radius:10px;background:var(--bg3);border:1px solid var(--border);margin-bottom:10px;font-size:11px;color:var(--text2);line-height:1.8">
-            📅 이달 남은 기간: <strong style="color:var(--text)">${daysLeft}일</strong><br>
-            💚 월 수입: <strong style="color:var(--green2)">${fmtShort(monthlyIncome)}</strong> / 💸 월 지출: <strong style="color:var(--red2)">${fmtShort(monthlyExpense)}</strong><br>
+            이달 남은 기간 <strong style="color:var(--text)">${daysLeft}일</strong><br>
+            월 수입 <strong style="color:var(--green2)">${fmtShort(monthlyIncome)}</strong>, 월 지출 <strong style="color:var(--red2)">${fmtShort(monthlyExpense)}</strong><br>
             ${dangerDays>0?`<strong style="color:var(--orange)">${dangerDays}일</strong> 동안 위험 기준선 아래로 예상돼요`:`60일 안에 위험 기준선 아래로 내려가는 날은 없어요`}
           </div>
-          <button class="btn btn-ghost" data-nav="forecast" style="width:100%;border-radius:10px;font-weight:700">📈 상세 예측 보기 →</button>`;
+          <button class="btn btn-ghost" data-nav="forecast" style="width:100%;border-radius:10px;font-weight:700">잔고 예측 자세히 보기</button>`;
         openSheet('space-detail-sheet');
       });
     });
@@ -1996,6 +1998,20 @@ document.getElementById('ledger-templates-chips')?.addEventListener('click', (e)
 document.getElementById('btn-save-template')?.addEventListener('click', saveCurrentAsTemplate);
 document.getElementById('btn-open-import')?.addEventListener('click', () => openImportSheet());
 document.getElementById('btn-settings-import-bank')?.addEventListener('click', () => openImportSheet());
+// 한 해 결산 배너 (홈, 리포트)
+document.addEventListener('click', (e) => {
+  const open = e.target.closest?.('[data-yr-open]');
+  const hide = e.target.closest?.('[data-yr-hide]');
+  if (hide) {
+    try { localStorage.setItem('yr_banner_hidden', hide.dataset.yrHide); } catch { /* 저장소 없음 */ }
+    hide.closest('.yr-banner')?.remove();
+  } else if (open) {
+    openYearReview();
+  }
+});
+document.getElementById('subscription-radar')?.addEventListener('click', (e) => {
+  if (e.target.closest('#btn-open-subs')) openSubsSheet();
+});
 
 document.getElementById('btn-receipt-ocr')?.addEventListener('click', () => {
   document.getElementById('receipt-photo-input')?.click();
@@ -2087,7 +2103,7 @@ document.getElementById('report-cat-trend-chips')?.addEventListener('click', (e)
     const slice = allItems.slice(0, 120);
 
     if (!slice.length) {
-      results.innerHTML = `<div class="search-empty">${q ? '검색 결과가 없어요' : '가계부에 기록된 내역이 없어요'}<br><span style="font-size:20px;margin-top:8px;display:block">🔍</span></div>`;
+      results.innerHTML = `<div class="search-empty">${q ? '검색 결과가 없어요' : '가계부에 기록된 내역이 없어요'}</div>`;
       return;
     }
 

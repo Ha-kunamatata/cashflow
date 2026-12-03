@@ -1,14 +1,15 @@
 // ════════════════════════════════════════════════════════
 // money/report.js — 통계 리포트
 // ════════════════════════════════════════════════════════
+import { yearReviewBanner, openYearReview } from './yearReview';
+import { buildYearReview } from '../yearReview';
 import { CAT_COLORS, LEDGER_CAT_COLORS } from '../config';
-import { icon } from './icons';
 import { getMonthBudget, getMonthActual } from '../budget';
 import { computeStreak } from '../streak';
 import { today, yyyymm, p2, fmtShort, fmtSigned, escapeHtml } from '../utils';
 import { state } from '../state';
 import { hasGeminiKey, renderMarkdown, getWeeklyCoachingInsight } from '../ai';
-import { getLedgerMonth, getMonthCashflow } from './ledgerData';
+import { getMonthCashflow } from './ledgerData';
 
 let _annualReviewYear = null;
 let _annualReviewListenerReady = false;
@@ -301,6 +302,8 @@ export async function renderWeeklyCoachingCard(force = false) {
 
 export function renderReport() {
   const now = today();
+  const yrEl = document.getElementById('report-yr-banner');
+  if (yrEl) { try { yrEl.innerHTML = yearReviewBanner('report', now); } catch { yrEl.innerHTML = ''; } }
 
   // ── 6개월 데이터 수집 ─────────────────────────────────
   const months = [];
@@ -355,7 +358,10 @@ export function renderReport() {
   // 설계: Y축 눈금(좌측)으로 scale 제공 → 바 위 텍스트 불필요 → 겹침 해결
   //       하단 이중 라벨: 월 이름 + 순현금(+/-) → 정보 손실 없음
   const netEl = document.getElementById('report-net-chart');
-  if (netEl) {
+  const noFlow = months.every(m => !m.income && !m.expense);
+  if (netEl && noFlow) {
+    netEl.innerHTML = '<div class="empty-state" style="padding:24px 0"><div class="empty-state-desc">수입이나 지출을 기록하면<br>최근 6개월 흐름을 보여드려요</div></div>';
+  } else if (netEl) {
     const isLight = document.body.classList.contains('light-theme');
     const maxAmt = Math.max(...months.flatMap(m => [m.income, m.expense]), 1);
     const W = 340, H = 220;
@@ -479,7 +485,7 @@ export function renderReport() {
             <div style="height:4px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden">
               <div style="height:100%;width:${pct}%;background:${col};border-radius:4px;opacity:.8;transition:width 0.5s ease"></div>
             </div>
-            <div style="font-size:11px;color:var(--text3);margin-top:3px">${escapeHtml(e.category)} · 매월 ${e.day || '-'}일</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:3px">${escapeHtml(e.category)}, 매월 ${e.day || '-'}일</div>
           </div>
         </div>`;
       }).join('');
@@ -488,7 +494,9 @@ export function renderReport() {
 
   // ── 재정 건강 지수 ────────────────────────────────────
   const healthEl = document.getElementById('report-health-score');
-  if (healthEl) {
+  if (healthEl && !curMonth.income && !curMonth.expense) {
+    healthEl.innerHTML = '<div class="empty-state" style="padding:18px 0"><div class="empty-state-desc">이번 달 수입이나 지출이 생기면<br>재정 건강 지수를 계산해 드려요</div></div>';
+  } else if (healthEl) {
     const hs = _calcHealthScore(curMonth);
     const { score, color: scoreColor, label: scoreLabel, savingsRate, expenseRatio, halbuPct } = hs;
 
@@ -499,7 +507,7 @@ export function renderReport() {
           <div style="font-size:11px;color:var(--text3)">/ 100</div>
         </div>
         <div>
-          <div style="font-size:16px;font-weight:800;color:${scoreColor}">${hs.grade}등급 · ${scoreLabel}</div>
+          <div style="font-size:16px;font-weight:800;color:${scoreColor}">${hs.grade}등급, ${scoreLabel}</div>
           <div style="font-size:11px;color:var(--text3);margin-top:3px">재정 건강 지수 (6개 항목)</div>
         </div>
       </div>
@@ -543,23 +551,17 @@ export function renderReport() {
         <div class="report-mom-item">
           <div class="report-mom-label">수입</div>
           <div class="report-mom-value" style="color:var(--green2)">${fmtShort(curMonth.income)}</div>
-          <div class="report-mom-delta" style="color:${inDelta >= 0 ? 'var(--green2)' : 'var(--red2)'}">
-            ${inDelta >= 0 ? '▲' : '▼'} ${fmtShort(Math.abs(inDelta))}
-          </div>
+          ${_momDelta(inDelta, true)}
         </div>
         <div class="report-mom-item">
           <div class="report-mom-label">지출</div>
           <div class="report-mom-value" style="color:var(--red2)">${fmtShort(curMonth.expense)}</div>
-          <div class="report-mom-delta" style="color:${expDelta <= 0 ? 'var(--green2)' : 'var(--red2)'}">
-            ${expDelta > 0 ? '▲' : '▼'} ${fmtShort(Math.abs(expDelta))}
-          </div>
+          ${_momDelta(expDelta, false)}
         </div>
         <div class="report-mom-item">
           <div class="report-mom-label">남는 돈</div>
           <div class="report-mom-value" style="color:${curMonth.net >= 0 ? 'var(--green2)' : 'var(--red2)'}">${fmtSigned(curMonth.net)}</div>
-          <div class="report-mom-delta" style="color:${netDelta >= 0 ? 'var(--green2)' : 'var(--red2)'}">
-            ${netDelta >= 0 ? '▲' : '▼'} ${fmtShort(Math.abs(netDelta))}
-          </div>
+          ${_momDelta(netDelta, true)}
         </div>
       </div>
       <p class="report-mom-note">화살표는 지난달과 비교한 변화예요</p>`;
@@ -570,13 +572,24 @@ export function renderReport() {
   renderAnnualReview();
 }
 
+/** 지난달 대비 변화: 0이면 화살표 없이 '같아요' */
+function _momDelta(delta, upIsGood) {
+  if (!delta) return '<div class="report-mom-delta" style="color:var(--text3)">지난달과 같아요</div>';
+  const good = upIsGood ? delta > 0 : delta < 0;
+  return `<div class="report-mom-delta" style="color:${good ? 'var(--green2)' : 'var(--red2)'}">${delta > 0 ? '▲' : '▼'} ${fmtShort(Math.abs(delta))}</div>`;
+}
+
 export function renderAnnualReview() {
   const yearNavEl = document.getElementById('annual-review-year-nav');
   const contentEl = document.getElementById('annual-review-content');
   if (!contentEl) return;
 
   const now = today();
-  if (_annualReviewYear === null) _annualReviewYear = now.getFullYear();
+  // 기록이 있는 해만 고를 수 있게
+  const years = [...new Set(Object.keys(state.ledgerData || {}).map((k) => +k.slice(0, 4)))].filter(Boolean).sort();
+  if (!years.includes(now.getFullYear())) years.push(now.getFullYear());
+  const shown = years.slice(-3);
+  if (_annualReviewYear === null || !shown.includes(_annualReviewYear)) _annualReviewYear = now.getFullYear();
 
   if (yearNavEl && !_annualReviewListenerReady) {
     yearNavEl.addEventListener('click', e => {
@@ -586,93 +599,33 @@ export function renderAnnualReview() {
         renderAnnualReview();
       }
     });
+    contentEl.addEventListener('click', e => {
+      if (e.target.closest('[data-annual-open]')) openYearReview(_annualReviewYear);
+    });
     _annualReviewListenerReady = true;
   }
 
   if (yearNavEl) {
-    const prevY = now.getFullYear() - 1;
-    const curY = now.getFullYear();
-    yearNavEl.innerHTML = [prevY, curY].map(y => `
+    yearNavEl.innerHTML = shown.length > 1 ? shown.map(y => `
       <button class="filter-tab ${_annualReviewYear === y ? 'active' : ''}" data-annual-year="${y}">${y}년</button>
-    `).join('');
+    `).join('') : '';
   }
 
-  const yearPrefix = `${_annualReviewYear}-`;
-  let totalIncome = 0, totalExpense = 0;
-  const monthData = {};
-  const catTotals = {};
-  let recordDays = 0;
-
-  for (const [dk, items] of Object.entries(state.ledgerData || {})) {
-    if (!dk.startsWith(yearPrefix)) continue;
-    const mm = dk.slice(5, 7);
-    if (!monthData[mm]) monthData[mm] = { income: 0, expense: 0 };
-    let hasEntry = false;
-    for (const item of items) {
-      if (item.type === 'expense') {
-        totalExpense += item.amount;
-        monthData[mm].expense += item.amount;
-        catTotals[item.category] = (catTotals[item.category] || 0) + item.amount;
-      } else {
-        totalIncome += item.amount;
-        monthData[mm].income += item.amount;
-      }
-      hasEntry = true;
-    }
-    if (hasEntry) recordDays++;
-  }
-
-  if (!totalIncome && !totalExpense) {
-    contentEl.innerHTML = `<div class="empty-state"><div class="empty-state-icon"></div><div class="empty-state-title">${_annualReviewYear}년 데이터 없음</div><div class="empty-state-desc">가계부에 지출/수입을 기록하면 연간 리뷰가 표시됩니다</div></div>`;
+  const r = buildYearReview(state.ledgerData || {}, null, _annualReviewYear, now);
+  const m = r.money;
+  if (!m) {
+    contentEl.innerHTML = `<div class="empty-state" style="padding:18px 0"><div class="empty-state-desc">${_annualReviewYear}년 가계부 기록이 아직 없어요</div></div>`;
     return;
   }
-
-  const totalSavings = totalIncome - totalExpense;
-  const savingsRate = totalIncome > 0 ? Math.round((totalSavings / totalIncome) * 100) : 0;
-
-  const months = Object.entries(monthData);
-  const bestMonth = months.length ? months.reduce((b, [m, d]) => {
-    const net = d.income - d.expense;
-    return (!b || net > b.net) ? { m, net } : b;
-  }, null) : null;
-  const worstMonth = months.length ? months.reduce((w, [m, d]) => {
-    const net = d.income - d.expense;
-    return (!w || net < w.net) ? { m, net } : w;
-  }, null) : null;
-  const topCat = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
-
-  const netColor = totalSavings >= 0 ? 'var(--green2)' : 'var(--red2)';
-  const srColor = savingsRate >= 20 ? 'var(--green2)' : savingsRate >= 0 ? 'var(--yellow)' : 'var(--red2)';
-
+  const top = m.topCats[0];
   contentEl.innerHTML = `
-    <div class="annual-review-cards">
-      <div class="annual-review-stat-card">
-        <div class="ar-stat-icon">${icon('income', 20)}</div>
-        <div class="ar-stat-label">총 수입</div>
-        <div class="ar-stat-value" style="color:var(--green2)">${fmtShort(totalIncome)}</div>
-      </div>
-      <div class="annual-review-stat-card">
-        <div class="ar-stat-icon">${icon('coin', 20)}</div>
-        <div class="ar-stat-label">총 지출</div>
-        <div class="ar-stat-value" style="color:var(--red2)">${fmtShort(totalExpense)}</div>
-      </div>
-      <div class="annual-review-stat-card">
-        <div class="ar-stat-icon">${icon('trend', 20)}</div>
-        <div class="ar-stat-label">총 저축</div>
-        <div class="ar-stat-value" style="color:${netColor}">${fmtSigned(totalSavings)}</div>
-      </div>
-      <div class="annual-review-stat-card">
-        <div class="ar-stat-icon">${icon('target', 20)}</div>
-        <div class="ar-stat-label">저축률</div>
-        <div class="ar-stat-value" style="color:${srColor}">${savingsRate}%</div>
-      </div>
+    <div class="ar-grid">
+      <div><span>쓴 돈</span><b>${fmtShort(m.spend)}</b></div>
+      <div><span>기록한 날</span><b>${m.recordDays}일</b></div>
+      <div><span>가장 많이 쓴 곳</span><b>${top ? escapeHtml(top.category) : '-'}</b></div>
+      <div><span>가장 아낀 달</span><b>${m.bestMonth ? `${m.bestMonth.month}월` : '-'}</b></div>
     </div>
-    <div class="annual-review-highlights">
-      ${topCat ? `<div class="ar-highlight-row"><span class="ar-hl-icon">${icon('chart', 18)}</span><div><div class="ar-hl-title">최다 지출 카테고리</div><div class="ar-hl-val">${escapeHtml(topCat[0])} <span style="color:var(--red2)">${fmtShort(topCat[1])}</span></div></div></div>` : ''}
-      ${bestMonth ? `<div class="ar-highlight-row"><span class="ar-hl-icon">${icon('trend', 18)}</span><div><div class="ar-hl-title">최고 절약한 달</div><div class="ar-hl-val">${parseInt(bestMonth.m, 10)}월 <span style="color:var(--green2)">${fmtSigned(bestMonth.net)}</span></div></div></div>` : ''}
-      ${worstMonth && worstMonth.m !== bestMonth?.m ? `<div class="ar-highlight-row"><span class="ar-hl-icon">${icon('alert', 18)}</span><div><div class="ar-hl-title">지출이 많았던 달</div><div class="ar-hl-val">${parseInt(worstMonth.m, 10)}월 <span style="color:var(--red2)">${fmtSigned(worstMonth.net)}</span></div></div></div>` : ''}
-      <div class="ar-highlight-row"><span class="ar-hl-icon">${icon('calendar', 18)}</span><div><div class="ar-hl-title">가계부 기록한 날</div><div class="ar-hl-val">${recordDays}일</div></div></div>
-    </div>`;
+    <button type="button" class="btn btn-ghost ar-open" data-annual-open>${_annualReviewYear}년 결산 자세히 보기</button>`;
 }
 
 export function renderReportCatModal() {

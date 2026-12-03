@@ -1,5 +1,6 @@
 // recurring.ts — 반복 지출 자동 감지
 import type { LedgerData, Entry } from './types';
+import { looksLikeSubscription } from './subscriptions';
 
 export interface RecurringPattern {
   memo: string;
@@ -70,10 +71,15 @@ export function detectRecurringPatterns(
     const uniqueMonths = new Set(occList.map(o => o.month));
     if (uniqueMonths.size < 2) continue;
 
+    // 한 달에 여러 번 나오면 고정 지출이 아니다 (교통비, 식당 등)
+    if (occList.length > uniqueMonths.size * 1.5) continue;
+    // 구독 서비스는 구독 관리에서 따로 보여준다
+    if (looksLikeSubscription(memo, occList[occList.length - 1].category)) continue;
+
     // 금액 일관성 확인 (첫 번째 기준으로 15% 이내)
     const ref = occList[0].amount;
     const consistent = occList.every(o => amountSimilar(o.amount, ref));
-    if (!consistent && occList.length < 3) continue;
+    if (!consistent) continue;
 
     // 일자 일관성 (±5일 이내)
     const days = occList.map(o => o.day);
@@ -84,7 +90,7 @@ export function detectRecurringPatterns(
     const confidence: 'high' | 'medium' = uniqueMonths.size >= 3 && daySpread <= 5 ? 'high' : 'medium';
 
     // 3개월 이상이거나 2개월이면서 날짜 일치
-    if (uniqueMonths.size >= 3 || (uniqueMonths.size >= 2 && daySpread <= 3)) {
+    if (daySpread <= 5 && (uniqueMonths.size >= 3 || daySpread <= 3)) {
       patterns.push({
         memo,
         category: occList[occList.length - 1].category,

@@ -52,6 +52,7 @@ export interface StateShape {
   dismissedRecurringMemos: string[];
   /** 내역 불러오기에서 사용자가 고친 분류: 'expense:가맹점키' → 카테고리 */
   catRules: Record<string, string>;
+  subsIgnored: string[];
 }
 
 export const DEFAULT_CARDS: Card[] = [];
@@ -80,6 +81,7 @@ export const state: StateShape = {
   budgetCarryover: {},
   dismissedRecurringMemos: [],
   catRules: {},
+  subsIgnored: [],
 };
 
 // ── 상태 완전 초기화 (계정 전환 시 메모리 상태 리셋) ──
@@ -107,6 +109,7 @@ export function resetState(): void {
   state.budgetCarryover   = {};
   state.dismissedRecurringMemos = [];
   state.catRules = {};
+  state.subsIgnored = [];
 }
 
 // ── 저장 ──────────────────────────────────────────────
@@ -125,7 +128,7 @@ export function save(): void {
     const result = window.saveToFirebase(cloudPayload);
     if (result && typeof (result as Promise<boolean>).then === 'function') {
       (result as Promise<boolean>).then((ok) => {
-        if (ok === false) showBadge('⚠️ 동기화 실패 · 오프라인');
+        if (ok === false) showBadge('동기화하지 못했어요. 인터넷에 연결되면 다시 시도해요');
       });
     }
   }
@@ -166,6 +169,7 @@ export function load(): void {
   if (!state.lastSeenMonth)   state.lastSeenMonth   = 0;
   if (!state.dismissedRecurringMemos) state.dismissedRecurringMemos = [];
   if (!state.catRules || typeof state.catRules !== 'object') state.catRules = {};
+  if (!Array.isArray(state.subsIgnored)) state.subsIgnored = [];
 }
 
 // ── checkData → ledgerData 마이그레이션 ───────────────
@@ -236,6 +240,7 @@ export function ensureStateFields(): void {
   if (!state.budgetCarryover) state.budgetCarryover = {};
   if (!state.dismissedRecurringMemos) state.dismissedRecurringMemos = [];
   if (!state.catRules || typeof state.catRules !== 'object') state.catRules = {};
+  if (!Array.isArray(state.subsIgnored)) state.subsIgnored = [];
 }
 
 export function initDefaultData(): void {

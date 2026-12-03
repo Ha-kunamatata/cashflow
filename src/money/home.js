@@ -9,6 +9,7 @@ import { today, dateKey, yyyymm, p2, fmtFull, fmtShort, fmtSigned, animateNumber
 import { state, save } from '../state';
 import { buildForecast } from '../forecast';
 import { paceAlerts } from '../insights';
+import { yearReviewBanner } from './yearReview';
 import { getLedgerDay, getLedgerMonth, getMonthCashflow } from './ledgerData';
 
 // 주간 요약 카드
@@ -83,14 +84,21 @@ function renderWeekStrip() {
 // ════════════════════════════════════════════════════════
 // 홈
 // ════════════════════════════════════════════════════════
+/** 아직 아무것도 넣지 않은 처음 상태 (잔고 0, 고정 항목, 가계부 없음): 경고 대신 안내 */
+function _isFreshStart() {
+  return !state.balance && !(state.entries || []).length && !Object.keys(state.ledgerData || {}).length;
+}
+
 export function renderHome() {
+  const yrEl = document.getElementById('home-yr-banner');
+  if (yrEl) { try { yrEl.innerHTML = yearReviewBanner('home'); } catch { yrEl.innerHTML = ''; } }
   const monthBadge = document.getElementById('hero-month-badge');
   if (monthBadge) monthBadge.textContent = `${today().getMonth() + 1}월`;
   const balEl = document.getElementById('balance-display');
   if (!balEl) return;
 
   animateNumber(balEl, state.balance, (v) => Math.abs(v) >= 10_000_000 ? fmtShort(v) : fmtFull(v));
-  balEl.className = 'balance-amount' + (state.balance < state.dangerLine ? ' danger' : '');
+  balEl.className = 'balance-amount' + (state.balance < state.dangerLine && !_isFreshStart() ? ' danger' : '');
 
   const tb = document.getElementById('topbar-balance');
   const balHidden = localStorage.getItem('balanceHidden') === '1';
@@ -167,8 +175,10 @@ export function renderHome() {
   const insightEl = document.getElementById('balance-insight');
   if (insightEl) {
     insightEl.textContent =
-      state.balance < state.dangerLine
-        ? '주의가 필요해요. 잔고가 위험 기준선 아래입니다.'
+      _isFreshStart()
+        ? '잔고 수정을 눌러 지금 통장 잔고를 넣으면 앞으로의 흐름을 계산해 드려요.'
+        : state.balance < state.dangerLine
+        ? '주의가 필요해요. 잔고가 위험 기준선 아래예요.'
         : net > 0
           ? '좋아요. 매달 남는 돈이 플러스를 유지하고 있어요.'
           : '고정 지출 비중이 높아요. 지출 구조를 점검해보세요.';
@@ -286,7 +296,7 @@ export function renderHome() {
 
   const warningEl = document.getElementById('balance-warning');
   if (warningEl) {
-    warningEl.style.display = firstDanger ? 'flex' : 'none';
+    warningEl.style.display = firstDanger && !_isFreshStart() ? 'flex' : 'none';
     const warningText = document.getElementById('balance-warning-text');
     if (warningText && firstDanger) {
       warningText.textContent = `${firstDanger.date.getMonth() + 1}/${firstDanger.date.getDate()} 이후 잔고 위험 예상`;
