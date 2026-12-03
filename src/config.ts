@@ -13,15 +13,10 @@ export const FIREBASE_CONFIG = {
 
 export const STORAGE_KEY = 'cashflow_v21';
 
+// 색은 테마 토큰(theme.css의 --k0t~--k5t)을 써서 세 테마 모두에 어울리게 한다
 export const CAT_COLORS: Readonly<Record<string, string>> = {
-  '월급': '#10b981',
-  '수당': '#34d399',
-  '기타수입': '#6ee7b7',
-  '카드': '#f87171',
-  '할부': '#fb923c',
-  '공과금': '#facc15',
-  '보험': '#c084fc',
-  '기타지출': '#94a3b8',
+  '월급': 'var(--k4t)', '수당': 'var(--k4t)', '기타수입': 'var(--k4t)',
+  '카드': 'var(--k1t)', '할부': 'var(--k0t)', '공과금': 'var(--k5t)', '보험': 'var(--k2t)', '기타지출': 'var(--k5t)',
 };
 
 export const INCOME_CATS = ['월급', '수당', '기타수입'] as const;
@@ -29,17 +24,7 @@ export const EXPENSE_CATS = ['카드', '할부', '공과금', '보험', '기타�
 export const DAYS_KR = ['일', '월', '화', '수', '목', '금', '토'] as const;
 
 export const LEDGER_CATS = ['식비', '교통', '쇼핑', '의료', '문화', '기타'] as const;
-export const LEDGER_CAT_COLORS: Readonly<Record<string, string>> = {
-  '식료품':'#ef4444','외식':'#f87171','배달':'#ff7043','카페':'#fb923c','술':'#f59e0b','담배':'#a78bfa',
-  '대중교통':'#60a5fa','주유':'#3b82f6','주차':'#6366f1','택시':'#8b5cf6','항공·기차':'#a855f7',
-  '쇼핑':'#ec4899','의류·잡화':'#f472b6','생활용품':'#14b8a6','가전·가구':'#06b6d4','도서':'#0ea5e9','구독':'#10b981',
-  '병원':'#c084fc','약국':'#d946ef','운동·헬스':'#2dd4bf','미용·뷰티':'#f472b6',
-  '공과금':'#facc15','관리비':'#fbbf24','인터넷·통신':'#f59e0b','수리·인테리어':'#d97706',
-  '세금':'#94a3b8','보험':'#6b7280','저축·투자':'#22c55e','이체':'#84cc16',
-  '취미':'#34d399','여행':'#2dd4bf','문화·공연':'#38bdf8','게임·앱':'#818cf8','반려동물':'#fb923c',
-  '모임':'#fb7185','경조사':'#f43f5e','선물':'#e11d48','데이트':'#be185d',
-  '기타':'#94a3b8',
-};
+
 
 export const LEDGER_CATEGORIES: Readonly<Record<string, readonly string[]>> = {
   '식비/음료': ['식료품','외식','배달','카페','술','담배'],
@@ -52,6 +37,14 @@ export const LEDGER_CATEGORIES: Readonly<Record<string, readonly string[]>> = {
   '사람/관계': ['모임','경조사','선물','데이트'],
   '기타':      ['기타'],
 };
+
+const _GROUP_TONE: Record<string, string> = {
+  '식비/음료': 'var(--k0t)', '교통/이동': 'var(--k1t)', '쇼핑/생활': 'var(--k2t)', '건강/의료': 'var(--k4t)',
+  '주거': 'var(--k5t)', '금융': 'var(--k1t)', '여가/취미': 'var(--k2t)', '사람/관계': 'var(--k3t)', '기타': 'var(--k5t)',
+};
+export const LEDGER_CAT_COLORS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(LEDGER_CATEGORIES).flatMap(([g, subs]) => subs.map((c) => [c, _GROUP_TONE[g] || 'var(--k5t)'])),
+);
 
 export const LEDGER_INCOME_CATEGORIES = ['월급','부수입','용돈','환급','이자','투자수익','기타수입'] as const;
 

@@ -206,7 +206,7 @@ export function renderLedgerForecast() {
     const yMid = (minVal + maxVal) / 2;
     const yGrid = [maxVal, yMid, minVal].map(v => `
       <line x1="${PL}" y1="${py(v).toFixed(1)}" x2="${W-PR}" y2="${py(v).toFixed(1)}" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
-      <text x="${PL-5}" y="${(py(v)+4).toFixed(1)}" fill="rgba(148,163,184,0.5)" font-size="8" text-anchor="end" font-family="monospace">${fmtShort(v)}</text>`).join('');
+      <text x="${PL-5}" y="${(py(v)+4).toFixed(1)}" fill="rgba(148,163,184,0.5)" font-size="8" text-anchor="end" font-family="Pretendard Variable,Pretendard,sans-serif">${fmtShort(v)}</text>`).join('');
 
     // Catmull-Rom → 베지어
     const pts = slice.map((f, i) => [px(i), py(f.balance)]);
@@ -223,7 +223,7 @@ export function renderLedgerForecast() {
     let dots = '';
     slice.forEach((f, i) => {
       if (!f.income && !f.expense) return;
-      const fill = f.balance < (state.dangerLine||0) ? '#ef4444' : f.income > 0 ? '#10b981' : '#f87171';
+      const fill = f.balance < (state.dangerLine||0) ? 'var(--c-neg)' : f.income > 0 ? 'var(--c-pos)' : 'var(--c-neg)';
       dots += `<circle cx="${px(i).toFixed(1)}" cy="${py(f.balance).toFixed(1)}" r="2.8" fill="${fill}" stroke="rgba(0,0,0,0.25)" stroke-width="1"/>`;
     });
 
@@ -231,17 +231,17 @@ export function renderLedgerForecast() {
     const dangerY = py(state.dangerLine || 0);
     const dangerZone = (state.dangerLine || 0) > minVal ? `
       <rect x="${PL}" y="${dangerY.toFixed(1)}" width="${cW}" height="${Math.max(0, py(minVal)-dangerY).toFixed(1)}" fill="color-mix(in srgb, var(--red2) 5%, transparent)"/>
-      <line x1="${PL}" y1="${dangerY.toFixed(1)}" x2="${W-PR}" y2="${dangerY.toFixed(1)}" stroke="#f97316" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.65"/>` : '';
+      <line x1="${PL}" y1="${dangerY.toFixed(1)}" x2="${W-PR}" y2="${dangerY.toFixed(1)}" stroke="var(--c-warn)" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.65"/>` : '';
 
     chartEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
     chartEl.innerHTML = `
       <defs>
         <linearGradient id="fcFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.26"/>
-          <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.01"/>
+          <stop offset="0%" stop-color="var(--c-accent)" stop-opacity="0.26"/>
+          <stop offset="100%" stop-color="var(--c-accent)" stop-opacity="0.01"/>
         </linearGradient>
         <linearGradient id="fcLine" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#a78bfa"/>
+          <stop offset="0%" stop-color="var(--c-accent)"/><stop offset="100%" stop-color="var(--c-info)"/>
         </linearGradient>
         <clipPath id="fcClip"><rect x="${PL}" y="${PT}" width="${cW}" height="${cH+1}"/></clipPath>
       </defs>
@@ -341,9 +341,9 @@ function renderLedgerCalendar() {
     );
     const fixedHtml = fixedForDay.slice(0, 2).map(e => {
       const sign = e.type === 'income' ? '+' : '-';
-      const amt = (e.amount || 0).toLocaleString('ko-KR');
+      const amt = _cellAmt(e.amount || 0);
       const cls = e.type === 'income' ? 'ledger-day-fixed-inc' : 'ledger-day-fixed-exp';
-      return `<div class="ledger-day-fixed ${cls}"><span class="ldf-pin">고</span>${sign}${amt}</div>`;
+      return `<div class="ledger-day-fixed ${cls}"><span class="ldf-pin" aria-label="고정"></span>${sign}${amt}</div>`;
     }).join('');
 
     const itemCount = (state.ledgerData?.[dk] || []).length;
@@ -354,8 +354,8 @@ function renderLedgerCalendar() {
           ${itemCount > 0 ? `<div class="ledger-day-dot-count">${itemCount}</div>` : ''}
         </div>
         <div class="ledger-day-amounts">
-          ${dayExp > 0 ? `<div class="ledger-day-expense">-${dayExp.toLocaleString('ko-KR')}</div>` : ''}
-          ${dayInc > 0 ? `<div class="ledger-day-income">+${dayInc.toLocaleString('ko-KR')}</div>` : ''}
+          ${dayExp > 0 ? `<div class="ledger-day-expense">-${_cellAmt(dayExp)}</div>` : ''}
+          ${dayInc > 0 ? `<div class="ledger-day-income">+${_cellAmt(dayInc)}</div>` : ''}
           ${fixedHtml}
         </div>
       </div>
@@ -436,7 +436,7 @@ function _renderMonthlyStats() {
       <div style="width:100%;background:var(--bg3);border-radius:5px;height:50px;display:flex;align-items:flex-end;overflow:hidden">
         <div style="width:100%;height:${h}px;background:${isMax ? 'color-mix(in srgb, var(--red2) 75%, transparent)' : isWeekend ? 'color-mix(in srgb, var(--accent) 45%, transparent)' : 'color-mix(in srgb, var(--accent) 50%, transparent)'};border-radius:5px 5px 0 0;transition:height 0.4s ease"></div>
       </div>
-      <div style="font-size:9px;color:${isWeekend ? '#a78bfa' : 'var(--text3)'};font-weight:${isWeekend ? 600 : 400}">${DOW_LABELS[di]}</div>
+      <div style="font-size:9px;color:${isWeekend ? 'var(--c-info)' : 'var(--text3)'};font-weight:${isWeekend ? 600 : 400}">${DOW_LABELS[di]}</div>
     </div>`;
   }).join('');
 
@@ -456,17 +456,17 @@ function _renderMonthlyStats() {
       const x1 = CX + R * Math.cos(angle), y1 = CY + R * Math.sin(angle);
       const x2 = CX + R * Math.cos(angle + a), y2 = CY + R * Math.sin(angle + a);
       const large = a > Math.PI ? 1 : 0;
-      const col = LEDGER_CAT_COLORS[cat] || '#64748b';
+      const col = LEDGER_CAT_COLORS[cat] || 'var(--k5t)';
       donutSvg += `<path d="M${CX},${CY} L${x1.toFixed(1)},${y1.toFixed(1)} A${R},${R} 0 ${large},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${col}" opacity="0.88"/>`;
       angle += a;
     });
     donutSvg += `<circle cx="${CX}" cy="${CY}" r="34" fill="var(--bg2)"/>`;
-    donutSvg += `<text x="${CX}" y="${CY - 4}" fill="var(--text)" font-size="13" text-anchor="middle" font-family="monospace" font-weight="900">${savRate}%</text>`;
+    donutSvg += `<text x="${CX}" y="${CY - 4}" fill="var(--text)" font-size="13" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif" font-weight="900">${savRate}%</text>`;
     donutSvg += `<text x="${CX}" y="${CY + 12}" fill="var(--text3)" font-size="9" text-anchor="middle">저축률</text>`;
   }
 
   cats.slice(0, 7).forEach(([cat, amt], ci) => {
-    const col = LEDGER_CAT_COLORS[cat] || '#64748b';
+    const col = LEDGER_CAT_COLORS[cat] || 'var(--k5t)';
     const pct = Math.round((amt / total) * 100);
     donutLegend += `
       <div class="lstat-cat-row stagger-item" style="--stagger-idx:${ci}">
@@ -620,16 +620,16 @@ function _renderMonthlyStats() {
           const { total, count } = cardTotals[c.id];
           const pct = expense > 0 ? Math.round((total / expense) * 100) : 0;
           return `<div class="lstat-cat-row">
-            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c.color || '#6366f1'};flex-shrink:0"></span>
+            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c.color || 'var(--c-accent)'};flex-shrink:0"></span>
             <span class="lstat-cat-name" style="margin-left:4px">${escapeHtml(c.name)}</span>
-            <div class="lstat-cat-bar"><div style="width:${pct}%;background:${c.color || '#6366f1'};height:100%;border-radius:4px;opacity:.8"></div></div>
+            <div class="lstat-cat-bar"><div style="width:${pct}%;background:${c.color || 'var(--c-accent)'};height:100%;border-radius:4px;opacity:.8"></div></div>
             <span class="lstat-cat-amt">${count}건 · ${fmtShort(total)}</span>
           </div>`;
         }).join('');
       const cashRow = cashTotal > 0 ? `<div class="lstat-cat-row">
-        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#64748b;flex-shrink:0"></span>
+        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--k5t);flex-shrink:0"></span>
         <span class="lstat-cat-name" style="margin-left:4px">현금/기타</span>
-        <div class="lstat-cat-bar"><div style="width:${expense > 0 ? Math.round((cashTotal / expense) * 100) : 0}%;background:#64748b;height:100%;border-radius:4px;opacity:.6"></div></div>
+        <div class="lstat-cat-bar"><div style="width:${expense > 0 ? Math.round((cashTotal / expense) * 100) : 0}%;background:var(--k5t);height:100%;border-radius:4px;opacity:.6"></div></div>
         <span class="lstat-cat-amt">${cashCount}건 · ${fmtShort(cashTotal)}</span>
       </div>` : '';
       return `<div class="card" style="margin-bottom:12px">
@@ -682,9 +682,9 @@ function _renderAnnualStats() {
   });
   if (savRatePts.length >= 2) {
     const pts = savRatePts.map(([x, y2]) => `${x.toFixed(0)},${y2.toFixed(0)}`).join(' ');
-    savRateLine = `<polyline points="${pts}" fill="none" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="3,2" opacity="0.7"/>`;
+    savRateLine = `<polyline points="${pts}" fill="none" stroke="var(--c-info)" stroke-width="1.5" stroke-dasharray="3,2" opacity="0.7"/>`;
     savRatePts.forEach(([x, y2]) => {
-      savRateLine += `<circle cx="${x.toFixed(0)}" cy="${y2.toFixed(0)}" r="2.5" fill="#a78bfa" opacity="0.8"/>`;
+      savRateLine += `<circle cx="${x.toFixed(0)}" cy="${y2.toFixed(0)}" r="2.5" fill="var(--c-info)" opacity="0.8"/>`;
     });
   }
 
@@ -773,4 +773,11 @@ export function changeLedgerMonth(diff) {
 
   // 통계 탭 연도도 같이 이동
   if (_ledgerSubTab === 'stats') renderLedgerStats();
+}
+
+/** 달력 칸처럼 좁은 곳의 금액: 1만 원 이상은 '6.5만'처럼 줄인다 */
+function _cellAmt(n) {
+  if (n >= 100000) return `${Math.round(n / 10000)}만`;
+  if (n >= 10000) return `${(Math.round(n / 1000) / 10).toString()}만`;
+  return n.toLocaleString('ko-KR');
 }

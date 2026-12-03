@@ -85,7 +85,13 @@ export function animateNumber(
 ): void {
   if (!el) return;
 
-  const startText = (el.dataset.value ?? '0').replace(/,/g, '');
+  // 처음 그릴 때는 0부터 세지 않고 바로 값을 보여 준다 (화면이 움직이지 않게)
+  if (el.dataset.value === undefined) {
+    el.textContent = formatter(Number(target) || 0);
+    el.dataset.value = String(Number(target) || 0);
+    return;
+  }
+  const startText = el.dataset.value.replace(/,/g, '');
   const start = Number(startText) || 0;
   const end = Number(target) || 0;
 
@@ -152,26 +158,56 @@ export function showBadge(text: string): void {
 }
 
 // ── 시트/오버레이 ─────────────────────────────────────
+// 열린 시트 목록. 시트를 열 때 기록을 하나 남겨, 안드로이드 뒤로가기(와 Esc)가
+// 앱을 닫는 대신 가장 위의 시트를 닫게 한다.
+const _sheetStack: string[] = [];
+let _ignoreNextPop = false;
+
+function _unlockScrollIfIdle(): void {
+  const stillOpen =
+    [...document.querySelectorAll('.sheet-overlay')].some((node) => node.classList.contains('show')) ||
+    (document.getElementById('form-overlay') as HTMLElement | null)?.style.display === 'flex';
+  if (!stillOpen) document.body.style.overflow = '';
+}
+
 export function openSheet(id: string): void {
   const el = document.getElementById(id);
   if (!el) return;
   el.classList.add('show');
   document.body.style.overflow = 'hidden';
+  if (!_sheetStack.includes(id)) {
+    _sheetStack.push(id);
+    try { history.pushState({ sheet: id }, ''); } catch { /* 기록 불가 환경 */ }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', () => {
+    if (_ignoreNextPop) { _ignoreNextPop = false; return; }
+    const top = _sheetStack.pop();
+    if (!top) return;
+    document.getElementById(top)?.classList.remove('show');
+    _unlockScrollIfIdle();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && _sheetStack.length) history.back();
+  });
 }
 
 export function closeSheet(id: string): void {
   const el = document.getElementById(id);
   if (!el) return;
   el.classList.remove('show');
-
-  const stillOpen =
-    [...document.querySelectorAll('.sheet-overlay')].some((node) =>
-      node.classList.contains('show'),
-    ) || (document.getElementById('form-overlay') as HTMLElement | null)?.style.display === 'flex';
-
-  if (!stillOpen) {
-    document.body.style.overflow = '';
+  const i = _sheetStack.lastIndexOf(id);
+  if (i >= 0) {
+    _sheetStack.splice(i, 1);
+    // 화면의 닫기 버튼으로 닫았으면 남겨 둔 기록도 지운다
+    if (history.state && (history.state as { sheet?: string }).sheet === id) {
+      _ignoreNextPop = true;
+      history.back();
+    }
   }
+  _unlockScrollIfIdle();
 }
 
 export function closeSheetOutside(e: Event, id: string): void {

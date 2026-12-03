@@ -603,23 +603,37 @@ async function _checkNotifications() {
   });
 })();
 
-// ── 스플래시 화면 최소 노출 시간 보장 ────────────────────
-const _splashStart = Date.now();
-const MIN_SPLASH_MS = 1800;
+// ── 시작 화면 ───────────────────────────────────────────
+// 로그인 확인 중에는 로고만 있는 스플래시(body.booting)를 보여 준다. 구글 버튼이 있는
+// 로그인 화면은 '로그아웃 상태'로 확인된 뒤에만 나타난다.
+// 이 기기에 지난 로그인 기록과 저장 데이터가 있으면 확인을 기다리지 않고 바로 앱을 띄운다.
+let _shellShown = false;
 
-function _hideSplash() {
+function _showAppShell() {
+  document.getElementById('topbar').style.display = 'flex';
+  document.getElementById('bottom-nav').style.display = 'flex';
+  document.getElementById('fab-speed-dial').style.display = '';
+  if (_shellShown) return;
+  _shellShown = true;
   const screen = document.getElementById('login-screen');
-  if (!screen || screen.classList.contains('splash-hiding')) return;
-  const elapsed = Date.now() - _splashStart;
-  const wait = Math.max(0, MIN_SPLASH_MS - elapsed);
+  if (!screen || screen.style.display === 'none') { document.body.classList.remove('booting'); return; }
+  screen.classList.add('splash-hiding');
   setTimeout(() => {
-    screen.classList.add('splash-hiding');
-    setTimeout(() => {
-      screen.style.display = 'none';
-      screen.classList.remove('splash-hiding');
-    }, 520);
-  }, wait);
+    // 그 사이 로그아웃으로 확인돼 로그인 화면을 다시 띄웠다면 숨기지 않는다
+    if (!_shellShown) return;
+    screen.style.display = 'none';
+    screen.classList.remove('splash-hiding');
+    document.body.classList.remove('booting');
+  }, 220);
 }
+
+/** 클라우드와 비교할 때 기기 전용 값은 뺀다 */
+function _cloudComparable(obj): string {
+  const o = { ...(obj || {}) };
+  delete o.geminiKey; delete o.alphaVantageKey; delete o.theme;
+  return JSON.stringify(o);
+}
+
 
 // ── Firebase 인증 상태 감지 ────────────────────────────
 // 계정 전환 레이스 컨디션 방지용 세대 카운터: 로그인/로그아웃이 빠르게 반복되면
@@ -631,15 +645,34 @@ let authGeneration = 0;
 // 건강 공간 이벤트 바인딩 (로그인 전 1회)
 initHealth();
 
+// 지난번에 로그인했던 기기면 저장된 데이터로 바로 시작
+{
+  let cachedUid: string | null = null;
+  let hasCache = false;
+  try {
+    cachedUid = localStorage.getItem('cashflow_uid');
+    hasCache = !!localStorage.getItem('cashflow_v21');
+  } catch { /* 저장소 접근 불가 */ }
+  if (cachedUid && hasCache) {
+    load();
+    initDefaultData();
+    ensureStateFields();
+    migrateLedger();
+    syncLedgerToBalance();
+    applyTheme();
+    onHealthLogin(cachedUid);
+    renderAll();
+    _showAppShell();
+  }
+}
+
 initAuth(
   async (user) => {
     const myGeneration = ++authGeneration;
 
     // 로그인 성공
-    _hideSplash();
-    document.getElementById('topbar').style.display = 'flex';
-    document.getElementById('bottom-nav').style.display = 'flex';
-    document.getElementById('fab-speed-dial').style.display = '';
+    const wasShown = _shellShown;
+    _showAppShell();
     onHealthLogin(user.uid);
 
     // 아바타
@@ -678,6 +711,7 @@ initAuth(
       resetState();  // 메모리 상태도 빈 값으로 리셋
     }
     load();
+    const before = wasShown && prevUid === user.uid ? _cloudComparable(state) : null;
     const cloud = await loadFromFirebase();
 
     // 이 await 도중 다른 계정으로 로그인/로그아웃이 다시 일어났다면 이 결과는
@@ -688,7 +722,6 @@ initAuth(
       if (validateState(cloud)) {
         Object.assign(state, cloud);
         localStorage.setItem('cashflow_v21', JSON.stringify(state));
-        showBadge('동기화됨');
       } else {
         console.warn('클라우드 데이터 검증 실패 — 병합을 건너뜁니다.', cloud);
         showBadge('동기화 데이터 이상 · 건너뜀');
@@ -704,7 +737,8 @@ initAuth(
     document.getElementById('danger-line-input').value = state.dangerLine;
 
     applyTheme();
-    renderAll();
+    // 이미 저장 데이터로 그려 둔 화면과 같으면 다시 그리지 않는다 (화면이 흔들리지 않게)
+    if (before === null || before !== _cloudComparable(state)) renderAll();
 
     // AI 초기화
     initGeminiKeyUI();
@@ -728,6 +762,8 @@ initAuth(
         console.warn('실시간 동기화 데이터 검증 실패 — 무시합니다.', cloudData);
         return;
       }
+      // 내가 방금 저장한 내용이 되돌아온 것이거나 이미 같은 내용이면 무시
+      if (_cloudComparable(cloudData) === _cloudComparable(state)) return;
       const localTheme = state.theme; // 테마는 기기별 설정 유지
       Object.assign(state, cloudData);
       state.theme = localTheme;
@@ -741,6 +777,8 @@ initAuth(
     authGeneration++; // 진행 중이던 로그인 콜백이 있다면 이후 결과를 폐기시킴
     onHealthLogout();
     // 로그아웃
+    _shellShown = false;
+    document.body.classList.remove('booting');
     const _ls = document.getElementById('login-screen');
     _ls.classList.remove('splash-hiding');
     _ls.style.opacity = '';
@@ -792,6 +830,7 @@ function _applyBalanceVisibility() {
   const eyeClosed = document.getElementById('balance-eye-closed');
   const topbarBal = document.getElementById('topbar-balance');
   if (!balEl) return;
+  document.body.classList.toggle('bal-hidden', _balHidden);
   if (_balHidden) {
     balEl.style.display = 'none';
     if (maskEl) maskEl.style.display = '';
@@ -890,8 +929,9 @@ document.getElementById('form-overlay')?.addEventListener('click', closeFormIfOu
 
 // 수입/지출 목록 이벤트 위임
 document.getElementById('entries-list')?.addEventListener('click', (e) => {
-  const editBtn = e.target.closest('.icon-btn.edit');
   const delBtn = e.target.closest('.icon-btn.del');
+  // 행 아무 곳이나 누르면 수정 (삭제 버튼 제외)
+  const editBtn = delBtn ? null : (e.target.closest('.icon-btn.edit') || e.target.closest('.entry-item[data-id]'));
   if (editBtn?.dataset.id) editEntry(editBtn.dataset.id);
   if (delBtn?.dataset.id) deleteEntry(delBtn.dataset.id);
 });
@@ -966,7 +1006,7 @@ function _renderInlinePanel(dk) {
   const income  = items.filter(i => i.type === 'income' ).reduce((s, i) => s + i.amount, 0);
 
   const itemsHtml = items.length ? items.map(item => {
-    const col  = LEDGER_CAT_COLORS[item.category] || '#64748b';
+    const col  = LEDGER_CAT_COLORS[item.category] || 'var(--k5t)';
     const sign = item.type === 'expense' ? '-' : '+';
     const amtCls = item.type === 'expense' ? 'red' : 'green';
     return `<div class="lday-card-wrap" data-id="${item.id}">
@@ -1004,9 +1044,9 @@ function _renderInlinePanel(dk) {
   const catSummaryHtml = expense > 0 && topCats.length > 1 ? `
     <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
       ${topCats.map(([cat, amt]) => {
-        const col = LEDGER_CAT_COLORS[cat] || '#64748b';
+        const col = LEDGER_CAT_COLORS[cat] || 'var(--k5t)';
         const pct = Math.round((amt / expense) * 100);
-        return `<div style="display:flex;align-items:center;gap:4px;background:${col}18;border-radius:8px;padding:3px 8px">
+        return `<div style="display:flex;align-items:center;gap:4px;background:color-mix(in srgb, ${col} 12%, transparent);border-radius:8px;padding:3px 8px">
           <span style="width:6px;height:6px;border-radius:50%;background:${col};flex-shrink:0"></span>
           <span style="font-size:10px;font-weight:700;color:${col}">${escapeHtml(cat)}</span>
           <span style="font-size:10px;color:var(--text3)">${pct}%</span>
@@ -1856,18 +1896,11 @@ document.getElementById('goal-join-code-input')?.addEventListener('input', (e) =
 });
 
 // ── 서비스워커 등록 ──
-// 새 버전이 설치되면 페이지를 한 번 새로고침한다. 단, 처음 방문(기존 컨트롤러 없음)에는
-// 새로고침하지 않아 입력 중인 내용이 날아가지 않게 한다.
+// 새 버전이 배포돼도 쓰는 도중에 화면을 새로고침하지 않는다. 화면(HTML)은 항상
+// 네트워크에서 먼저 받으므로, 다음에 앱을 열 때 자연스럽게 새 버전이 적용된다.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('./sw.js').catch(() => {});
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController || refreshing) return;
-      refreshing = true;
-      window.location.reload();
-    });
   });
 }
 
@@ -2043,7 +2076,7 @@ document.getElementById('report-cat-trend-chips')?.addEventListener('click', (e)
       const dayInc = dayItems.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
 
       const cardsHtml = dayItems.map(item => {
-        const col = LEDGER_CAT_COLORS[item.category] || '#64748b';
+        const col = LEDGER_CAT_COLORS[item.category] || 'var(--k5t)';
         const sign = item.type === 'expense' ? '-' : '+';
         const amtColor = item.type === 'expense' ? 'var(--red2)' : 'var(--green2)';
         return `<div class="search-result-card" data-dk="${dk}">

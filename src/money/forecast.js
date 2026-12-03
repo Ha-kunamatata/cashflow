@@ -137,7 +137,7 @@ export function renderForecastChart() {
     const y = py(v).toFixed(1);
     gridHtml += `
       <line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
-      <text x="${pL - 6}" y="${(parseFloat(y) + 3.5).toFixed(1)}" fill="var(--text3)" font-size="9" text-anchor="end" font-family="monospace">${fmtShort(v)}</text>`;
+      <text x="${pL - 6}" y="${(parseFloat(y) + 3.5).toFixed(1)}" fill="var(--text3)" font-size="9" text-anchor="end" font-family="Pretendard Variable,Pretendard,sans-serif">${fmtShort(v)}</text>`;
   }
 
   const dangerY = py(state.dangerLine);
@@ -146,33 +146,33 @@ export function renderForecastChart() {
   if (state.dangerLine > min && state.dangerLine <= max) {
     dangerHtml = `
       <rect x="${pL}" y="${dangerY.toFixed(1)}" width="${cW}" height="${Math.max(0, zeroY - dangerY).toFixed(1)}" fill="color-mix(in srgb, var(--yellow) 6%, transparent)"/>
-      <line x1="${pL}" y1="${dangerY.toFixed(1)}" x2="${W - pR}" y2="${dangerY.toFixed(1)}" stroke="#f97316" stroke-width="1.2" stroke-dasharray="4 3"/>
-      <text x="${pL + 4}" y="${(dangerY - 4).toFixed(1)}" fill="#f97316" font-size="8.5" font-family="monospace">위험</text>`;
+      <line x1="${pL}" y1="${dangerY.toFixed(1)}" x2="${W - pR}" y2="${dangerY.toFixed(1)}" stroke="var(--c-warn)" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <text x="${pL + 4}" y="${(dangerY - 4).toFixed(1)}" fill="var(--c-warn)" font-size="8.5" font-family="Pretendard Variable,Pretendard,sans-serif">위험</text>`;
   }
 
   const step = _chartPeriod <= 30 ? 7 : _chartPeriod <= 90 ? 14 : 30;
   let dateLabels = '';
   fc.forEach((f, i) => {
     if (i % step !== 0 && i !== fc.length - 1) return;
-    dateLabels += `<text x="${px(i).toFixed(1)}" y="${H - 4}" fill="var(--text3)" font-size="9" text-anchor="middle" font-family="monospace">${f.date.getMonth() + 1}/${f.date.getDate()}</text>`;
+    dateLabels += `<text x="${px(i).toFixed(1)}" y="${H - 4}" fill="var(--text3)" font-size="9" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif">${f.date.getMonth() + 1}/${f.date.getDate()}</text>`;
   });
 
   let dots = '';
   fc.forEach((f, i) => {
     if (!f.income && !f.expense) return;
-    const fill = f.balance < state.dangerLine ? '#ef4444' : f.income > 0 ? '#10b981' : '#f87171';
+    const fill = f.balance < state.dangerLine ? 'var(--c-neg)' : f.income > 0 ? 'var(--c-pos)' : 'var(--c-neg)';
     dots += `<circle cx="${px(i).toFixed(1)}" cy="${py(f.balance).toFixed(1)}" r="2.5" fill="${fill}" opacity="0.9"/>`;
   });
 
   el.innerHTML = `
     <defs>
       <linearGradient id="fcLineGrad" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="#3b82f6"/>
-        <stop offset="100%" stop-color="#818cf8"/>
+        <stop offset="0%" stop-color="var(--c-accent)"/>
+        <stop offset="100%" stop-color="var(--c-accent)"/>
       </linearGradient>
       <linearGradient id="fcAreaGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.28"/>
-        <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.01"/>
+        <stop offset="0%" stop-color="var(--c-accent)" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="var(--c-accent)" stop-opacity="0.01"/>
       </linearGradient>
       <clipPath id="fcClip">
         <rect x="${pL}" y="${pT}" width="${cW}" height="${cH}"/>

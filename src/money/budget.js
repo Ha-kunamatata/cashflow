@@ -52,14 +52,14 @@ export function renderBudget() {
   const gaugeR = 48, gaugeCX = 58, gaugeCY = 58;
   const circumference = 2 * Math.PI * gaugeR;
   const dashOffset = circumference * (1 - totalPct / 100);
-  const gaugeColor = totalPct >= 100 ? '#ef4444' : totalPct >= 80 ? '#f97316' : '#10b981';
+  const gaugeColor = totalPct >= 100 ? 'var(--c-neg)' : totalPct >= 80 ? 'var(--c-warn)' : 'var(--c-pos)';
   const gaugeSvg = `
     <svg width="116" height="116" viewBox="0 0 116 116" style="flex-shrink:0">
       <circle cx="${gaugeCX}" cy="${gaugeCY}" r="${gaugeR}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
       <circle cx="${gaugeCX}" cy="${gaugeCY}" r="${gaugeR}" fill="none" stroke="${gaugeColor}" stroke-width="10"
         stroke-dasharray="${circumference.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}"
         stroke-linecap="round" transform="rotate(-90 ${gaugeCX} ${gaugeCY})" style="transition:stroke-dashoffset 1s ease"/>
-      <text x="${gaugeCX}" y="${gaugeCY - 7}" fill="var(--text)" font-size="18" text-anchor="middle" font-family="monospace" font-weight="900">${totalPct}%</text>
+      <text x="${gaugeCX}" y="${gaugeCY - 7}" fill="var(--text)" font-size="18" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif" font-weight="900">${totalPct}%</text>
       <text x="${gaugeCX}" y="${gaugeCY + 9}" fill="var(--text3)" font-size="8" text-anchor="middle">사용</text>
     </svg>`;
 
@@ -71,7 +71,7 @@ export function renderBudget() {
     const pct = b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0;
     const over = a > b && b > 0;
     const fillColor = over ? 'var(--red2)' : pct >= 80 ? 'var(--orange)' : 'var(--green2)';
-    const col = LEDGER_CAT_COLORS[cat] || '#64748b';
+    const col = LEDGER_CAT_COLORS[cat] || 'var(--k5t)';
 
     let trendHtml = '';
     if (p > 0 && a > 0) {

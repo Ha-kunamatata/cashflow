@@ -15,7 +15,7 @@ function _goalRing(pct, color, size) {
   const cx = size / 2, cy = size / 2;
   return `
     <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--c-surface3)" stroke-width="5"/>
       <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="5"
         stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}"
         stroke-linecap="round" transform="rotate(-90 ${cx} ${cy})"
@@ -54,19 +54,19 @@ export function renderGoals() {
   const completedCount = goals.filter(g => (g.savedAmount || 0) >= (g.targetAmount || 1)).length;
 
   const summaryHtml = `
-    <div class="card" style="margin-bottom:12px;background:linear-gradient(135deg,color-mix(in srgb, var(--accent) 12%, transparent),color-mix(in srgb, var(--accent) 8%, transparent));border-color:color-mix(in srgb, var(--accent) 20%, transparent)">
+    <div class="card goals-summary" style="margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
         <div>
-          <div style="font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.5px;margin-bottom:3px">전체 목표 달성률</div>
-          <div style="font-family:var(--mono);font-size:26px;font-weight:900;color:var(--accent2)">${overallPct}%</div>
+          <div style="font-size:13px;color:var(--text3);font-weight:600;margin-bottom:3px">전체 달성률</div>
+          <div style="font-size:28px;font-weight:800;letter-spacing:-.8px;color:var(--text)">${overallPct}%</div>
         </div>
         <div style="text-align:right">
-          <div style="font-size:11px;color:var(--text3);margin-bottom:3px">${goals.length}개 목표 중 ${completedCount}개 달성</div>
+          <div style="font-size:12.5px;color:var(--text3);margin-bottom:3px">목표 ${goals.length}개 중 ${completedCount}개 달성</div>
           <div style="font-size:13px;font-weight:700;color:var(--text)">${fmtShort(totalSaved)} / ${fmtShort(totalTarget)}</div>
         </div>
       </div>
       <div class="goal-progress-track" style="height:8px">
-        <div class="goal-progress-fill" style="width:${overallPct}%;background:linear-gradient(90deg,var(--accent2),var(--accent))"></div>
+        <div class="goal-progress-fill" style="width:${Math.max(overallPct, 2)}%;background:var(--c-accent)"></div>
       </div>
     </div>`;
 
@@ -89,7 +89,7 @@ export function renderGoals() {
       if (monthsLeft <= 1 && pct < 100) urgency = 'urgent';
       else if (monthsLeft <= 3 && pct < 100) urgency = 'warning';
     }
-    const barColor = pct >= 100 ? 'var(--green2)' : urgency === 'urgent' ? 'var(--red2)' : urgency === 'warning' ? 'var(--orange)' : pct >= 60 ? 'var(--accent2)' : '#60a5fa';
+    const barColor = pct >= 100 ? 'var(--green2)' : urgency === 'urgent' ? 'var(--red2)' : urgency === 'warning' ? 'var(--orange)' : pct >= 60 ? 'var(--accent2)' : 'var(--c-accent)';
 
     // 실제 저축 속도 (최근 3개월 가계부 기준)
     const now3 = today();

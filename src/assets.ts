@@ -21,11 +21,11 @@ export const ASSET_TYPES: Readonly<Record<string, AssetTypeDef>> = {
 export const ASSET_PURPOSES = ['생활비', '비상금', '투자금', '저축', '자유'] as const;
 
 export const PURPOSE_COLORS: Readonly<Record<string, string>> = {
-  생활비: '#3b82f6',
-  비상금: '#10b981',
-  투자금: '#f59e0b',
-  저축:   '#8b5cf6',
-  자유:   '#64748b',
+  생활비: 'var(--k1t)',
+  비상금: 'var(--k4t)',
+  투자금: 'var(--k0t)',
+  저축:   'var(--k2t)',
+  자유:   'var(--k5t)',
 };
 
 export function getTotalAssets(assets: Asset[] | null | undefined): number {

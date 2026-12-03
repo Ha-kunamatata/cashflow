@@ -48,3 +48,21 @@ export function getLedgerYear(year) {
   }
   return { expense, income, net: income - expense, monthMap };
 }
+
+/**
+ * 한 달의 수입과 지출 (앱 전체에서 같은 기준으로 쓴다)
+ * = 그 달에 해당하는 고정 수입과 지출(매월 반복, 종료월 전) + 가계부 기록
+ */
+export function getMonthCashflow(year, month) {
+  const ym = year * 100 + month + 1;
+  const active = (e) => e.repeat === '매월' && (!e.endMonth || parseInt(e.endMonth, 10) >= ym);
+  const fixedIncome = (state.entries || []).filter((e) => e.type === 'income' && active(e)).reduce((s, e) => s + e.amount, 0);
+  const fixedExpense = (state.entries || []).filter((e) => e.type === 'expense' && active(e)).reduce((s, e) => s + e.amount, 0);
+  const cd = (state.cardData || {})[String(ym)] || {};
+  const cardExtra = (cd.hyundai || 0) + (cd.kookmin || 0);
+  const led = getLedgerMonth(year, month);
+  const income = fixedIncome + led.income;
+  const expense = fixedExpense + cardExtra + led.expense;
+  const savingsRate = income > 0 ? Math.round(((income - expense) / income) * 100) : null;
+  return { income, expense, net: income - expense, savingsRate, fixedIncome, fixedExpense, ledgerIncome: led.income, ledgerExpense: led.expense, catTotals: led.catTotals, ym };
+}
