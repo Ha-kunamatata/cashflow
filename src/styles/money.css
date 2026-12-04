@@ -80,3 +80,15 @@ body[data-theme] #page-ledger .ledger-day-fixed { font-size: 9px; gap: 1px; }
 /* ── 예측: 제목이 글자 중간에서 줄바꿈되지 않게 ── */
 #page-forecast .card-title, #page-forecast .fco-tile span, #page-forecast .fco-tile em { word-break: keep-all; }
 #fx-toast { z-index: 3700; }
+
+/* ── 처음 쓰는 사람: 다가오는 입출금 비었을 때 할 일 ── */
+.up-empty { flex-direction: column; gap: 12px; text-align: center; }
+.up-empty-btn { min-height: 44px; padding: 0 18px; }
+
+/* ── 작은 칩과 버튼: 보이는 크기는 그대로 두고 누르는 영역만 44px 높이로 ── */
+#page-ledger .ledger-sub-tab, #page-entries .ledger-sub-tab, #report-cat-trend-chips .ledger-tag-btn,
+#page-report .ms-open, #page-forecast .period-btn, #page-forecast .fc-est-toggle, #page-finance .fin-inner-tab,
+#page-home .home-section-hdr.sec-link { position: relative; }
+#page-ledger .ledger-sub-tab::after, #page-entries .ledger-sub-tab::after, #report-cat-trend-chips .ledger-tag-btn::after,
+#page-report .ms-open::after, #page-forecast .period-btn::after, #page-forecast .fc-est-toggle::after, #page-finance .fin-inner-tab::after,
+#page-home .home-section-hdr.sec-link::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }

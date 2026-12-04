@@ -328,7 +328,11 @@ export function renderHome() {
   if (!ul) return;
 
   if (!upcoming.length) {
-    ul.innerHTML = '<div class="empty-state">앞으로 30일 동안 잡힌 입출금이 없어요</div>';
+    const noFixed = !(state.entries || []).length;
+    ul.innerHTML = noFixed
+      ? `<div class="empty-state up-empty"><div class="empty-state-desc">월급, 월세처럼 매달 들어오고 나가는 돈을 넣으면<br>잔고가 모자랄 날을 미리 알려 드려요</div><button type="button" class="btn btn-primary up-empty-btn" data-up-act="add-fixed">고정 항목 넣기</button></div>`
+      : '<div class="empty-state">앞으로 30일 동안 잡힌 입출금이 없어요</div>';
+    ul.onclick = (e) => { if (e.target.closest('[data-up-act="add-fixed"]')) window._openEntryForm?.(); };
     return;
   }
 

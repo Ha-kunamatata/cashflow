@@ -1291,6 +1291,7 @@ document.getElementById('btn-ledger-item-cancel')?.addEventListener('click', clo
 document.getElementById('btn-ledger-item-delete')?.addEventListener('click', deleteCurrentLedgerItem);
 // 어디서든 가계부 기록 하나를 바로 고치는 창으로 연다 (자금 오늘의 최근 기록, 통계의 큰 지출 등)
 window._openLedgerEdit = (dk, id) => openLedgerItemForm(dk, id);
+window._openEntryForm = () => showForm(null);
 document.getElementById('ledger-item-sheet')?.addEventListener('click', (e) => {
   if (e.target?.id === 'ledger-item-sheet') closeLedgerItemForm();
 });
