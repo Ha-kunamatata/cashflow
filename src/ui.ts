@@ -37,7 +37,11 @@ export function saveGoal() {
   const emoji = document.getElementById('goal-emoji').value.trim() || '🎯';
   const name = document.getElementById('goal-name').value.trim();
   const targetAmount = Number(document.getElementById('goal-target').value) || 0;
-  const targetDate = document.getElementById('goal-date').value.trim();
+  // '2026-12', '2026.12', '2026년 12월' 모두 '202612'로
+  const rawDate = document.getElementById('goal-date').value.trim();
+  const dm = rawDate.match(/(\d{4})\D*(\d{1,2})/);
+  const targetDate = dm && +dm[2] >= 1 && +dm[2] <= 12 ? `${dm[1]}${dm[2].padStart(2, '0')}` : '';
+  if (rawDate && !targetDate) { alert('목표 시기는 202612처럼 연도와 월로 적어 주세요'); return; }
   const savedAmount = Number(document.getElementById('goal-saved').value) || 0;
 
   if (!name) { alert('목표명을 입력하세요'); return; }

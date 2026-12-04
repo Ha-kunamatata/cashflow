@@ -150,6 +150,26 @@ function addDays(s: string, n: number) {
  * 2) 배달과 술 지출이 많은 주 vs 적은 주의 체중 변화 (최근 12주)
  * 3) 운동한 날과 안 한 날의 하루 평균 지출 (최근 60일)
  */
+/**
+ * 순열검정: 두 묶음의 평균 차이가 우연히 섞어도 이만큼 나오는 비율 (양쪽).
+ * 날마다 지출처럼 한쪽으로 치우친 값에도 정규분포를 가정하지 않아도 된다.
+ */
+export function permutationP(a: number[], b: number[], runs = 600, seed = 7): number {
+  if (!a.length || !b.length) return 1;
+  const mean = (x: number[]) => x.reduce((s, v) => s + v, 0) / x.length;
+  const obs = Math.abs(mean(a) - mean(b));
+  const all = [...a, ...b];
+  let st = seed >>> 0;
+  const rand = () => { st = (st * 1664525 + 1013904223) >>> 0; return st / 4294967296; };
+  let hit = 0;
+  for (let r = 0; r < runs; r++) {
+    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+    const d = Math.abs(mean(all.slice(0, a.length)) - mean(all.slice(a.length)));
+    if (d >= obs - 1e-9) hit++;
+  }
+  return (hit + 1) / (runs + 1);
+}
+
 export function linkInsights(ledger: LedgerData, h: HealthLite, today: string): LinkInsight[] {
   const out: LinkInsight[] = [];
   const items = (d: string) => ledger?.[d] || [];
@@ -189,14 +209,16 @@ export function linkInsights(ledger: LedgerData, h: HealthLite, today: string): 
       const before = weekAvg(start), after = weekAvg(addDays(start, 7));
       if (before != null && after != null) weeks.push({ spend, delta: after - before });
     }
-    if (weeks.length >= 4) {
+    if (weeks.length >= 6) {
       const sorted = [...weeks].sort((a, b) => a.spend - b.spend);
       const half = Math.floor(sorted.length / 2);
       const low = sorted.slice(0, half), high = sorted.slice(sorted.length - half);
       const avgD = (a: typeof weeks) => a.reduce((s, w) => s + w.delta, 0) / a.length;
       const avgS = (a: typeof weeks) => a.reduce((s, w) => s + w.spend, 0) / a.length;
       const diff = avgD(high) - avgD(low);
-      if (avgS(high) - avgS(low) >= 10000 && Math.abs(diff) >= 0.1) {
+      // 우연히 섞어도 이 정도 차이가 15% 넘게 나오면 말하지 않는다
+      const p = permutationP(high.map((w) => w.delta), low.map((w) => w.delta));
+      if (avgS(high) - avgS(low) >= 10000 && Math.abs(diff) >= 0.1 && (diff <= 0 || p < 0.15)) {
         out.push({
           id: 'treat-weight', icon: 'scale', title: '배달, 술과 체중',
           text: diff > 0
@@ -211,14 +233,15 @@ export function linkInsights(ledger: LedgerData, h: HealthLite, today: string): 
   // 3) 운동한 날 vs 안 한 날의 하루 지출
   {
     let wS = 0, wN = 0, rS = 0, rN = 0;
+    const wList: number[] = [], rList: number[] = [];
     for (let i = 1; i <= 60; i++) {
       const d = addDays(today, -i);
       const its = items(d);
       if (!its.length && !h.logs?.[d]) continue;
       const s = its.filter((it) => it.type === 'expense' && !NON_SPENDING.has(it.category) && !isGymSpend(it)).reduce((a, it) => a + (Number(it.amount) || 0), 0);
-      if (workedOut(h, d)) { wS += s; wN++; } else { rS += s; rN++; }
+      if (workedOut(h, d)) { wS += s; wN++; wList.push(s); } else { rS += s; rN++; rList.push(s); }
     }
-    if (wN >= 5 && rN >= 5) {
+    if (wN >= 8 && rN >= 8 && permutationP(wList, rList) < 0.1) {
       const a = wS / wN, b = rS / rN;
       const gap = b - a;
       if (Math.abs(gap) >= 5000 && Math.abs(gap) / Math.max(a, b) >= 0.15) {
@@ -233,4 +256,70 @@ export function linkInsights(ledger: LedgerData, h: HealthLite, today: string): 
     }
   }
   return out;
+}
+
+// ── 평소보다 큰 결제 ─────────────────────────────────────
+
+export interface UnusualPayment {
+  date: string;
+  category: string;
+  memo: string;
+  amount: number;
+  /** 이 카테고리 한 건의 보통 금액 (중앙값) */
+  usual: number;
+  /** 보통보다 몇 배 */
+  ratio: number;
+}
+
+function med(xs: number[]) {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+/**
+ * 최근 며칠 결제 중 그 카테고리 평소 금액에서 크게 벗어난 것.
+ * 평균과 표준편차는 큰 결제 몇 번에 같이 커져 버리니, 중앙값과 중앙절대편차(MAD)로 본다.
+ * 수정 z = 0.6745 × (금액 − 중앙값) ÷ MAD 가 3.5를 넘고, 보통의 3배 이상, 2만원 이상 차이일 때만.
+ */
+export function unusualPayments(
+  ledger: LedgerData,
+  now: Date,
+  opts: { recentDays?: number; lookback?: number; isFixed?: (it: LedgerItem) => boolean } = {},
+): UnusualPayment[] {
+  const recentDays = opts.recentDays ?? 7;
+  const lookback = opts.lookback ?? 180;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const day = (n: number) => keyOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n));
+  const recentFrom = day(recentDays - 1), histFrom = day(lookback), todayKey = day(0);
+  const hist = new Map<string, number[]>();
+  const recent: { dk: string; it: LedgerItem }[] = [];
+  for (const [dk, items] of Object.entries(ledger || {})) {
+    if (dk < histFrom || dk > todayKey) continue;
+    for (const it of items || []) {
+      if (it.type !== 'expense' || NON_SPENDING.has(it.category)) continue;
+      if (opts.isFixed?.(it)) continue;
+      if (dk >= recentFrom) recent.push({ dk, it });
+      else {
+        const a = hist.get(it.category) || [];
+        a.push(Number(it.amount) || 0);
+        hist.set(it.category, a);
+      }
+    }
+  }
+  const out: UnusualPayment[] = [];
+  for (const { dk, it } of recent) {
+    const xs = hist.get(it.category);
+    if (!xs || xs.length < 8) continue;
+    const m = med(xs);
+    let mad = med(xs.map((x) => Math.abs(x - m)));
+    if (!mad) mad = xs.reduce((s, x) => s + Math.abs(x - m), 0) / xs.length || m * 0.1 || 1;
+    const amt = Number(it.amount) || 0;
+    const z = (0.6745 * (amt - m)) / mad;
+    if (z > 3.5 && amt >= m * 3 && amt - m >= 20000) {
+      out.push({ date: dk, category: it.category, memo: it.memo || '', amount: amt, usual: Math.round(m / 100) * 100, ratio: m > 0 ? amt / m : Infinity });
+    }
+  }
+  return out.sort((a, b) => b.date.localeCompare(a.date) || b.ratio - a.ratio);
 }

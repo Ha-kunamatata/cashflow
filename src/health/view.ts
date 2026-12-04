@@ -270,7 +270,7 @@ function exerciseCard(h: HealthData, ui: UIState) {
       <section class="hl-card">
         <div class="hl-head"><h2>${icon('dumbbell')}운동</h2></div>
         <div class="hl-empty-state">
-          <p>${hasAny ? '이 날은 쉬는 날이에요. 푹 쉬어요 😌' : '매일 할 운동을 정하고 체크해보세요.'}</p>
+          <p>${hasAny ? '이 날은 쉬는 날이에요. 푹 쉬어요' : '매일 할 운동을 정하고 체크해보세요.'}</p>
           <button class="hl-btn" data-hact="tab" data-tab="exercise">${icon('plus')}${hasAny ? '운동 관리' : '운동 추가하기'}</button>
         </div>
       </section>`;
@@ -295,7 +295,10 @@ function exerciseCard(h: HealthData, ui: UIState) {
   return `
     <section class="hl-card hl-ex-card ${rate >= 1 ? 'complete' : ''}">
       <div class="hl-head">
-        <div><h2>${icon('dumbbell')}운동</h2><p class="sub">${rate >= 1 ? '오늘 운동을 모두 끝냈어요' : `${list.length - done}개 남았어요`}</p></div>
+        <div><h2>${icon('dumbbell')}운동</h2><p class="sub">${rate >= 1 ? '오늘 운동을 모두 끝냈어요' : `${list.length - done}개 남았어요`}${(() => {
+          const hs = A.habitScore(h, date);
+          return hs ? ` <span class="hl-habit" title="최근 4주 완료율, 가까운 날일수록 크게 반영">습관 점수 <b>${hs.score}</b></span>` : '';
+        })()}</p></div>
         ${ring(rate, 52, 6, { label: `${done}/${list.length}`, cls: ui.celebrate ? 'pop' : '' })}
       </div>
       <ul class="hl-ex-list">${items}</ul>
@@ -347,6 +350,13 @@ function sleepCard(h: HealthData, ui: UIState) {
       </div>
       <div class="hl-sleep-quick">${SLEEP_QUICK.map((q) => `<button class="${v === q ? 'on' : ''}" data-hact="sleep-set" data-v="${q}" aria-pressed="${v === q}">${q}시간</button>`).join('')}</div>
       <div class="hl-sbars" aria-label="최근 7일 수면">${bars}</div>
+      ${(() => {
+        const sd = A.sleepDebt(h, ui.date);
+        if (sd.recorded < 3) return '';
+        return `<p class="hl-sleep-debt${sd.debt >= 5 ? ' warn' : ''}">${sd.debt < 0.5
+          ? `최근 ${sd.recorded}일 평균 ${A.fmtHours(sd.avg!)}, 수면 빚 없이 잘 자고 있어요`
+          : `최근 ${sd.recorded}일 동안 목표보다 <b>${A.fmtHours(sd.debt)}</b> 덜 잤어요${sd.debt >= 5 ? '. 이번 주말에 조금 일찍 자 보세요' : ''}`}</p>`;
+      })()}
     </section>`;
 }
 
@@ -641,10 +651,17 @@ export function viewGoals(h: HealthData, ui: UIState, syncText: string) {
     else facts.push(['목표일', `${-left}일 지남 <span class="hl-muted">새 목표일을 정해보세요</span>`]);
   }
   if (proj && !proj.insufficient) {
-    facts.push(['최근 4주 추세', `주 ${signed(proj.perWeek, 2)}kg`]);
+    facts.push(['최근 4주 추세', `주 ${signed(proj.perWeek, 2)}kg${proj.perWeekLo != null ? ` <span class="hl-muted">(${signed(proj.perWeekLo, 1)}~${signed(proj.perWeekHi, 1)})</span>` : ''}`]);
+    if (proj.plateau && !proj.reached) facts.push(['정체기', '최근 3주 변화가 오차 범위 안이에요 <span class="hl-muted">몸이 적응하는 시기라 2~3주 꾸준히 하면 다시 움직여요</span>']);
     if (proj.reached) facts.push(['예상', '<span class="good-text">목표 도달</span>']);
     else if (proj.wrongWay) facts.push(['예상', '지금 추세는 목표와 반대 방향이에요']);
-    else if (proj.date) facts.push(['예상 도달일', `${D.full(proj.date)} <span class="hl-muted">${proj.days}일 후</span>`]);
+    else if (proj.date) {
+      const range = proj.dateEarly && proj.dateEarly !== proj.date
+        ? `${D.full(proj.dateEarly)} ~ ${proj.dateLate ? D.full(proj.dateLate) : '더 늦어질 수도'}`
+        : '';
+      facts.push(['예상 도달일', `${D.full(proj.date)} <span class="hl-muted">${proj.days}일 후</span>`]);
+      if (range) facts.push(['80% 범위', `<span class="hl-muted">${range}</span>`]);
+    }
   }
   const R = 70, C = 2 * Math.PI * R;
   const hero = prog ? `

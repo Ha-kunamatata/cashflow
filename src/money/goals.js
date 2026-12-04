@@ -4,7 +4,43 @@
 import { icon } from './icons';
 import { today, yyyymm, fmtFull, fmtShort, escapeHtml } from '../utils';
 import { state } from '../state';
-import { getLedgerMonth } from './ledgerData';
+import { NON_SPENDING } from '../insights';
+import { goalOdds } from '../goalMath';
+import { fixedMatcher } from '../spendModel';
+
+/**
+ * 지난 n개월 동안 달마다 모은 돈 (가계부 기록이 있는 달만, 오래된 달부터).
+ * 월급, 월세처럼 고정 항목으로 넣은 돈은 가계부에 없을 수 있어 고정 항목으로 채우고,
+ * 가계부에 같은 항목이 또 적혀 있으면 한 번만 센다. 이체와 저축은 쓴 돈이 아니다.
+ */
+function _monthlySaved(now, n) {
+  const entries = state.entries || [];
+  const fixedExp = fixedMatcher(entries, 'expense');
+  const fixedInc = fixedMatcher(entries, 'income');
+  const out = [];
+  for (let i = n; i >= 1; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const ym = d.getFullYear() * 100 + d.getMonth() + 1;
+    const prefix = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-`;
+    let inc = 0, exp = 0, any = false;
+    for (const [dk, items] of Object.entries(state.ledgerData || {})) {
+      if (!dk.startsWith(prefix)) continue;
+      for (const it of items || []) {
+        any = true;
+        if (it.type === 'income') { if (!fixedInc(it)) inc += Number(it.amount) || 0; }
+        else if (it.type === 'expense' && !NON_SPENDING.has(it.category) && !fixedExp(it)) exp += Number(it.amount) || 0;
+      }
+    }
+    if (!any) continue;
+    for (const e of entries) {
+      if (e.repeat !== '매월' || (e.endMonth && ym > parseInt(e.endMonth, 10))) continue;
+      if (e.type === 'income') inc += Number(e.amount) || 0;
+      else if (e.type === 'expense') exp += Number(e.amount) || 0;
+    }
+    out.push(inc - exp);
+  }
+  return out;
+}
 
 // 목표 탭
 // ════════════════════════════════════════════════════════
@@ -70,6 +106,7 @@ export function renderGoals() {
       </div>
     </div>`;
 
+  const savedHistory = _monthlySaved(now, 6);
   const goalCards = goals.map((g, goalIndex) => {
     const saved = g.savedAmount || 0;
     const target = g.targetAmount || 1;
@@ -83,7 +120,8 @@ export function renderGoals() {
     if (g.targetDate) {
       const ty = parseInt(g.targetDate.slice(0, 4), 10);
       const tm = parseInt(g.targetDate.slice(4), 10) - 1;
-      monthsLeft = Math.max(0, (ty - now.getFullYear()) * 12 + (tm - now.getMonth()));
+      // 이번 달도 모을 수 있으니 목표 달까지 포함해서 센다 (202706 목표면 12월~6월, 7개월)
+      monthsLeft = Math.max(0, (ty - now.getFullYear()) * 12 + (tm - now.getMonth()) + 1);
       monthlyRequired = monthsLeft > 0 ? Math.ceil(remaining / monthsLeft) : remaining;
       daysLeft = Math.max(0, Math.round((new Date(ty, tm + 1, 0) - now) / 86400000));
       if (monthsLeft <= 1 && pct < 100) urgency = 'urgent';
@@ -91,27 +129,27 @@ export function renderGoals() {
     }
     const barColor = pct >= 100 ? 'var(--green2)' : urgency === 'urgent' ? 'var(--red2)' : urgency === 'warning' ? 'var(--orange)' : pct >= 60 ? 'var(--accent2)' : 'var(--c-accent)';
 
-    // 실제 저축 속도 (최근 3개월 가계부 기준)
-    const now3 = today();
-    let actualMonthlySavings = 0;
-    let validMonths3 = 0;
-    for (let mi = 1; mi <= 3; mi++) {
-      let mm = now3.getMonth() - mi;
-      let yy = now3.getFullYear();
-      if (mm < 0) { mm += 12; yy--; }
-      const ml = getLedgerMonth(yy, mm);
-      if (ml.income > 0 || ml.expense > 0) {
-        actualMonthlySavings += (ml.income - ml.expense);
-        validMonths3++;
-      }
-    }
-    if (validMonths3 > 0) actualMonthlySavings = Math.round(actualMonthlySavings / validMonths3);
+    // 실제로 모은 돈 (최근 6개월 가계부, 이체와 저축은 쓴 돈이 아니니 지출에서 뺀다)
+    const monthlySaved = savedHistory;
+    const recent3 = monthlySaved.slice(-3);
+    const validMonths3 = recent3.length;
+    const actualMonthlySavings = validMonths3 ? Math.round(recent3.reduce((x, v) => x + v, 0) / validMonths3) : 0;
+    const odds = g.targetDate && pct < 100 ? goalOdds(monthlySaved, remaining, monthsLeft) : null;
     const monthsToFinish = actualMonthlySavings > 0 ? Math.ceil(remaining / actualMonthlySavings) : null;
     const paceOk = monthsToFinish !== null && monthsLeft > 0 && actualMonthlySavings >= monthlyRequired;
     const paceHtml = pct < 100 && validMonths3 > 0 ? (() => {
       if (!g.targetDate && monthsToFinish !== null && monthsToFinish > 0)
         return `<div style="font-size:11px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb, var(--accent) 8%, transparent);border:1px solid color-mix(in srgb, var(--accent) 15%, transparent);margin-bottom:8px">
           현재 속도(${fmtShort(actualMonthlySavings)}/월)라면 약 <strong>${monthsToFinish}개월</strong> 후 달성</div>`;
+      if (odds) {
+        const p = Math.round(odds.p * 100);
+        const tone = p >= 70 ? 'good' : p >= 40 ? 'mid' : 'bad';
+        return `<div class="goal-odds ${tone}">
+          <div class="go-top"><span>기한 안에 달성할 확률</span><b>${p < 1 ? '1% 미만' : p > 99 ? '99% 이상' : p + '%'}</b></div>
+          <div class="go-bar"><i style="width:${Math.max(2, p)}%"></i></div>
+          <div class="go-sub">최근 ${monthlySaved.length}개월 평균 ${fmtShort(Math.round(odds.mean))}씩 모았어요${p < 80 && odds.for80 > 0 ? `. 80%로 올리려면 한 달 ${fmtShort(odds.for80)}` : ''}</div>
+        </div>`;
+      }
       if (g.targetDate && monthsLeft > 0)
         return `<div style="font-size:11px;padding:7px 10px;border-radius:10px;background:${paceOk ? 'color-mix(in srgb, var(--green2) 8%, transparent)' : 'color-mix(in srgb, var(--red2) 8%, transparent)'};border:1px solid ${paceOk ? 'color-mix(in srgb, var(--green2) 20%, transparent)' : 'color-mix(in srgb, var(--red2) 20%, transparent)'};margin-bottom:8px">
           현재 속도 ${fmtShort(actualMonthlySavings)}/월 ${paceOk ? '— 기한 내 달성 가능' : `— ${fmtShort(monthlyRequired - actualMonthlySavings)}/월 부족`}</div>`;

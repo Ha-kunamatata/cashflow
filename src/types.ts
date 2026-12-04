@@ -74,8 +74,8 @@ export interface Goal {
   id: string;
   name: string;
   targetAmount: number;
-  currentAmount: number;
-  deadline?: string; // 'YYYY-MM-DD'
+  savedAmount: number;
+  targetDate?: string; // 'YYYYMM'
   emoji?: string;
   shareCode?: string;
   participants?: string[];
@@ -119,6 +119,9 @@ export interface ForecastEvent {
   amt: number;
   type: EntryType;
   extra?: boolean;
+  /** 지난 기록으로 추정한 금액 */
+  estimate?: boolean;
+  cardId?: string;
 }
 
 export interface ForecastDay {
@@ -127,6 +130,8 @@ export interface ForecastDay {
   expense: number;
   balance: number;
   events: ForecastEvent[];
+  /** 추정 생활비 (expense에 이미 포함) */
+  est?: number;
   ym: number;
   dom: number;
   dk: string;

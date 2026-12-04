@@ -127,3 +127,62 @@ describe('수면', () => {
     expect(h.profile.sleepGoal).toBe(7);
   });
 });
+
+describe('projection range and plateau', () => {
+  it('gives an early and late date around the estimate', () => {
+    const entries: [string, number][] = [];
+    for (let i = 0; i < 28; i++) entries.push([D.add('2026-01-01', i), 80 - i * 0.08 + (i % 3 === 0 ? 0.4 : i % 3 === 1 ? -0.3 : 0)]);
+    const p = A.projection(A.weightSeries(withWeights(entries)), 75)!;
+    expect(p.dateEarly! <= p.date!).toBe(true);
+    expect(p.dateLate == null || p.dateLate >= p.date!).toBe(true);
+    expect(p.perWeekLo!).toBeLessThan(p.perWeek!);
+    expect(p.perWeekHi!).toBeGreaterThan(p.perWeek!);
+  });
+  it('spots a plateau when weight only wobbles', () => {
+    const entries: [string, number][] = [];
+    for (let i = 0; i < 21; i++) entries.push([D.add('2026-03-01', i), 72 + (i % 2 ? 0.3 : -0.3)]);
+    const p = A.projection(A.weightSeries(withWeights(entries)), 68)!;
+    expect(p.plateau).toBe(true);
+  });
+  it('does not call a steady loss a plateau', () => {
+    const entries: [string, number][] = [];
+    for (let i = 0; i < 21; i++) entries.push([D.add('2026-03-01', i), 72 - i * 0.07]);
+    expect(A.projection(A.weightSeries(withWeights(entries)), 68)!.plateau).toBeFalsy();
+  });
+});
+
+describe('sleepDebt', () => {
+  it('adds up only the short nights', () => {
+    const h = emptyHealth();
+    h.profile.sleepGoal = 7;
+    h.sleep['2026-12-01'] = 5;
+    h.sleep['2026-12-02'] = 8;
+    h.sleep['2026-12-03'] = 6.5;
+    const r = A.sleepDebt(h, '2026-12-03');
+    expect(r.debt).toBe(2.5);
+    expect(r.recorded).toBe(3);
+  });
+});
+
+describe('habitScore', () => {
+  const daily = () => {
+    const h = emptyHealth();
+    h.exercises.push({ id: 'e', name: '스쿼트', unit: '회', target: 20, days: [0, 1, 2, 3, 4, 5, 6], createdOn: '2026-01-01' } as HealthData['exercises'][number]);
+    return h;
+  };
+  it('is 100 when every day is done and does not fall to zero after one miss', () => {
+    const h = daily();
+    for (let i = 1; i < 28; i++) h.logs[D.add('2026-02-01', -i)] = { e: { done: true } };
+    expect(A.habitScore(h, '2026-02-01')!.score).toBe(100);
+    delete h.logs[D.add('2026-02-01', -1)];
+    const s = A.habitScore(h, '2026-02-01')!.score;
+    expect(s).toBeGreaterThan(80);
+    expect(s).toBeLessThan(100);
+  });
+  it('weights recent days more', () => {
+    const recentGood = daily(), oldGood = daily();
+    for (let i = 1; i <= 7; i++) recentGood.logs[D.add('2026-02-01', -i)] = { e: { done: true } };
+    for (let i = 21; i <= 27; i++) oldGood.logs[D.add('2026-02-01', -i)] = { e: { done: true } };
+    expect(A.habitScore(recentGood, '2026-02-01')!.score).toBeGreaterThan(A.habitScore(oldGood, '2026-02-01')!.score);
+  });
+});

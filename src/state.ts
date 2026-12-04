@@ -53,6 +53,8 @@ export interface StateShape {
   /** 내역 불러오기에서 사용자가 고친 분류: 'expense:가맹점키' → 카테고리 */
   catRules: Record<string, string>;
   subsIgnored: string[];
+  /** 잔고 예측에 가계부 기반 생활비 추정을 넣을지 */
+  forecastEstimate: boolean;
 }
 
 export const DEFAULT_CARDS: Card[] = [];
@@ -82,6 +84,7 @@ export const state: StateShape = {
   dismissedRecurringMemos: [],
   catRules: {},
   subsIgnored: [],
+  forecastEstimate: true,
 };
 
 // ── 상태 완전 초기화 (계정 전환 시 메모리 상태 리셋) ──
@@ -110,6 +113,7 @@ export function resetState(): void {
   state.dismissedRecurringMemos = [];
   state.catRules = {};
   state.subsIgnored = [];
+  state.forecastEstimate = true;
 }
 
 // ── 저장 ──────────────────────────────────────────────
@@ -170,6 +174,7 @@ export function load(): void {
   if (!state.dismissedRecurringMemos) state.dismissedRecurringMemos = [];
   if (!state.catRules || typeof state.catRules !== 'object') state.catRules = {};
   if (!Array.isArray(state.subsIgnored)) state.subsIgnored = [];
+  if (typeof state.forecastEstimate !== 'boolean') state.forecastEstimate = true;
 }
 
 // ── checkData → ledgerData 마이그레이션 ───────────────
@@ -241,6 +246,7 @@ export function ensureStateFields(): void {
   if (!state.dismissedRecurringMemos) state.dismissedRecurringMemos = [];
   if (!state.catRules || typeof state.catRules !== 'object') state.catRules = {};
   if (!Array.isArray(state.subsIgnored)) state.subsIgnored = [];
+  if (typeof state.forecastEstimate !== 'boolean') state.forecastEstimate = true;
 }
 
 export function initDefaultData(): void {

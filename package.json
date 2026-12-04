@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "firebase": "11.6.0",
+    "pdfjs-dist": "^4.10.38",
     "pretendard": "^1.3.9"
   }
 }

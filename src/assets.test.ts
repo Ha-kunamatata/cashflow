@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { getTotalAssets, getUsableMoney } from './assets';
-import type { Asset } from './types';
+import { getTotalAssets, getUsableMoney, runway, monthlyFixedExpense, liquidAssets } from './assets';
+import type { Asset, Entry } from './types';
 
 function makeAsset(overrides: Partial<Asset>): Asset {
   return {
@@ -43,5 +43,31 @@ describe('getUsableMoney', () => {
       makeAsset({ purpose: '자유', amount: 200000 }),
     ];
     expect(getUsableMoney(assets)).toBe(300000);
+  });
+});
+
+describe('runway', () => {
+  it('counts months and levels', () => {
+    expect(runway(600, 0)).toBeNull();
+    expect(runway(500, 200)!.level).toBe('low');
+    expect(runway(1000, 200)!.months).toBe(5);
+    expect(runway(1000, 200)!.level).toBe('ok');
+    expect(runway(1400, 200)!.level).toBe('good');
+  });
+  it('monthly fixed expense converts biweekly and drops ended items', () => {
+    const entries = [
+      { id: '1', type: 'expense', category: '주거', name: '월세', amount: 500000, repeat: '매월', day: 1 },
+      { id: '2', type: 'expense', category: '교육', name: '레슨', amount: 60000, repeat: '격주', date: '2026-01-01' },
+      { id: '3', type: 'expense', category: '할부', name: '폰', amount: 50000, repeat: '매월', day: 5, endMonth: '202611' },
+      { id: '4', type: 'income', category: '월급', name: '월급', amount: 3000000, repeat: '매월', day: 25 },
+    ] as Entry[];
+    expect(monthlyFixedExpense(entries, 202612)).toBe(630000);
+  });
+  it('liquid assets skip stocks and real estate', () => {
+    expect(liquidAssets([
+      { id: 'a', type: 'bank', purpose: '생활비', name: '', amount: 100 },
+      { id: 'b', type: 'investment', purpose: '투자금', name: '', amount: 900 },
+      { id: 'c', type: 'savings', purpose: '저축', name: '', amount: 50 },
+    ] as Asset[])).toBe(150);
   });
 });

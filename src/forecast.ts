@@ -2,6 +2,7 @@
 // forecast.ts — 잔고 예측 계산 로직
 // ════════════════════════════════════════════════════════
 import { today, addDays, dateKey, yyyymm } from './utils';
+import { buildSpendModel, type SpendModel } from './spendModel';
 import { state, DEFAULT_CARDS } from './state';
 import type {
   Card,
@@ -21,11 +22,42 @@ export function getCards(): Card[] {
  * N일치 잔고 예측 배열 반환
  * @param extraExpenses 위시리스트 시뮬레이션 등 추가 지출
  */
-export function buildForecast(days = 365, extraExpenses: ExtraExpense[] = []): ForecastDay[] {
+/** 가계부 기록으로 만든 생활비 모델 (기록이 부족하면 ok=false) */
+export function getSpendModel(): SpendModel {
+  return buildSpendModel(state.ledgerData || {}, state.entries as Entry[], getCards(), today(), {
+    cardData: state.cardData as Record<string, Record<string, number>>,
+  });
+}
+
+/** 생활비 추정을 예측에 넣을지 (기본은 넣는다) */
+export function estimateOn(): boolean {
+  return state.forecastEstimate !== false;
+}
+
+export function buildForecast(
+  days = 365,
+  extraExpenses: ExtraExpense[] = [],
+  opts: { estimate?: boolean; model?: SpendModel | null } = {},
+): ForecastDay[] {
   const base = today();
   const result: ForecastDay[] = [];
   let running = state.balance;
   const cards = getCards();
+  const useEst = opts.estimate ?? estimateOn();
+  const model = useEst ? (opts.model ?? getSpendModel()) : null;
+  const est = model?.ok ? model : null;
+  const curYm = yyyymm(base);
+  const monthlyEst = est ? Math.max(1, est.daily * (365.25 / 12)) : 1;
+
+  // 달별, 카드별로 가계부에 적힌 카드 지출 (이미 잔고에서 빠진 돈)
+  const ledgerCard = new Map<string, number>();
+  for (const [dk, items] of Object.entries(state.ledgerData || {})) {
+    for (const it of items || []) {
+      if (it.type !== 'expense' || !it.cardId) continue;
+      const k = `${dk.slice(0, 4)}${dk.slice(5, 7)}|${it.cardId}`;
+      ledgerCard.set(k, (ledgerCard.get(k) || 0) + (Number(it.amount) || 0));
+    }
+  }
 
   const extraMap: Record<string, ExtraExpense[]> = {};
   for (const ex of extraExpenses) {
@@ -41,6 +73,7 @@ export function buildForecast(days = 365, extraExpenses: ExtraExpense[] = []): F
 
     let income = 0;
     let expense = 0;
+    let estCash = 0;
     const events: ForecastEvent[] = [];
 
     // ── 수입/지출 항목 ──────────────────────────────────
@@ -70,16 +103,27 @@ export function buildForecast(days = 365, extraExpenses: ExtraExpense[] = []): F
     }
 
     // ── 신용카드 변동분 (커스텀 카드 지원) ────────────────
+    // 가계부에 적은 카드 지출은 적는 날 잔고에서 이미 빠졌다. 결제일에는 그걸 뺀 나머지만 나간다.
     const ymStr = String(ym);
     const cd = (state.cardData as Record<string, Record<string, number>>)?.[ymStr] || {};
+    let typedShare = 0;
 
     for (const card of cards) {
-      if (dom === card.payDay) {
-        const amt = Number(cd[card.id] || 0);
-        if (amt > 0) {
-          expense += amt;
-          events.push({ name: card.name + ' 변동지출', amt, type: 'expense' });
-        }
+      const typed = Number(cd[card.id] || 0);
+      const amt = Math.max(0, typed - (ledgerCard.get(`${ymStr}|${card.id}`) || 0));
+      if (est && ym > curYm && typed > 0 && est.cardMonthly[card.id]) {
+        // 이 달 카드값을 직접 넣었으면, 생활비 추정 중 이 카드 몫은 빼야 두 번 세지 않는다
+        typedShare += est.cardMonthly[card.id] / monthlyEst;
+      }
+      if (dom !== card.payDay) continue;
+      if (amt > 0) {
+        expense += amt;
+        events.push({ name: card.name + ' 변동지출', amt, type: 'expense' });
+      } else if (est && ym > curYm && !(typed > 0) && est.cardBill[card.id] > 0) {
+        // 카드값만 넣어 쓰는 카드: 아직 안 넣은 달은 지난 카드값으로 채운다
+        const v = est.cardBill[card.id];
+        expense += v;
+        events.push({ name: card.name + ' 예상', amt: v, type: 'expense', estimate: true, cardId: card.id });
       }
     }
 
@@ -98,6 +142,12 @@ export function buildForecast(days = 365, extraExpenses: ExtraExpense[] = []): F
       }
     }
 
+    // ── 생활비 추정 (현금, 체크카드) ── 오늘은 이미 잔고에 반영됐다고 본다
+    if (est && i >= 1 && est.daily > 0) {
+      estCash = Math.round(est.daily * est.weekday[d.getDay()] * Math.max(0, 1 - typedShare));
+      expense += estCash;
+    }
+
     running += income - expense;
 
     result.push({
@@ -106,6 +156,7 @@ export function buildForecast(days = 365, extraExpenses: ExtraExpense[] = []): F
       expense,
       balance: running,
       events,
+      est: estCash,
       ym,
       dom,
       dk,
