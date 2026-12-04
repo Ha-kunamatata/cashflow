@@ -11,6 +11,8 @@ export interface HealthForReview {
   logs: Record<string, Record<string, { done?: boolean }>>;
   water?: Record<string, number>;
   sleep?: Record<string, number>;
+  /** 근력 운동 세트 (월 결산에서 씀) */
+  lifts?: Record<string, { move: string; kg: number; reps: number }[]>;
 }
 
 export interface YearReview {
