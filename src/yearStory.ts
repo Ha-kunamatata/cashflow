@@ -463,8 +463,8 @@ export function buildYearStory(input: StoryInput): YearStory {
   const title = storyTitle(stats);
   const chips: { seal: string; text: string }[] = [];
   if (studyMinutes >= 60) chips.push({ seal: '智', text: `공부 ${fmtNum(Math.floor(studyMinutes / 60))}시간` });
-  if (yr.money?.recordDays) chips.push({ seal: '金', text: savingsRate != null && savingsRate >= R.savingsRate && savingsMonths >= R.savingsMonths ? `저축률 ${savingsRate}%` : `가계부 ${fmtNum(yr.money.recordDays)}일` });
-  if (workoutDays) chips.push({ seal: '體', text: `운동 ${fmtNum(workoutDays)}일` });
+  if ((yr.money?.recordDays || 0) >= 7) chips.push({ seal: '金', text: savingsRate != null && savingsRate >= R.savingsRate && savingsMonths >= R.savingsMonths ? `저축률 ${savingsRate}%` : `가계부 ${fmtNum(yr.money!.recordDays)}일` });
+  if (workoutDays >= 3) chips.push({ seal: '體', text: `운동 ${fmtNum(workoutDays)}일` });
 
   const cover: StoryCard = {
     id: 'cover', space: 'all', seal: '智金體',

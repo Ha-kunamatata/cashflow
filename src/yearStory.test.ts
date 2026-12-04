@@ -88,7 +88,7 @@ describe('buildYearStory: full year', () => {
   });
 
   it('never lists words with the middle dot and hides amounts by default', () => {
-    expect(allText(s)).not.toMatch(/·/);
+    expect(allText(s)).not.toMatch(/\u00B7/);
     expect(allText(s)).not.toMatch(/만원/);
     const shown = buildYearStory(input({ ...data, showAmounts: true }));
     expect(card(shown, 'category')!.note).toMatch(/만원 썼어요$/);
@@ -132,6 +132,11 @@ describe('buildYearStory: sparse data', () => {
     expect(card(s, 'cover')!.big).toBe('10');
     expect(hasStoryCards(s)).toBe(true);
     for (const c of s.cards) { expect(c.big).not.toBe(''); expect(c.line).not.toBe(''); }
+    // 칭호 카드의 요약 줄도 너무 적은 숫자는 빼요 (가계부 1일 같은 것)
+    const one: LedgerData = {};
+    add(one, '2026-03-02', '식비', 9000);
+    const t = buildYearStory(input({ growth: growthOf(sessions), ledger: one }));
+    expect(card(t, 'summary')!.chips).toEqual([{ seal: '智', text: '공부 11시간' }]);
   });
 });
 
@@ -379,6 +384,6 @@ describe('storyTitle', () => {
   it('uses no middle dots in any title', () => {
     const all = [t({ ...G, ...H, ...M }), t({ ...G, ...H }), t({ ...G, ...M }), t({ ...H, ...M }), t({ studyDays: 200 }), t(G), t({ ...H, prCount: 5 }), t({ ...H, longestWorkout: 20 }), t(H), t(M), t({ recordDays: 300 }), t({ ringDays: 20 }), t({ activeDays: 200 }), t({})];
     expect(new Set(all.map((x) => x.key)).size).toBe(14);
-    expect(JSON.stringify(all)).not.toMatch(/·/);
+    expect(JSON.stringify(all)).not.toMatch(/\u00B7/);
   });
 });
