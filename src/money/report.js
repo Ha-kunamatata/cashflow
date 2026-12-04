@@ -10,6 +10,7 @@ import { today, yyyymm, p2, fmtShort, fmtSigned, escapeHtml } from '../utils';
 import { state } from '../state';
 import { hasGeminiKey, renderMarkdown, getWeeklyCoachingInsight } from '../ai';
 import { getMonthCashflow } from './ledgerData';
+import { monthSpendLines, monthCategoryTotals } from '../monthSpend';
 import { icon } from './icons';
 
 let _annualReviewYear = null;
@@ -78,7 +79,7 @@ function _calcMonthCF(d) {
   return { income: cf.income, expense: cf.expense, net: cf.net, ym: cf.ym };
 }
 
-function _buildDonutSvg(cats, total, R = 52, CX = 60, CY = 60) {
+function _buildDonutSvg(cats, total, R = 52, CX = 60, CY = 60, hole = 0.48) {
   if (!cats.length || total === 0) return '';
   let paths = '', angle = -Math.PI / 2;
   cats.forEach(([, amt], ci) => {
@@ -91,7 +92,7 @@ function _buildDonutSvg(cats, total, R = 52, CX = 60, CY = 60) {
     paths += `<path d="M${CX},${CY} L${x1.toFixed(1)},${y1.toFixed(1)} A${R},${R} 0 ${large},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${col}" opacity="0.88"/>`;
     angle += a;
   });
-  paths += `<circle cx="${CX}" cy="${CY}" r="${Math.round(R * 0.48)}" fill="var(--bg2)"/>`;
+  paths += `<circle cx="${CX}" cy="${CY}" r="${Math.round(R * hole)}" fill="var(--bg2)"/>`;
   return paths;
 }
 
@@ -431,68 +432,78 @@ export function renderReport() {
     netEl.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${grid}${bars}${labels}${legend}</svg>`;
   }
 
-  // ── 카테고리별 지출 도넛 (클릭 시 모달) ──────────────
-  const catTotals = {};
-  state.entries.filter((e) => e.type === 'expense' && e.repeat === '매월')
-    .forEach((e) => { catTotals[e.category] = (catTotals[e.category] || 0) + e.amount; });
-  const total = Object.values(catTotals).reduce((s, v) => s + v, 0);
-  const cats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+  // ── 이번 달 카테고리별 지출 (고정 지출 + 카드 + 가계부, 헤더의 지출과 같은 합) ──
+  const lines = monthSpendLines(state.entries || [], state.ledgerData || {}, now.getFullYear(), now.getMonth(), state.cardData || {});
+  const { cats, total } = monthCategoryTotals(lines);
 
   const donutEl = document.getElementById('report-cat-donut');
   if (donutEl) {
     if (total === 0) {
-      donutEl.innerHTML = '<div class="empty-state" style="padding:16px 0">지출 항목 없음</div>';
+      donutEl.innerHTML = '<div class="empty-state" style="padding:16px 0"><div class="empty-state-desc">이번 달 지출을 기록하면<br>어디에 썼는지 나눠서 보여 드려요</div></div>';
     } else {
-      const svgPaths = _buildDonutSvg(cats, total, 44, 52, 52);
-      const legend = cats.slice(0, 5).map(([cat, amt], li) => {
+      const svgPaths = _buildDonutSvg(cats, total, 48, 52, 52, 0.66);
+      const shown = cats.slice(0, 5);
+      const rest = cats.slice(5).reduce((s, [, v]) => s + v, 0);
+      const legend = shown.map(([cat, amt], li) => {
         const col = _pal(li);
         const pct = Math.round((amt / total) * 100);
         return `<div class="report-cat-legend-row">
-          <span style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block;flex-shrink:0"></span>
-          <span style="font-size:11px;color:var(--text2)">${escapeHtml(cat)}</span>
-          <div style="flex:1;height:4px;background:rgba(255,255,255,.07);border-radius:4px;margin:0 6px;overflow:hidden">
-            <div style="height:100%;width:${pct}%;background:${col};border-radius:4px;opacity:.8"></div>
-          </div>
-          <span style="font-size:11px;font-family:var(--mono);font-weight:700;color:var(--text)">${pct}%</span>
+          <span class="rcl-dot" style="background:${col}"></span>
+          <span class="rcl-name">${escapeHtml(cat)}</span>
+          <span class="rcl-amt">${fmtShort(amt)}</span>
+          <span class="rcl-pct">${pct}%</span>
         </div>`;
-      }).join('');
+      }).join('') + (rest > 0 ? `<div class="report-cat-legend-row rcl-rest"><span class="rcl-dot" style="background:var(--c-surface2)"></span><span class="rcl-name">그 밖에 ${cats.length - 5}개</span><span class="rcl-amt">${fmtShort(rest)}</span><span class="rcl-pct">${Math.round((rest / total) * 100)}%</span></div>` : '');
       donutEl.innerHTML = `
-        <svg width="104" height="104" viewBox="0 0 104 104" style="flex-shrink:0">${svgPaths}</svg>
-        <div style="flex:1;display:flex;flex-direction:column;gap:6px">${legend}</div>`;
+        <svg width="104" height="104" viewBox="0 0 104 104" style="flex-shrink:0" role="img" aria-label="이번 달 지출 ${fmtShort(total)}">${svgPaths}
+          <text x="52" y="56" fill="var(--text)" font-size="10.5" text-anchor="middle" font-family="Pretendard Variable,Pretendard,sans-serif" font-weight="800">${fmtShort(total)}</text>
+        </svg>
+        <div class="rcl-list">${legend}</div>`;
     }
+  }
+  const catCard = document.getElementById('report-cat-card');
+  if (catCard) {
+    catCard.style.cursor = total ? 'pointer' : 'default';
+    catCard.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); catCard.click(); } };
   }
 
   // ── 카테고리 모달 렌더링 (나중에 클릭 시 사용) ────────
   window._reportCatData = { cats, total };
 
-  // ── TOP 지출 항목 ────────────────────────────────────
+  // ── 이번 달 큰 지출 TOP 5 ──────────────────────────────
   const topEl = document.getElementById('report-top-expenses');
   if (topEl) {
-    const expEntries = state.entries
-      .filter((e) => e.type === 'expense' && e.repeat === '매월')
-      .sort((a, b) => b.amount - a.amount)
-      .slice(0, 5);
-    if (!expEntries.length) {
-      topEl.innerHTML = '<div class="empty-state" style="padding:12px 0">항목 없음</div>';
+    const top = lines.slice(0, 5);
+    if (!top.length) {
+      topEl.innerHTML = '<div class="empty-state" style="padding:12px 0"><div class="empty-state-desc">이번 달 지출이 아직 없어요</div></div>';
     } else {
-      const maxAmt2 = expEntries[0].amount;
-      topEl.innerHTML = expEntries.map((e, i) => {
-        const col = _catTone(e.category);
-        const pct = Math.round((e.amount / maxAmt2) * 100);
-        return `<div class="report-top-item">
+      const maxAmt2 = top[0].amount;
+      const meta = (l) => l.kind === 'L'
+        ? `${escapeHtml(l.category)}, ${+l.dk.slice(5, 7)}월 ${+l.dk.slice(8, 10)}일`
+        : l.kind === 'F' ? `${escapeHtml(l.category)}, 매월 ${l.day || '-'}일 고정` : '카드 변동 지출';
+      topEl.innerHTML = top.map((l, i) => {
+        const col = _catTone(l.category);
+        const pct = Math.round((l.amount / maxAmt2) * 100);
+        const attrs = l.kind === 'L' ? ` role="button" tabindex="0" data-edit-dk="${l.dk}" data-edit-id="${escapeHtml(l.id)}" aria-label="${escapeHtml(l.name)} 고치기"` : '';
+        return `<div class="report-top-item${l.kind === 'L' ? ' is-tap' : ''}"${attrs}>
           <span class="report-top-rank">${i + 1}</span>
           <div style="flex:1;min-width:0">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-              <span style="font-size:13px;font-weight:700;color:var(--text)">${escapeHtml(e.name)}</span>
-              <span style="font-family:var(--mono);font-size:13px;font-weight:800;color:var(--red2)">-${fmtShort(e.amount)}</span>
+            <div class="rti-head">
+              <span class="rti-name">${escapeHtml(l.name)}</span>
+              <span class="rti-amt">-${fmtShort(l.amount)}</span>
             </div>
-            <div style="height:4px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden">
-              <div style="height:100%;width:${pct}%;background:${col};border-radius:4px;opacity:.8;transition:width 0.5s ease"></div>
-            </div>
-            <div style="font-size:11px;color:var(--text3);margin-top:3px">${escapeHtml(e.category)}, 매월 ${e.day || '-'}일</div>
+            <div class="rti-bar"><div style="width:${pct}%;background:${col}"></div></div>
+            <div class="rti-meta">${meta(l)}</div>
           </div>
         </div>`;
       }).join('');
+      topEl.onclick = (e) => {
+        const r = e.target.closest('[data-edit-id]');
+        if (r) window._openLedgerEdit?.(r.dataset.editDk, r.dataset.editId);
+      };
+      topEl.onkeydown = (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-edit-id]')) { e.preventDefault(); e.target.click(); }
+      };
     }
   }
 
