@@ -291,7 +291,7 @@ function exerciseCard(h: HealthData, ui: UIState) {
       <section class="hl-card" id="hl-c-exercise">
         <div class="hl-head"><h2>${icon('dumbbell')}운동</h2></div>
         <div class="hl-empty-state">
-          <p>${hasAny ? '이 날은 쉬는 날이에요. 푹 쉬어요' : '매일 할 운동을 정하고 체크해보세요.'}</p>
+          <p>${hasAny ? '이 날은 쉬는 날이에요. 푹 쉬어요' : '매일 할 운동을 정하고 체크해 보세요.'}</p>
           <button class="hl-btn" data-hact="tab" data-tab="exercise">${icon('plus')}${hasAny ? '운동 관리' : '운동 추가하기'}</button>
         </div>
       </section>`;
@@ -538,7 +538,7 @@ function recordList(h: HealthData, ui: UIState) {
   ]);
   const sorted = [...dates].filter((d) => d <= D.today()).sort().reverse();
   if (!sorted.length) {
-    return `<section class="hl-card"><div class="hl-empty-state"><p>아직 기록이 없어요.<br>오늘 탭에서 체중을 기록해보세요.</p><button class="hl-btn primary" data-hact="tab" data-tab="today">기록하러 가기</button></div></section>`;
+    return `<section class="hl-card"><div class="hl-empty-state"><p>아직 기록이 없어요.<br>오늘 탭에서 체중을 기록해 보세요.</p><button class="hl-btn primary" data-hact="tab" data-tab="today">기록하러 가기</button></div></section>`;
   }
   const lifts = T.liftDaySummaries(h);
   const rows = sorted.slice(0, ui.recordLimit).map((date) => {
@@ -740,7 +740,7 @@ export function viewGoals(h: HealthData, ui: UIState, syncText: string) {
       facts.push(['목표일까지', `${left}일 <span class="hl-muted">${D.full(p.goalDate)}</span>`]);
       facts.push(['필요한 속도', `주 ${signed(((p.goalWeight - latest.w) / left) * 7, 2)}kg`]);
     } else if (left === 0) facts.push(['목표일', '오늘이에요']);
-    else facts.push(['목표일', `${-left}일 지남 <span class="hl-muted">새 목표일을 정해보세요</span>`]);
+    else facts.push(['목표일', `${-left}일 지남 <span class="hl-muted">새 목표일을 정해 보세요</span>`]);
   }
   const gc = Coach.goalChance(h);
   if (gc) {
@@ -777,7 +777,7 @@ export function viewGoals(h: HealthData, ui: UIState, syncText: string) {
         <div><span class="hl-muted">목표</span><b>${kg(prog.goal)}kg</b></div>
         <div class="remain">${Math.abs(prog.remain) < 0.05 ? '목표 달성' : `<b>${kg(Math.abs(prog.remain))}kg</b> 남았어요`}</div>
       </div>
-    </div>` : `<div class="hl-empty-state"><p>${p.goalWeight == null ? '아래에서 목표 체중을 정해보세요.' : '체중을 기록하면 진행률이 표시돼요.'}</p></div>`;
+    </div>` : `<div class="hl-empty-state"><p>${p.goalWeight == null ? '아래에서 목표 체중을 정해 보세요.' : '체중을 기록하면 진행률이 표시돼요.'}</p></div>`;
 
   const nextMs = ms.find((m) => !m.reached);
   const msHtml = ms.length ? `
@@ -877,7 +877,7 @@ export function viewExercise(h: HealthData, ui: UIState) {
     ${tipsCard(h)}
     <section class="hl-card">
       <div class="hl-head"><h2>${icon('dumbbell')}내 운동</h2><span class="hl-muted">${active.length}개</span></div>
-      ${active.length ? `<ul class="hl-ex-rows">${list}</ul><p class="hl-hint">운동을 삭제해도 지난 기록과 통계는 남아요.</p>` : '<div class="hl-empty-state"><p>아직 등록된 운동이 없어요.<br>아래에서 추가해보세요.</p></div>'}
+      ${active.length ? `<ul class="hl-ex-rows">${list}</ul><p class="hl-hint">운동을 삭제해도 지난 기록과 통계는 남아요.</p>` : '<div class="hl-empty-state"><p>아직 등록된 운동이 없어요.<br>아래에서 추가해 보세요.</p></div>'}
     </section>
     <section class="hl-card ${editing ? 'editing' : ''}" id="hl-ex-form-card">
       <h2>${editing ? `${icon('edit')}운동 수정` : `${icon('plus')}운동 추가`}</h2>

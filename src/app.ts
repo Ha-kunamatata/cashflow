@@ -1118,7 +1118,7 @@ function _renderInlinePanel(dk) {
   }).join('') : `<div class="lday-empty-state">
     <div style="margin-bottom:8px;color:var(--text3)">${icon('inbox', 32, 1.5)}</div>
     <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:4px">기록이 없어요</div>
-    <div style="font-size:11px;color:var(--text3)">+ 버튼으로 추가해보세요</div>
+    <div style="font-size:11px;color:var(--text3)">+ 버튼으로 추가해 보세요</div>
   </div>`;
 
   // 카테고리 미니 요약

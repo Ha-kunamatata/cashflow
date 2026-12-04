@@ -100,3 +100,6 @@ body[data-theme] #page-ledger .ledger-day-fixed { font-size: 9px; gap: 1px; }
 }
 .bal-sheet-reveal::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
 .bal-sheet-reveal[hidden] { display: none; }
+
+/* ── 설정 가계 공유: 코드 칸의 안내 글자는 보통 글꼴과 간격으로 ── */
+#household-join-code::placeholder { letter-spacing: 0; font-family: var(--font); text-transform: none; }

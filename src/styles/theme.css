@@ -75,6 +75,8 @@ body[data-theme] {
   /* 건강 공간 */
   --hl-good: var(--c-pos); --hl-good-soft: var(--c-accent-soft); --hl-soft: var(--c-accent-soft);
   --hl-danger: var(--c-neg);
+  /* 건강, 성장 카드와 버튼도 자금 카드와 같은 모서리 */
+  --hl-r: var(--r-card); --hl-r-ctl: var(--r-ctl);
 }
 
 /* ── 2. 바탕, 글꼴 ───────────────────────────────────── */

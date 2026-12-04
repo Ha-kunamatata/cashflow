@@ -535,7 +535,7 @@ function _renderDaySheet() {
       <div class="bs-day-empty">
         <div class="bs-day-empty-icon">${icon('inbox', 30, 1.5)}</div>
         <div class="bs-day-empty-title">기록이 없어요</div>
-        <div class="bs-day-empty-sub">아래 버튼으로 첫 항목을 추가해보세요</div>
+        <div class="bs-day-empty-sub">아래 버튼으로 첫 항목을 추가해 보세요</div>
       </div>`;
     return;
   }

@@ -75,7 +75,7 @@ export function renderGoals() {
         </svg>
       </div>
       <div class="empty-state-title">아직 목표가 없어요</div>
-      <div class="empty-state-desc">저축 목표를 설정하면 달성률과<br>예상 완료일을 자동으로 계산해드려요</div>
+      <div class="empty-state-desc">저축 목표를 설정하면 달성률과<br>예상 완료일을 자동으로 계산해 드려요</div>
     </div>`;
     return;
   }

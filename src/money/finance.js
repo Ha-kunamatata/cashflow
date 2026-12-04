@@ -137,7 +137,7 @@ function _renderWatchlistTab(watchOnly, container) {
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
       </div>
       <div class="fin-empty-title">${watchOnly.length ? _finMarketFilter + ' 관심종목이 없어요' : '관심종목이 없어요'}</div>
-      <div class="fin-empty-desc">${watchOnly.length ? '다른 시장 필터를 선택해보세요' : '주식, ETF, 코인을 추가하면<br>실시간 시세를 확인할 수 있어요'}</div>
+      <div class="fin-empty-desc">${watchOnly.length ? '다른 시장 필터를 선택해 보세요' : '주식, ETF, 코인을 추가하면<br>실시간 시세를 확인할 수 있어요'}</div>
       ${!watchOnly.length ? `<button class="fin-empty-btn" id="fin-add-watch-empty">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         관심종목 추가

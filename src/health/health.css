@@ -86,7 +86,7 @@ body.light-theme .space-switch { background: rgba(15,23,42,.05); border-color: r
 .hl-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 46px; padding: 0 18px; font: inherit; font-size: 14.5px; font-weight: 700; color: var(--text);
-  border: 1px solid var(--border); border-radius: 12px; background: var(--bg3); cursor: pointer;
+  border: 1px solid var(--border); border-radius: var(--hl-r-ctl, 12px); background: var(--bg3); cursor: pointer;
   transition: transform .12s var(--hl-ease), background .15s;
 }
 .hl-btn:hover { background: var(--bg4); }
