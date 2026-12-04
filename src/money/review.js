@@ -14,6 +14,7 @@ import { buildMonthReview, buildPeriodReview, monthTiles } from '../monthReview'
 import { periodOf, shiftPeriod, comparePeriod, elapsedDays, periodTitle, periodRange, rangeCashflow, spaceStats, headline, weekTiles, addDays, hm } from '../review';
 import { crossFindings, findingWindow } from '../crossFindings';
 import { drawTileImage, shareCanvas } from './shareCanvas';
+import { setSpace } from '../space';
 import '../styles/review.css';
 
 const SHEET_ID = 'review-sheet';
@@ -159,13 +160,20 @@ function render() {
   const next = document.querySelector(`#${SHEET_ID} [data-rv="next"]`);
   if (next) next.disabled = shiftPeriod(period, 1).first > today;
 
+  // 지금 기간이 비어 있으면 그 공간으로 바로 가서 적을 수 있게
+  const current = period.first <= today && today <= period.last;
+  const empty = SPACES.every((sp) => !stats[sp.key].length);
   const spaces = SPACES.map((sp) => {
     const list = stats[sp.key];
+    const go = current ? `<button type="button" class="rv-go" data-rv-go="${sp.key}">${sp.name}에서 기록하기${icon('chev', 16)}</button>` : '';
     return `<section class="rv-space" data-sp="${sp.key}">
       <h2><span class="rv-seal" aria-hidden="true">${sp.han}</span>${sp.name}${list.length && elapsedDays(period, today) !== 0 ? `<small>${vs}</small>` : ''}</h2>
-      ${list.length ? `<div class="rv-stats">${list.map(statHtml).join('')}</div>` : `<p class="rv-empty">${sp.empty}</p>`}
+      ${list.length ? `<div class="rv-stats">${list.map(statHtml).join('')}</div>` : `<p class="rv-empty">${sp.empty}</p>${go}`}
     </section>`;
   }).join('');
+  // 아무 기록도 없는 기간은 공유할 게 없다
+  const shareTop = document.querySelector(`#${SHEET_ID} .rv-top [data-rv="share"]`);
+  if (shareTop) shareTop.hidden = empty;
 
   const cross = findings.length
     ? `<ul class="rv-finds">${findings.map((f) => `
@@ -184,9 +192,9 @@ function render() {
       <p class="rv-note">${period.kind === 'week' ? '한 주로는 기록이 모자라서 ' : ''}최근 12주(${md(win.first)} ~ ${md(win.last)}) 기록에서 함께 움직인 것들이에요. 한쪽이 다른 쪽의 원인이라는 뜻은 아니에요.</p>
       ${cross}
     </section>
-    <div class="rv-end">
+    ${empty ? '' : `<div class="rv-end">
       <button type="button" class="yr-primary" data-rv="share">${icon('upload', 18)}이미지로 공유하기</button>
-    </div>`;
+    </div>`}`;
   body.scrollTo?.(0, 0);
 }
 
@@ -229,6 +237,8 @@ function setKind(kind) {
 async function onClick(e) {
   const k = e.target.closest('[data-rv-kind]');
   if (k) { setKind(k.dataset.rvKind); return; }
+  const go = e.target.closest('[data-rv-go]');
+  if (go) { const sp = go.dataset.rvGo; closeSheet(SHEET_ID, () => setSpace(sp)); return; }
   const t = e.target.closest('[data-rv]');
   if (!t) { if (e.target.id === SHEET_ID) closeSheet(SHEET_ID); return; }
   const a = t.dataset.rv;

@@ -51,3 +51,4 @@ body.app-locked { overflow: hidden; }
 .lock-switch[aria-checked="true"] { background: var(--c-accent, #2F5D50); }
 .lock-switch[aria-checked="true"]::after { transform: translateX(20px); }
 .lock-switch:disabled { opacity: .4; cursor: default; }
+.lock-switch::before { content: ""; position: absolute; inset: -8px -4px; } /* 누르는 곳은 44px 넘게 */

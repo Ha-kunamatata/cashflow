@@ -14,6 +14,7 @@ import { setMonthBudget, getMonthBudget, getMonthActual } from './budget';
 import { computeStreak } from './streak';
 import { markForecastSeen } from './onboard';
 import { exitAltSpace } from './space';
+import { openSettings } from './settingsPage';
 import { icon, catIcon, subIcon, groupIcon } from './money/icons';
 import { classify, learnHistory, merchantKey } from './bankImport';
 import { removeWhere, restoreRemoved } from './listUndo';
@@ -128,6 +129,8 @@ function renderSectionSwitch(page: string, pageEl: HTMLElement) {
 }
 
 export function navigate(page, _btn?) {
+  // 설정은 공간 밖의 앱 화면이다: 연 곳으로 돌아오게 따로 연다 (settingsPage.ts)
+  if (page === 'settings') { openSettings(); return; }
   exitAltSpace(); // 자금 화면으로 이동하면 건강, 성장 공간에서 빠져나온다
   if (!PAGE_MAP[page]) page = 'home';
   if (page === 'forecast') markForecastSeen();

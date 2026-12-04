@@ -1,6 +1,6 @@
 // 설정 화면의 앱 잠금 카드
 import { getLock, enableLock, disableLock, changePin, setBio, setLockAfter, bioAvailable } from './lock';
-import { showBadge as showToast } from './utils';
+import { showBadge as showToast, confirmDialog } from './utils';
 
 const $ = (id: string) => document.getElementById(id);
 
@@ -25,7 +25,7 @@ export function initLockSettings() {
       if (await disableLock()) showToast('앱 잠금을 껐어요');
     } else if (await enableLock()) {
       showToast('앱 잠금을 켰어요');
-      if (await bioAvailable() && confirm('지문이나 얼굴로도 열 수 있게 할까요?')) {
+      if (await bioAvailable() && await confirmDialog({ title: '지문이나 얼굴로도 열 수 있게 할까요?', body: 'PIN은 그대로 쓸 수 있어요.', ok: '쓸게요', cancel: '나중에' })) {
         showToast((await setBio(true)) ? '지문, 얼굴 잠금 해제를 켰어요' : '생체 인증을 등록하지 못했어요. PIN으로 열 수 있어요');
       }
     }

@@ -204,7 +204,11 @@ import {
   fmtShort,
   escapeHtml,
   dateKey,
+  toast,
+  confirmDialog,
+  parseAmountInput,
 } from './utils';
+import { paintDangerInput } from './settingsPage';
 
 
 // ── 리플 초기화 ────────────────────────────────────────
@@ -763,6 +767,19 @@ initGrowth();
   }
 }
 
+// 로그인 확인이 오래 걸리면(느리거나 막힌 연결) 스플래시에서 멈춘 것처럼 보이지 않게 알린다
+setTimeout(() => {
+  if (!document.body.classList.contains('booting')) return;
+  const hero = document.querySelector('#login-screen .lg-hero');
+  if (!hero || hero.querySelector('.lg-slow')) return;
+  const p = document.createElement('p');
+  p.className = 'lg-slow';
+  p.setAttribute('role', 'status');
+  p.innerHTML = '<span>연결이 느려요. 인터넷 연결을 확인해 주세요.</span><button type="button">다시 시도</button>';
+  p.querySelector('button')?.addEventListener('click', () => location.reload());
+  hero.appendChild(p);
+}, 8000);
+
 initAuth(
   async (user) => {
     const myGeneration = ++authGeneration;
@@ -1317,17 +1334,50 @@ document.getElementById('ledger-payment-list')?.addEventListener('click', (e) =>
 
 // 설정 탭
 document.getElementById('btn-settings-signout')?.addEventListener('click', () => openSheet('signout-sheet'));
-document.getElementById('setting-danger')?.addEventListener('change', (e) => saveSetting('dangerLine', e.target.value));
+document.getElementById('setting-danger')?.addEventListener('change', (e) => {
+  const v = parseAmountInput(e.target.value);
+  if (v === (Number(state.dangerLine) || 0)) { paintDangerInput(v); return; }
+  saveSetting('dangerLine', v);
+  paintDangerInput(v);
+  toast('위험 기준선을 바꿨어요');
+});
 document.getElementById('btn-export')?.addEventListener('click', exportData);
 document.getElementById('btn-export-csv')?.addEventListener('click', exportCsvData);
 document.getElementById('btn-import')?.addEventListener('click', importDataClick);
 document.getElementById('import-file')?.addEventListener('change', importData);
-document.getElementById('btn-reset')?.addEventListener('click', () => {
-  if (confirm('모든 데이터를 초기화할까요?')) resetAll();
+// 자금 기록 초기화: 확인 창을 거치고, 지운 뒤에도 잠깐 되돌릴 수 있다
+const RESET_KEYS = ['entries', 'cardData', 'checkData', 'ledgerData', 'appliedCheckData', 'balance', 'assets', 'loans', 'budgets', 'badges', 'streak'];
+document.getElementById('btn-reset')?.addEventListener('click', async () => {
+  const ok = await confirmDialog({
+    title: '자금 기록을 모두 지울까요?',
+    body: '잔고, 가계부, 고정 지출, 자산, 대출, 예산이 지워져요. 건강과 성장 기록은 그대로예요.',
+    ok: '모두 지우기',
+    danger: true,
+  });
+  if (!ok) return;
+  const snapshot = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map((k) => [k, state[k]]))));
+  resetAll();
+  toast('자금 기록을 지웠어요', {
+    action: {
+      label: '되돌리기',
+      run: () => {
+        Object.assign(state, snapshot);
+        save();
+        renderAll();
+        toast('자금 기록을 되돌렸어요');
+      },
+    },
+  });
 });
 document.getElementById('btn-delete-account')?.addEventListener('click', async () => {
-  const typed = prompt('계정과 모든 데이터를 영구히 삭제해요. 되돌릴 수 없어요.\n계속하려면 "삭제"라고 입력하세요.');
-  if (typed?.trim() !== '삭제') return;
+  const sure = await confirmDialog({
+    title: '계정을 삭제할까요?',
+    body: '계정과 자금, 건강, 성장 기록이 모두 영구히 지워지고 되돌릴 수 없어요. 계속하려면 아래에 삭제라고 적어 주세요.',
+    ok: '계정 삭제',
+    danger: true,
+    typeToConfirm: '삭제',
+  });
+  if (!sure) return;
   const btn = document.getElementById('btn-delete-account') as HTMLButtonElement | null;
   if (btn) { btn.disabled = true; btn.textContent = '삭제 중...'; }
   // 삭제 도중 자동 저장이 데이터를 되살리지 않도록 동기화를 먼저 멈춘다
@@ -1337,13 +1387,20 @@ document.getElementById('btn-delete-account')?.addEventListener('click', async (
   void import('./notifySchedule').then(m => m.clearSchedule());
   const result = await deleteAccount();
   if (result === 'deleted') {
-    alert('계정과 데이터가 삭제됐어요. 이용해 주셔서 감사합니다.');
+    await confirmDialog({ title: '계정과 데이터를 삭제했어요', body: '그동안 이용해 주셔서 고마워요.', ok: '확인', cancel: null });
     location.reload();
     return;
   }
   window.firebaseReady = true;
   if (btn) { btn.disabled = false; btn.textContent = '계정 삭제'; }
-  if (result === 'failed') alert('계정을 삭제하지 못했어요. 다시 로그인한 뒤 한 번 더 시도해 주세요.\n계속 안 되면 개인정보처리방침의 문의처로 요청해 주세요.');
+  if (result === 'failed') {
+    void confirmDialog({
+      title: '계정을 삭제하지 못했어요',
+      body: '다시 로그인한 뒤 한 번 더 해 주세요. 계속 안 되면 개인정보처리방침의 문의처로 알려 주세요.',
+      ok: '확인',
+      cancel: null,
+    });
+  }
 });
 
 // 잔고 시트

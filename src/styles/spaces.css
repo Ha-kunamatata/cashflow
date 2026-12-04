@@ -14,7 +14,7 @@ body .space-switch button,
 body[data-theme] .space-switch button { display: inline-flex; align-items: baseline; gap: 3px; padding: 5px 10px 6px; }
 .space-switch button b {
   font-family: var(--sp-han); font-size: 16px; font-weight: 900; line-height: 1;
-  color: var(--c-text4, var(--text3)); transition: color .2s, transform .25s cubic-bezier(.3,1.6,.5,1);
+  color: var(--c-text3, var(--text3)); transition: color .2s, transform .25s cubic-bezier(.3,1.6,.5,1);
 }
 .space-switch button span {
   font-size: 12.5px; max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap;
@@ -71,3 +71,39 @@ body .space-switch button:not(.on), body[data-theme] .space-switch button:not(.o
   .space-intro, .space-intro.out, .si-seal { animation-duration: .01s; }
   .si-line i { animation: none; opacity: 1; }
 }
+
+/* ── 탑바: 누르는 곳은 모두 44px, 360px 폭에서도 한 줄 ── */
+body[data-theme] .topbar { gap: 6px; }
+body[data-theme] .topbar-right { gap: 0; flex: none; }
+body[data-theme] :is(.topbar-search-btn, .topbar-gear-btn) {
+  width: 44px; height: 44px; border-radius: 50%; flex: none;
+}
+body[data-theme] :is(.topbar-search-btn, .topbar-gear-btn):active { background: var(--c-surface2); }
+body[data-theme] .topbar-left.topbar-up { min-height: 44px; min-width: 44px; }
+/* 설정과 계정은 톱니 하나로 (설정 화면 맨 위에 계정이 있다) */
+body[data-theme] .topbar #btn-open-profile { display: none; }
+body .space-switch button, body[data-theme] .space-switch button { min-height: 38px; align-items: center; }
+body[data-theme] .space-switch button:not(.on) { min-width: 40px; justify-content: center; }
+body[data-theme] .space-switch { padding: 3px; flex: none; }
+
+/* ── 설정 같은 앱 화면: 공간 전환, 검색, 하단 탭, 빠른 추가를 걷고 뒤로와 제목만 ── */
+body.at-app-page .space-switch,
+body.at-app-page .topbar-right,
+body.at-app-page .bottom-nav,
+body.at-app-page #fab-speed-dial,
+body.at-app-page #fab-backdrop { display: none !important; }
+body.at-app-page .topbar-up .topbar-title { color: var(--c-text, var(--text)); }
+body.at-app-page #page-settings { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+
+/* ── 하단 탭: 손가락 크기 ── */
+body[data-theme] .bottom-nav .nav-btn { min-height: 48px; }
+
+/* ── 공간 안의 보조 전환(세그먼트): 손가락 크기 ── */
+body[data-theme] .section-switch button { min-height: 40px; }
+
+/* ── 시트나 항목 폼이 열려 있으면 빠른 추가 버튼을 걷는다 (겹쳐 눌리지 않게) ── */
+body:has(.sheet-overlay.show) :is(#fab-speed-dial, #fab-backdrop),
+body:has(#form-overlay[style*="flex"]) :is(#fab-speed-dial, #fab-backdrop) { display: none !important; }
+
+/* ── 공간이 따로 띄우는 토스트도 어떤 시트보다 위 ── */
+body .fx-toast, body .hl-toast { z-index: 4500; }

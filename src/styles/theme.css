@@ -17,10 +17,10 @@ body[data-theme] {
 body[data-theme="warm"] {
   --c-bg: #F6F3EE; --c-surface: #FFFDF9; --c-surface2: #F1EDE6; --c-surface3: #E9E4DB;
   --c-line: #E9E4DB; --c-line2: #DCD5C9;
-  --c-text: #1F2420; --c-text2: #4F574F; --c-text3: #848A82; --c-text4: #B3B7B0;
+  --c-text: #1F2420; --c-text2: #4F574F; --c-text3: #62685F; --c-text4: #B3B7B0;
   --c-accent: #2F5D50; --c-on-accent: #F6F3EE; --c-accent-soft: #E3EBE5; --c-accent-text: #2F5D50;
-  --c-pos: #2F7A55; --c-neg: #B5533F; --c-warn: #B7791F; --c-info: #3E6C9E;
-  --c-hero: #2F5D50; --c-hero-text: #F6F3EE; --c-hero-sub: rgba(246,243,238,.68); --c-hero-pos: #E8C27A;
+  --c-pos: #2F7A55; --c-neg: #A84A37; --c-warn: #94600F; --c-info: #3E6C9E;
+  --c-hero: #2F5D50; --c-hero-text: #F6F3EE; --c-hero-sub: rgba(246,243,238,.78); --c-hero-warn: #F0CD8A; --c-hero-pos: #E8C27A;
   --c-hero-track: rgba(246,243,238,.18); --c-hero-bar: #E8C27A; --c-hero-line: rgba(246,243,238,.14);
   --c-nav: rgba(255,253,249,.94); --c-seg: #EBE6DD; --c-seg-on: #FFFDF9;
   --c-shadow: 0 1px 2px rgba(60,50,30,.04);
@@ -32,25 +32,25 @@ body[data-theme="warm"] {
 body[data-theme="clean"] {
   --c-bg: #F2F4F6; --c-surface: #FFFFFF; --c-surface2: #F7F8FA; --c-surface3: #EEF0F3;
   --c-line: #EEF0F3; --c-line2: #E1E5EA;
-  --c-text: #191F28; --c-text2: #4E5968; --c-text3: #8B95A1; --c-text4: #B0B8C1;
-  --c-accent: #3182F6; --c-on-accent: #FFFFFF; --c-accent-soft: #E8F3FF; --c-accent-text: #1B64DA;
-  --c-pos: #1B64DA; --c-neg: #E5484D; --c-warn: #E8870E; --c-info: #3182F6;
-  --c-hero: #FFFFFF; --c-hero-text: #191F28; --c-hero-sub: #6B7684; --c-hero-pos: #3182F6;
-  --c-hero-track: #F2F4F6; --c-hero-bar: #3182F6; --c-hero-line: #F2F4F6;
+  --c-text: #191F28; --c-text2: #4E5968; --c-text3: #5F6875; --c-text4: #B0B8C1;
+  --c-accent: #1F6FE5; --c-on-accent: #FFFFFF; --c-accent-soft: #E8F3FF; --c-accent-text: #1B64DA;
+  --c-pos: #1B64DA; --c-neg: #D4353B; --c-warn: #AD5B00; --c-info: #1F6FE5;
+  --c-hero: #FFFFFF; --c-hero-text: #191F28; --c-hero-sub: #5F6875; --c-hero-warn: #AD5B00; --c-hero-pos: #1F6FE5;
+  --c-hero-track: #F2F4F6; --c-hero-bar: #1F6FE5; --c-hero-line: #F2F4F6;
   --c-nav: rgba(255,255,255,.95); --c-seg: #E5E8EB; --c-seg-on: #FFFFFF;
   --c-shadow: none;
   --c-shadow-pop: 0 12px 32px rgba(0,27,55,.12);
-  --c-fab-shadow: 0 10px 24px rgba(49,130,246,.35);
+  --c-fab-shadow: 0 10px 24px rgba(31,111,229,.32);
   --k0: #FFF4E6; --k0t: #E8870E; --k1: #E8F3FF; --k1t: #3182F6; --k2: #F3F0FF; --k2t: #7048E8;
   --k3: #FFF0F0; --k3t: #E5484D; --k4: #E6FCF5; --k4t: #0CA678; --k5: #F1F3F5; --k5t: #6B7684;
 }
 body[data-theme="dark"] {
   --c-bg: #0B0C0F; --c-surface: #141519; --c-surface2: #1B1D22; --c-surface3: #23262C;
   --c-line: #22252B; --c-line2: #30343B;
-  --c-text: #F4F5F7; --c-text2: #B4B8C0; --c-text3: #7C818B; --c-text4: #545963;
+  --c-text: #F4F5F7; --c-text2: #B4B8C0; --c-text3: #8A8F99; --c-text4: #545963;
   --c-accent: #C8F169; --c-on-accent: #0B0C0F; --c-accent-soft: rgba(200,241,105,.12); --c-accent-text: #C8F169;
   --c-pos: #C8F169; --c-neg: #FF7A72; --c-warn: #FFB84D; --c-info: #7DB2FF;
-  --c-hero: linear-gradient(160deg, #1D2026 0%, #141519 100%); --c-hero-text: #F4F5F7; --c-hero-sub: #8E939C; --c-hero-pos: #C8F169;
+  --c-hero: linear-gradient(160deg, #1D2026 0%, #141519 100%); --c-hero-text: #F4F5F7; --c-hero-sub: #8E939C; --c-hero-warn: #FFB84D; --c-hero-pos: #C8F169;
   --c-hero-track: #2A2D34; --c-hero-bar: #C8F169; --c-hero-line: #262930;
   --c-nav: rgba(14,15,18,.94); --c-seg: #17191D; --c-seg-on: #2A2D34;
   --c-shadow: none;
@@ -88,6 +88,15 @@ body[data-theme] {
   -webkit-font-smoothing: antialiased;
 }
 body[data-theme] * { text-shadow: none !important; }
+/* 한국어는 낱말 중간에서 줄을 바꾸지 않는다 (너무 긴 낱말만 끊는다) */
+body[data-theme] { word-break: keep-all; overflow-wrap: break-word; }
+/* 키보드로 옮겨 다닐 때 어디에 있는지 늘 보이게 (모든 화면 너비) */
+body[data-theme] :focus-visible { outline: 2px solid var(--c-accent-text); outline-offset: 2px; }
+body[data-theme] :focus:not(:focus-visible) { outline: none; }
+/* 입력칸은 테두리와 그림자로 초점을 보여 준다 (두 겹 테두리 없이) */
+body[data-theme] :is(.form-input, .form-select, .setting-input, .sheet-input):focus-visible { outline: none; }
+/* 시트를 열면 패널로 초점을 옮긴다: 패널 자체에는 테두리를 그리지 않는다 */
+body[data-theme] [data-sheet-focus]:focus { outline: none; }
 body[data-theme] input, body[data-theme] select, body[data-theme] textarea, body[data-theme] button { font-family: var(--ff); }
 
 /* ── 3. 로그인 화면 ──────────────────────────────────── */
@@ -155,7 +164,7 @@ body[data-theme] .bottom-nav {
   background: var(--c-nav); border-top: 1px solid var(--c-line); box-shadow: none;
   backdrop-filter: saturate(160%) blur(16px); -webkit-backdrop-filter: saturate(160%) blur(16px);
 }
-body[data-theme] .nav-btn { color: var(--c-text4); }
+body[data-theme] .nav-btn { color: var(--c-text3); }
 body[data-theme] .nav-btn span { font-size: 11px; font-weight: 600; opacity: 1; }
 body[data-theme] .nav-btn.active { color: var(--c-text); }
 body[data-theme] .nav-btn.active svg { stroke-width: 2.2; }
@@ -218,7 +227,7 @@ body[data-theme] .hero-month-stats, body[data-theme] .hero-stats-row {
 body[data-theme] .hero-stat-lbl { color: var(--c-hero-sub); font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 body[data-theme] .hero-stat-val { font-size: 16px; font-weight: 700; letter-spacing: -.3px; color: var(--c-hero-text); }
 body[data-theme] .hero-stat-val.green, body[data-theme] .hero-stat-val.pos { color: var(--c-hero-pos); }
-body[data-theme] .balance-warning { background: transparent; color: var(--c-warn); border: 0; padding: 8px 0 0; }
+body[data-theme] .balance-warning { background: transparent; color: var(--c-hero-warn, var(--c-warn)); border: 0; padding: 8px 0 0; }
 body[data-theme] .balance-card .btn, body[data-theme] .balance-edit-btn, body[data-theme] #btn-open-balance-edit {
   background: transparent; color: var(--c-hero-sub); border: 1px solid var(--c-hero-line); box-shadow: none;
 }
@@ -274,7 +283,7 @@ body[data-theme] .setting-row { border-color: var(--c-line); }
 
 /* ── 10. 탭류: 필터, 상단 전환, 보조 탭 ────────────────── */
 body[data-theme] .filter-tab {
-  background: var(--c-surface); border: 1px solid var(--c-line); color: var(--c-text3); min-height: 38px; font-weight: 600; font-size: 13px;
+  background: var(--c-surface); border: 1px solid var(--c-line); color: var(--c-text3); min-height: 44px; font-weight: 600; font-size: 13px;
 }
 body[data-theme] .filter-tab.active { background: var(--c-text); border-color: var(--c-text); color: var(--c-bg); }
 body[data-theme] .section-switch { background: var(--c-seg); border: 0; border-radius: 14px; padding: 3px; }
@@ -290,9 +299,60 @@ body[data-theme] :is(.sheet-panel, .bs-day-panel, .ai-chat-panel, .ai-analysis-p
 }
 body[data-theme] .sheet-overlay { background: rgba(10,12,16,.38); backdrop-filter: none; -webkit-backdrop-filter: none; }
 body[data-theme] :is(.sheet-handle, .sheet-drag-handle) { background: var(--c-line2); }
+/* 시트 안의 공통 버튼: 테마 색만 쓴다 (예전 파란 그라데이션, 분홍 글자 대신) */
+body[data-theme] { --c-on-neg: #FFFFFF; }
+body[data-theme="dark"] { --c-on-neg: #0B0C0F; }
+body[data-theme] .sheet-primary-btn { background: var(--c-accent); color: var(--c-on-accent); border: 0; }
+body[data-theme] :is(.sheet-secondary-btn, .sheet-close-btn) { background: var(--c-surface2); color: var(--c-text); border: 1px solid var(--c-line2); }
+body[data-theme] .sheet-danger-btn { background: var(--c-neg); color: var(--c-on-neg); border: 0; }
+body[data-theme] .sheet-menu-btn { background: var(--c-surface2); color: var(--c-text); border: 1px solid var(--c-line); }
+body[data-theme] .sheet-menu-btn.danger { color: var(--c-neg); }
+body[data-theme] :is(.sheet-primary-btn, .sheet-secondary-btn, .sheet-danger-btn, .sheet-close-btn, .sheet-menu-btn) { transition: transform .12s, filter .12s; }
+body[data-theme] :is(.sheet-primary-btn, .sheet-secondary-btn, .sheet-danger-btn, .sheet-close-btn, .sheet-menu-btn):active { transform: scale(.98); filter: brightness(.96); }
+body[data-theme] :is(.sheet-primary-btn, .sheet-danger-btn):disabled { opacity: .45; cursor: default; transform: none; }
+body[data-theme] .sheet-title { color: var(--c-text); letter-spacing: -.4px; }
+body[data-theme] .sheet-sub { color: var(--c-text2); }
+body[data-theme] .sheet-input { background: var(--c-surface2); border: 1px solid var(--c-line2); color: var(--c-text); }
+body[data-theme] .sheet-input:focus { border-color: var(--c-accent); background: var(--c-surface); box-shadow: 0 0 0 3px var(--c-accent-soft); }
+body[data-theme] .sheet-current-balance { background: var(--c-surface2); border: 0; color: var(--c-text2); }
+/* 숫자 칸의 위아래 화살표는 손가락으로 누르기 어렵고 자리만 차지한다 */
+body[data-theme] input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+body[data-theme] input[type="number"]::-webkit-inner-spin-button,
+body[data-theme] input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* 토스트: 엄지 가까이(아래), 되돌리기 같은 버튼을 하나 품을 수 있다 (utils.ts toast) */
 body[data-theme] .sync-badge {
-  background: var(--c-text); color: var(--c-bg); border: 0; font-size: 13px; font-weight: 600; padding: 11px 18px; box-shadow: var(--c-shadow-pop);
+  top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); left: 50%; z-index: 4500;
+  width: max-content; max-width: min(440px, calc(100vw - 32px));
+  display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 16px;
+  background: var(--c-text); color: var(--c-bg); border: 0;
+  font-size: 14px; font-weight: 600; line-height: 1.4; white-space: normal; text-align: left;
+  box-shadow: var(--c-shadow-pop);
+  transform: translate(-50%, 10px); transition: opacity .2s, transform .2s var(--ease);
 }
+body[data-theme] .sync-badge.visible { opacity: 1; transform: translate(-50%, 0); }
+body[data-theme] .sync-badge.has-action { padding: 6px 6px 6px 18px; }
+.sync-badge .toast-msg { flex: 1; min-width: 0; }
+.sync-badge .toast-act {
+  flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; cursor: pointer;
+  background: transparent; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px;
+}
+.sync-badge.visible .toast-act { pointer-events: auto; }
+.sync-badge .toast-act:active { background: color-mix(in srgb, var(--c-bg) 16%, transparent); }
+body[data-theme] .sync-badge .toast-act:focus-visible { outline-color: var(--c-bg); }
+@media (min-width: 1100px) { body[data-theme] .sync-badge { bottom: 32px; } }
+/* 시트가 열려 있으면 시트의 버튼을 가리지 않게 위에 띄운다 */
+body[data-theme]:has(.sheet-overlay.show) .sync-badge { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 16px); transform: translate(-50%, -10px); }
+body[data-theme]:has(.sheet-overlay.show) .sync-badge.visible { transform: translate(-50%, 0); }
+
+/* 확인 창 (utils.ts confirmDialog): 어떤 시트보다 위 */
+#app-dialog { z-index: 4000; }
+#app-dialog .sheet-panel { padding-top: 22px; }
+#app-dialog .sheet-title { font-size: 19px; line-height: 1.4; margin-bottom: 8px; }
+#app-dialog .sheet-sub { white-space: pre-line; margin-bottom: 20px; }
+#app-dialog .sheet-sub:empty { display: none; }
+#app-dialog .sheet-input { font-family: var(--ff); }
+#app-dialog .sheet-actions:has(> :only-child) > * { flex: 1; }
 
 /* ── 12. 설정: 테마 선택 ────────────────────────────── */
 .theme-row { flex-direction: column; align-items: stretch !important; gap: 12px; }
@@ -1339,3 +1399,12 @@ body.bal-hidden .hero-stat-val.amt::after { content: '●●●'; font-size: 15p
 .nw-debt b { color: var(--c-neg); }
 .nw-hint { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--c-warn) 35%, transparent); font-size: 12.5px; line-height: 1.5; color: var(--c-text2); word-break: keep-all; }
 .nw-note { margin-top: 6px; font-size: 11px; color: var(--c-text3); word-break: keep-all; }
+
+/* ── 처리 중 (utils.ts showLoading) ── */
+body[data-theme] .app-loading-overlay { background: rgba(10,12,16,.38); }
+body[data-theme] .app-loading-box { background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-line); box-shadow: var(--c-shadow-pop); font-size: 14.5px; font-weight: 600; }
+body[data-theme] .app-loading-spinner { border-color: var(--c-line2); border-top-color: var(--c-accent); }
+
+/* ── 시작이 느릴 때 (app.ts) ── */
+.lg-slow { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 14px; line-height: 1.5; color: var(--c-text2); animation: lgIn .4s var(--ease) both; }
+.lg-slow button { min-height: 44px; padding: 0 16px; border: 1px solid var(--c-line2); border-radius: 12px; background: var(--c-surface); color: var(--c-text); font: inherit; font-weight: 700; cursor: pointer; }
