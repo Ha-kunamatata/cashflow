@@ -1205,3 +1205,21 @@ body.bal-hidden #balance-hidden-mask { display: flex !important; }
 .fx-toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .fx-toast button { border: 0; background: none; color: inherit; font: inherit; font-weight: 800; padding: 6px 8px; cursor: pointer; white-space: nowrap; text-decoration: underline; }
 .entry-got { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; background: color-mix(in srgb, var(--green2) 13%, transparent); color: var(--green2); white-space: nowrap; }
+
+/* ── 월간 결산 공유 ───────────────────────── */
+.report-hdr-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ms-open, .recap-share { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--c-line); background: var(--c-surface2); color: var(--c-text2); font: inherit; font-size: 13px; font-weight: 700; border-radius: 99px; padding: 6px 12px; cursor: pointer; }
+.ms-open { margin-top: -4px; }
+.recap-share { width: 100%; justify-content: center; margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
+.ms-panel { max-width: 480px; }
+.ms-top { display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top)) 12px 6px 20px; }
+.ms-top b { font-size: 17px; font-weight: 800; color: var(--c-text); }
+.ms-x { width: 44px; height: 44px; border: 0; border-radius: 14px; display: grid; place-items: center; background: none; color: var(--c-text2); cursor: pointer; }
+.ms-body { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 12px; display: flex; flex-direction: column; gap: 14px; }
+.ms-frame { flex: 1; min-height: 0; display: grid; place-items: center; }
+.ms-frame img { display: block; max-width: 100%; max-height: calc(100dvh - 260px); aspect-ratio: 9 / 16; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.18); background: #2F5D50; }
+.ms-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--c-surface2); cursor: pointer; }
+.ms-row b { display: block; font-size: 14.5px; font-weight: 700; color: var(--c-text); }
+.ms-row small { display: block; font-size: 12.5px; color: var(--c-text3); margin-top: 2px; }
+.ms-foot { padding: 10px 20px calc(14px + env(safe-area-inset-bottom)); }
+.ms-foot .imp-primary { width: 100%; min-height: 52px; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; }

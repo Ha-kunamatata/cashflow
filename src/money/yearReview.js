@@ -6,6 +6,7 @@ import { escapeHtml as esc, fmtShort, openSheet, closeSheet, showBadge } from '.
 import { icon, catIcon } from './icons';
 import { buildYearReview, reviewYearFor } from '../yearReview';
 import { getHealth } from '../health/store';
+import { drawTileImage, shareCanvas } from './shareCanvas';
 
 const SHEET_ID = 'year-review';
 let current = null;
@@ -150,90 +151,37 @@ function onClick(e) {
 }
 
 // ── 공유 이미지 (1080 x 1920) ────────────────────────────
-function cssVar(name, fallback) {
-  const v = getComputedStyle(document.body).getPropertyValue(name).trim();
-  return v || fallback;
-}
-
 export async function drawShareImage(r) {
-  const W = 1080, H = 1920;
-  const c = document.createElement('canvas');
-  c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  const FF = "'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
-  try { await document.fonts?.load(`800 40px ${FF}`); } catch { /* 글꼴 없으면 기본 글꼴 */ }
-  const bg = '#2F5D50', fg = '#F6F3EE', soft = 'rgba(246,243,238,0.7)', card = 'rgba(246,243,238,0.09)', gold = '#E9C46A';
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  g.fillStyle = 'rgba(246,243,238,0.05)';
-  g.beginPath(); g.arc(W - 80, 260, 420, 0, Math.PI * 2); g.fill();
-
-  const text = (s, x, y, size, weight = 700, color = fg, align = 'left') => {
-    g.font = `${weight} ${size}px ${FF}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic';
-    g.fillText(s, x, y);
-  };
-  const fit = (s, max, size, weight) => {
-    g.font = `${weight} ${size}px ${FF}`;
-    let out = s;
-    while (g.measureText(out).width > max && out.length > 1) out = out.slice(0, -1);
-    return out === s ? s : `${out.slice(0, -1)}…`;
-  };
-  const rr = (x, y, w, h, rad) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, rad) : g.rect(x, y, w, h); g.fill(); };
-
-  text('잘살자', 90, 150, 44, 800, fg);
-  text(`${r.year}년 결산`, 90, 300, 96, 800, fg);
-  text(r.partial ? `${md(r.upTo)}까지의 기록` : '1년 동안의 기록', 90, 370, 40, 500, soft);
-
   const tiles = [];
   const m = r.money, h = r.health;
   if (m) {
-    tiles.push(['기록한 날', `${m.recordDays}일`, `${m.count.toLocaleString('ko-KR')}번 기록`]);
-    tiles.push(['올해 쓴 돈', fmtShort(m.spend), '가계부 기준']);
-    if (m.topCats[0]) tiles.push(['가장 많이 쓴 곳', m.topCats[0].category, `${Math.round(m.topCats[0].share * 100)}%, ${fmtShort(m.topCats[0].amount)}`]);
-    if (m.topPlace) tiles.push(['가장 자주 간 곳', m.topPlace.name, `${m.topPlace.count}번`]);
-    if (m.bestMonth) tiles.push(['가장 아낀 달', `${m.bestMonth.month}월`, fmtShort(m.bestMonth.spend)]);
+    tiles.push({ mark: '金', label: '기록한 날', value: `${m.recordDays}일`, sub: `${m.count.toLocaleString('ko-KR')}번 기록` });
+    tiles.push({ mark: '金', label: '올해 쓴 돈', value: fmtShort(m.spend), sub: '가계부 기준' });
+    if (m.topCats[0]) tiles.push({ mark: '金', label: '가장 많이 쓴 곳', value: m.topCats[0].category, sub: `${Math.round(m.topCats[0].share * 100)}%, ${fmtShort(m.topCats[0].amount)}` });
+    if (m.topPlace) tiles.push({ mark: '金', label: '가장 자주 간 곳', value: m.topPlace.name, sub: `${m.topPlace.count}번` });
+    if (m.bestMonth) tiles.push({ mark: '金', label: '가장 아낀 달', value: `${m.bestMonth.month}월`, sub: fmtShort(m.bestMonth.spend) });
   }
   if (h) {
-    if (h.workoutDays) tiles.push(['운동한 날', `${h.workoutDays}일`, `최장 ${h.longestStreak}일 연속`]);
+    if (h.workoutDays) tiles.push({ mark: '體', label: '운동한 날', value: `${h.workoutDays}일`, sub: `최장 ${h.longestStreak}일 연속` });
     if (h.weightStart != null && h.weightDays >= 2) {
       const d = h.weightEnd - h.weightStart;
-      tiles.push(['체중 변화', `${d > 0 ? '+' : ''}${kg(d)}kg`, `${kg(h.weightStart)}에서 ${kg(h.weightEnd)}kg`]);
+      tiles.push({ mark: '體', label: '체중 변화', value: `${d > 0 ? '+' : ''}${kg(d)}kg`, sub: `${kg(h.weightStart)}에서 ${kg(h.weightEnd)}kg` });
     }
-    if (h.sleepAvg != null) tiles.push(['평균 수면', `${h.sleepAvg.toFixed(1)}시간`, '하룻밤 기준']);
+    if (h.sleepAvg != null) tiles.push({ mark: '體', label: '평균 수면', value: `${h.sleepAvg.toFixed(1)}시간`, sub: '하룻밤 기준' });
   }
-  const list = tiles.slice(0, 8);
-  const rows = Math.max(1, Math.ceil(list.length / 2));
-  const colW = (W - 180 - 30) / 2, top = 470;
-  const tileH = Math.min(300, Math.floor((H - top - 260 - (rows - 1) * 30) / rows));
-  list.forEach(([label, value, sub], i) => {
-    const x = 90 + (i % 2) * (colW + 30);
-    const y = top + Math.floor(i / 2) * (tileH + 30);
-    g.fillStyle = card; rr(x, y, colW, tileH, 36);
-    const pad = (tileH - 180) / 2;
-    text(label, x + 40, y + pad + 40, 34, 600, soft);
-    text(fit(value, colW - 80, 64, 800), x + 40, y + pad + 124, 64, 800, i === 0 ? gold : fg);
-    text(fit(sub, colW - 80, 32, 500), x + 40, y + pad + 176, 32, 500, soft);
+  return drawTileImage({
+    title: `${r.year}년 결산`,
+    subtitle: r.partial ? `${md(r.upTo)}까지의 기록` : '1년 동안의 기록',
+    tiles,
+    footer: `${r.year + 1}년에도 잘 살아봐요`,
   });
-  text(`${r.year + 1}년에도 잘 살아봐요`, W / 2, H - 120, 40, 700, soft, 'center');
-  return c;
 }
 
 async function shareImage(btn) {
   if (!current) return;
   btn.disabled = true;
   try {
-    const canvas = await drawShareImage(current);
-    const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
-    if (!blob) throw new Error('blob');
-    const file = new File([blob], `jalsalja-${current.year}.png`, { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: `${current.year}년 결산` }); return; } catch (err) { if (err?.name === 'AbortError') return; }
-    }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = file.name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    showBadge('이미지를 저장했어요');
+    await shareCanvas(await drawShareImage(current), `jalsalja-${current.year}.png`, `${current.year}년 결산`);
   } catch {
     showBadge('이미지를 만들지 못했어요');
   } finally {

@@ -21,6 +21,8 @@ const store = createDocStore<GrowthData>({
   event: 'growth:sync',
 });
 const g = () => store.get();
+/** 다른 화면(월간 결산 등)에서 읽기만 할 때 */
+export const getGrowth = (): GrowthData => store.get();
 
 /** 받침에 맞춰 '이름'을/를 */
 function q(w: string, a = '을', b = '를') {
