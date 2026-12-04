@@ -3,6 +3,7 @@ import type { LinkInsight } from '../insights';
 import * as D from './date';
 import * as A from './analytics';
 import * as Coach from './coach';
+import * as L from './lifts';
 import type { Exercise, HealthData } from './model';
 
 export type Tab = 'today' | 'records' | 'stats' | 'goals' | 'exercise';
@@ -17,6 +18,9 @@ export interface UIState {
   recView: 'calendar' | 'list';
   month: string;
   celebrate: boolean;
+  liftMove: string | null; // 근력 운동 기록 중인 종목
+  liftDetail: string | null; // 기록을 펼쳐 보는 종목
+  liftFlash: string | null; // 방금 기록을 깬 세트 id (한 번만 강조)
 }
 
 export const UNITS = ['회', '분', '세트', 'km', '걸음', '초'];
@@ -82,6 +86,8 @@ const P: Record<string, string> = {
   calendar: '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   wallet: '<path d="M3 7a2 2 0 012-2h13v4M3 7v10a2 2 0 002 2h15V9H5a2 2 0 01-2-2zM16 14h.01"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 013 13.5v-9A1.5 1.5 0 014.5 3h9A1.5 1.5 0 0115 4.5V5"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/>',
   link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
 };
 export const icon = (name: string, cls = '') => `<svg class="hl-i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[name] || ''}</svg>`;
@@ -413,7 +419,7 @@ function journalCard(h: HealthData, ui: UIState) {
 
 export function viewToday(h: HealthData, ui: UIState) {
   return weekStrip(h, ui) + onboarding(h) + ringsCard(h, ui) + weekSummary(h, ui) + weightCard(h, ui) + exerciseCard(h, ui)
-    + (ui.date === D.today() ? tipsCard(h) : '') + waterCard(h, ui) + sleepCard(h, ui) + journalCard(h, ui);
+    + liftTodayCard(h, ui) + (ui.date === D.today() ? tipsCard(h) : '') + waterCard(h, ui) + sleepCard(h, ui) + journalCard(h, ui);
 }
 
 // ---------- 운동 목표 조정 제안 ----------
@@ -611,7 +617,7 @@ export function viewStats(h: HealthData, ui: UIState, link: LinkInsight[] = []) 
   const seg = ([[7, '7일'], [30, '30일'], [90, '90일'], ['all', '전체']] as [number | 'all', string][])
     .map(([v, l]) => `<button class="hl-seg-btn ${ui.range === v ? 'on' : ''}" data-hact="range" data-v="${v}" aria-pressed="${ui.range === v}">${l}</button>`).join('');
 
-  if (!series.length && !h.exercises.length) {
+  if (!series.length && !h.exercises.length && !Object.keys(h.lifts || {}).length) {
     return `<div class="hl-seg">${seg}</div><section class="hl-card"><div class="hl-empty-state"><p>체중이나 운동을 기록하면<br>여기에 통계와 인사이트가 표시돼요.</p><button class="hl-btn primary" data-hact="tab" data-tab="today">기록하러 가기</button></div></section>`;
   }
 
@@ -657,6 +663,7 @@ export function viewStats(h: HealthData, ui: UIState, link: LinkInsight[] = []) 
     </section>
     ${h.exercises.length ? `<section class="hl-card"><div class="hl-head"><h2>운동 히트맵</h2><span class="hl-muted">최근 16주</span></div>${heatmap(h)}
       <div class="hl-cal-legend"><span>적음</span><span class="sw l0"></span><span class="sw l1"></span><span class="sw l2"></span><span class="sw l3"></span><span class="sw l4"></span><span>모두 완료</span></div></section>` : ''}
+    ${liftStatsCard(h)}
     ${per.length ? `<section class="hl-card"><h2>운동별 달성률</h2><ul class="hl-meters">${perRows}</ul></section>` : ''}
     <section class="hl-card">
       <h2>주간 분석</h2>
@@ -816,6 +823,9 @@ export function viewExercise(h: HealthData, ui: UIState) {
       </div>
     </li>`).join('');
   return `
+    ${liftLogger(h, ui)}
+    ${liftDetailCard(h, ui)}
+    ${liftMovesCard(h, ui)}
     ${tipsCard(h)}
     <section class="hl-card">
       <div class="hl-head"><h2>${icon('dumbbell')}내 운동</h2><span class="hl-muted">${active.length}개</span></div>
@@ -844,6 +854,242 @@ export function viewExercise(h: HealthData, ui: UIState) {
         </div>
       </form>
     </section>`;
+}
+
+// ---------- 근력 운동 ----------
+const vol = (v: number) => Math.round(v).toLocaleString('ko-KR');
+const setTxt = (s: { kg: number; reps: number }) => (s.kg > 0 ? `${L.fmtKg(s.kg)}×${s.reps}` : `맨몸 ${s.reps}회`);
+
+/** 같은 종목 세트끼리 묶기 (처음 나온 순서) */
+function groupSets(sets: HealthData['lifts'][string]) {
+  const groups = new Map<string, { name: string; sets: typeof sets }>();
+  for (const s of sets) {
+    const k = L.moveKey(s.move);
+    if (!groups.has(k)) groups.set(k, { name: s.move, sets: [] });
+    groups.get(k)!.sets.push(s);
+  }
+  return [...groups.values()];
+}
+
+function sugBox(sg: L.Suggestion, title: string) {
+  const head = sg.kind === 'none' ? '첫 기록'
+    : sg.kind === 'reps' ? `맨몸 ${sg.reps}회 × ${sg.sets}세트`
+      : `${L.fmtKg(sg.kg)}kg × ${sg.reps}회, ${sg.sets}세트`;
+  const tag = { up: '증량', same: '유지', deload: '디로드', reps: '횟수 늘리기', none: '' }[sg.kind];
+  return `<div class="hl-lift-sug ${sg.kind}">
+    <div class="t"><span class="hl-muted">${title}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</div>
+    <b>${head}</b><p>${esc(sg.reason)}</p></div>`;
+}
+
+function liftLogger(h: HealthData, ui: UIState) {
+  const date = ui.date;
+  const isToday = date === D.today();
+  const day = h.lifts?.[date] || [];
+  const moves = L.movesFromHistory(h);
+  const known = new Set(moves.map((m) => L.moveKey(m.name)));
+  const options = [...moves.map((m) => m.name), ...L.COMMON_MOVES.filter((m) => !known.has(L.moveKey(m)))];
+  const cur = ui.liftMove;
+  const curKey = cur ? L.moveKey(cur) : '';
+  const chipNames = [...new Map([...(cur ? [cur] : []), ...moves.slice(0, 6).map((m) => m.name), ...(moves.length < 3 ? L.COMMON_MOVES.slice(0, 5) : [])]
+    .map((n) => [L.moveKey(n), n])).values()].slice(0, 7);
+  const chips = chipNames.map((n) => {
+    const on = L.moveKey(n) === curKey;
+    return `<button type="button" class="hl-chip ${on ? 'on' : ''}" data-hact="lift-pick" data-move="${esc(n)}" aria-pressed="${on}">${esc(n)}</button>`;
+  }).join('');
+  const prs = L.prIdsOn(h, date);
+  const dayVol = L.volumeOf(day);
+
+  let curHtml = '';
+  if (cur) {
+    const before = L.sessions(h, cur).filter((s) => s.date < date);
+    const last = before[before.length - 1];
+    const sg = L.suggestNext(before);
+    const todaySets = day.filter((s) => L.moveKey(s.move) === curKey);
+    const lastSet = todaySets[todaySets.length - 1];
+    const kgV = lastSet ? lastSet.kg : sg.kind !== 'none' ? sg.kg : '';
+    const repV = lastSet ? lastSet.reps : sg.kind !== 'none' ? sg.reps : '';
+    curHtml = `
+      <div class="hl-lift-cur">
+        <div class="hl-lift-cur-head">
+          <strong>${esc(cur)}</strong>
+          ${before.length || todaySets.length ? `<button type="button" class="hl-link" data-hact="lift-detail" data-move="${esc(cur)}">${icon('chart')}기록 보기</button>` : ''}
+        </div>
+        ${sugBox(sg, isToday ? '오늘 제안' : '이 날 제안')}
+        ${last ? `<div class="hl-lift-last">
+          <div class="tx"><span class="hl-muted">지난번 ${D.short(last.date)}</span><span class="sets">${last.sets.map(setTxt).join(', ')}</span></div>
+          <button type="button" class="hl-btn sm" data-hact="lift-copy">${icon('copy')}그대로 복사</button>
+        </div>` : ''}
+        <form class="hl-lift-form" data-hform="lift-set" novalidate>
+          <div class="hl-lift-inputs">
+            <div class="fld"><span class="lbl">무게</span>
+              <div class="hl-lift-num">
+                <button type="button" data-hact="lift-step" data-f="kg" data-n="-2.5" aria-label="2.5kg 빼기">${icon('minus')}</button>
+                <input name="kg" type="number" inputmode="decimal" step="any" min="0" max="1000" value="${kgV}" placeholder="0" aria-label="무게 (kg), 맨몸은 0" autocomplete="off">
+                <span class="unit">kg</span>
+                <button type="button" data-hact="lift-step" data-f="kg" data-n="2.5" aria-label="2.5kg 더하기">${icon('plus')}</button>
+              </div>
+            </div>
+            <div class="fld"><span class="lbl">횟수</span>
+              <div class="hl-lift-num">
+                <button type="button" data-hact="lift-step" data-f="reps" data-n="-1" aria-label="1회 빼기">${icon('minus')}</button>
+                <input name="reps" type="number" inputmode="numeric" step="1" min="1" max="100" value="${repV}" placeholder="0" aria-label="횟수" autocomplete="off">
+                <span class="unit">회</span>
+                <button type="button" data-hact="lift-step" data-f="reps" data-n="1" aria-label="1회 더하기">${icon('plus')}</button>
+              </div>
+            </div>
+          </div>
+          <details class="hl-body hl-lift-more">
+            <summary>체감 강도와 메모 <span class="hl-muted">선택</span></summary>
+            <div class="hl-lift-extra">
+              <label>체감 강도 (RPE)<select name="rpe"><option value="">없음</option>${[6, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((r) => `<option value="${r}">${r}${r === 10 ? ' (한계)' : ''}</option>`).join('')}</select></label>
+              <label>메모<input name="note" maxlength="100" placeholder="예: 그립 넓게" autocomplete="off"></label>
+            </div>
+          </details>
+          <button class="hl-btn primary block" type="submit">${icon('plus')}${todaySets.length + 1}세트 추가</button>
+        </form>
+      </div>`;
+  }
+
+  const groups = groupSets(day).map((g) => {
+    const st = L.sessionStats(g.sets);
+    const rows = g.sets.map((s, i) => `
+      <li class="${prs.has(s.id) ? 'pr' : ''} ${ui.liftFlash === s.id ? 'flash' : ''}">
+        <span class="no">${i + 1}</span>
+        <span class="w">${s.kg > 0 ? `<b>${L.fmtKg(s.kg)}</b>kg × <b>${s.reps}</b>회` : `맨몸 <b>${s.reps}</b>회`}${s.rpe ? `<small>RPE ${s.rpe}</small>` : ''}${s.note ? `<small class="note">${esc(s.note)}</small>` : ''}</span>
+        ${prs.has(s.id) ? `<span class="hl-pr">${icon('trophy')}최고 기록</span>` : ''}
+        <button type="button" class="hl-icon-btn ghost sm danger" data-hact="lift-del" data-id="${esc(s.id)}" aria-label="${esc(g.name)} ${i + 1}세트 삭제">${icon('trash')}</button>
+      </li>`).join('');
+    return `<div class="hl-lift-group">
+      <div class="g-head">
+        <button type="button" class="g-name" data-hact="lift-pick" data-move="${esc(g.name)}">${esc(g.name)}</button>
+        <span class="hl-muted">${st.sets}세트${st.volume > 0 ? `, ${vol(st.volume)}kg` : ''}${st.bestE1rm ? `, 1RM ${L.fmtKg(Math.round(st.bestE1rm * 10) / 10)}` : ''}</span>
+      </div>
+      <ol class="hl-lift-sets">${rows}</ol></div>`;
+  }).join('');
+
+  return `
+    <section class="hl-card hl-lift" id="hl-lift-card">
+      <div class="hl-head">
+        <div><h2>${icon('dumbbell')}근력 운동</h2><p class="sub">${isToday ? '오늘' : esc(D.full(date))} 기록${day.length ? `, ${day.length}세트` : ''}</p></div>
+        ${dayVol > 0 ? `<div class="hl-lift-vol"><span class="hl-muted">볼륨</span><b>${vol(dayVol)}<small>kg</small></b></div>` : ''}
+      </div>
+      <form class="hl-lift-pick" data-hform="lift-move">
+        <input name="move" list="hl-lift-moves" maxlength="30" placeholder="종목 이름 (예: 벤치프레스)" aria-label="종목 이름" autocomplete="off" enterkeyhint="go">
+        <button class="hl-btn sm" type="submit">${cur ? '바꾸기' : '선택'}</button>
+      </form>
+      <datalist id="hl-lift-moves">${options.map((o) => `<option value="${esc(o)}"></option>`).join('')}</datalist>
+      ${chips ? `<div class="hl-chips hl-lift-chips">${chips}</div>` : ''}
+      ${curHtml}
+      ${groups ? `<div class="hl-lift-day">${groups}</div>` : !cur ? '<p class="hl-hint">종목을 고르고 세트마다 무게와 횟수를 남기면 추정 1RM과 다음에 들 무게를 알려 드려요.</p>' : ''}
+    </section>`;
+}
+
+function liftMovesCard(h: HealthData, ui: UIState) {
+  const moves = L.movesFromHistory(h);
+  if (!moves.length) return '';
+  const rows = moves.slice(0, 12).map((m) => {
+    const b = L.bests(h, m.name);
+    const on = ui.liftDetail != null && L.moveKey(ui.liftDetail) === L.moveKey(m.name);
+    return `<li><button type="button" class="hl-lift-move ${on ? 'on' : ''}" data-hact="lift-detail" data-move="${esc(m.name)}">
+      <span class="main"><strong>${esc(m.name)}</strong><span class="hl-muted">${m.sessions}번, 마지막 ${D.short(m.last)}</span></span>
+      <span class="val">${b.e1rm ? `<span><b>${L.fmtKg(Math.round(b.e1rm.value * 10) / 10)}</b><small>kg</small></span>` : b.heaviest ? `<span><b>${L.fmtKg(b.heaviest.kg)}</b><small>kg</small></span>` : '<span class="hl-muted">맨몸</span>'}
+        <span class="hl-muted">${b.e1rm ? '추정 1RM' : b.heaviest ? '최고 무게' : ''}</span></span>
+      ${icon('right', 'go')}
+    </button></li>`;
+  }).join('');
+  return `<section class="hl-card">
+    <div class="hl-head"><h2>${icon('trophy')}종목별 기록</h2><span class="hl-muted">${moves.length}종목</span></div>
+    <ul class="hl-lift-moves">${rows}</ul>
+  </section>`;
+}
+
+function liftDetailCard(h: HealthData, ui: UIState) {
+  if (!ui.liftDetail) return '';
+  const name = ui.liftDetail;
+  const list = L.sessions(h, name);
+  if (!list.length) return '';
+  const b = L.bests(h, name);
+  const sg = L.suggestNext(list);
+  const recent = list.slice(-5).reverse().map((s) => {
+    const st = L.sessionStats(s.sets);
+    return `<li><span class="d">${D.short(s.date)}</span><span class="sets">${s.sets.map(setTxt).join(', ')}</span>
+      <span class="v">${st.volume > 0 ? `${vol(st.volume)}kg` : `${st.reps}회`}${st.bestE1rm ? `<small>1RM ${L.fmtKg(Math.round(st.bestE1rm * 10) / 10)}</small>` : ''}</span></li>`;
+  }).join('');
+  const r1 = (v: number) => L.fmtKg(Math.round(v * 10) / 10);
+  const series = L.e1rmSeries(h, name);
+  return `<section class="hl-card hl-lift-detail" id="hl-lift-detail">
+    <div class="hl-head">
+      <div><h2>${icon('chart')}${esc(list[list.length - 1].sets[0].move)}</h2><p class="sub">${list.length}번 기록, 마지막 ${D.short(list[list.length - 1].date)}</p></div>
+      <button type="button" class="hl-icon-btn ghost sm" data-hact="lift-detail-close" aria-label="종목 기록 닫기">${icon('close')}</button>
+    </div>
+    ${sugBox(sg, '다음 세션 제안')}
+    ${b.heaviest ? `<div class="hl-lift-bests">
+      <div><span class="hl-muted">추정 1RM</span><b>${b.e1rm ? `${r1(b.e1rm.value)}<small>kg</small>` : '—'}</b><span class="s">${b.e1rm ? `${L.fmtKg(b.e1rm.kg)}kg × ${b.e1rm.reps}회, ${D.short(b.e1rm.date)}` : '12회 이하 기록 필요'}</span></div>
+      <div><span class="hl-muted">최고 무게</span><b>${L.fmtKg(b.heaviest.kg)}<small>kg</small></b><span class="s">${b.heaviest.reps}회, ${D.short(b.heaviest.date)}</span></div>
+      <div><span class="hl-muted">최고 볼륨</span><b>${b.volume ? `${vol(b.volume.value)}<small>kg</small>` : '—'}</b><span class="s">${b.volume ? D.short(b.volume.date) : ''}</span></div>
+    </div>` : (() => {
+      // 맨몸 운동: 무게 대신 횟수 기록
+      let top = { reps: 0, date: '' }, total = { reps: 0, date: '' };
+      for (const s of list) {
+        for (const x of s.sets) if (x.reps > top.reps) top = { reps: x.reps, date: s.date };
+        const t = s.sets.reduce((a, x) => a + x.reps, 0);
+        if (t > total.reps) total = { reps: t, date: s.date };
+      }
+      return `<div class="hl-lift-bests two">
+        <div><span class="hl-muted">한 세트 최다</span><b>${top.reps}<small>회</small></b><span class="s">${D.short(top.date)}</span></div>
+        <div><span class="hl-muted">하루 최다</span><b>${total.reps}<small>회</small></b><span class="s">${D.short(total.date)}</span></div>
+      </div>`;
+    })()}
+    ${series.length ? `<div class="hl-head wrap sm"><span class="hl-muted">추정 1RM 추이</span><div class="hl-legend"><span><i class="hl-key s1"></i>세션 최고</span><span><i class="hl-key s2 dash"></i>최고 기록</span></div></div>
+    <div class="hl-chart" id="hl-chart-lift"></div>` : ''}
+    ${b.repMax.length ? `<div class="hl-lift-rm">${b.repMax.map((r) => `<span><small>${r.reps}회</small><b>${L.fmtKg(r.kg)}kg</b></span>`).join('')}</div>` : ''}
+    <h3 class="hl-sub-h">최근 ${Math.min(5, list.length)}번</h3>
+    <ul class="hl-lift-hist">${recent}</ul>
+    <p class="hl-hint">추정 1RM은 Epley 공식(무게 × (1 + 횟수 ÷ 30))으로 계산해요. 13회 이상 세트는 오차가 커서 빼요.</p>
+  </section>`;
+}
+
+function liftTodayCard(h: HealthData, ui: UIState) {
+  if (!Object.keys(h.lifts || {}).length) return '';
+  const day = h.lifts[ui.date] || [];
+  const prs = L.prIdsOn(h, ui.date);
+  const groups = groupSets(day);
+  const sub = day.length ? `${groups.length}종목 ${day.length}세트${L.volumeOf(day) > 0 ? `, 볼륨 ${vol(L.volumeOf(day))}kg` : ''}` : (ui.date === D.today() ? '오늘은 아직 기록이 없어요' : '이 날은 기록이 없어요');
+  const list = groups.map((g) => {
+    const top = g.sets.reduce((a, s) => (s.kg > a.kg || (s.kg === a.kg && s.reps > a.reps) ? s : a), g.sets[0]);
+    const pr = g.sets.some((s) => prs.has(s.id));
+    return `<li><span class="n">${esc(g.name)}</span><span class="hl-muted">${g.sets.length}세트, 최고 ${setTxt(top)}</span>${pr ? `<span class="hl-pr">${icon('trophy')}기록</span>` : ''}</li>`;
+  }).join('');
+  return `<section class="hl-card hl-lift-today">
+    <div class="hl-head">
+      <div><h2>${icon('dumbbell')}근력 운동</h2><p class="sub">${sub}</p></div>
+      <button class="hl-btn sm" data-hact="tab" data-tab="exercise">${day.length ? '이어서 기록' : '기록하기'}</button>
+    </div>
+    ${list ? `<ul class="hl-lift-sum">${list}</ul>` : ''}
+  </section>`;
+}
+
+function liftStatsCard(h: HealthData) {
+  if (!Object.keys(h.lifts || {}).length) return '';
+  const weeks = L.weeklyVolume(h, D.today(), 8);
+  const tr = L.volumeTrend(weeks);
+  const totals = new Map<string, number>();
+  for (const w of weeks) for (const [m, v] of Object.entries(w.byMove)) totals.set(m, (totals.get(m) || 0) + v);
+  const top = [...totals].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const sum = [...totals.values()].reduce((a, v) => a + v, 0);
+  let trendTxt = '8주 중 앞 4주에도 기록이 있으면 볼륨 추세를 비교해 드려요.';
+  if (tr) {
+    const pc = Math.round(tr.change * 100);
+    trendTxt = Math.abs(pc) < 5 ? `최근 4주 볼륨이 그 전 4주와 비슷해요 (${pc >= 0 ? '+' : '−'}${Math.abs(pc)}%).`
+      : pc > 0 ? `최근 4주 볼륨이 그 전 4주보다 <b>${pc}%</b> 늘었어요.`
+        : `최근 4주 볼륨이 그 전 4주보다 <b>${-pc}%</b> 줄었어요. 쉬어 가는 중이라면 괜찮아요.`;
+  }
+  return `<section class="hl-card">
+    <div class="hl-head"><h2>${icon('dumbbell')}근력 운동 주간 볼륨</h2><span class="hl-muted">최근 8주</span></div>
+    <div class="hl-chart" id="hl-chart-liftvol"></div>
+    <p class="hl-hint">${trendTxt} 볼륨은 무게 × 횟수를 모두 더한 값이에요.</p>
+    ${top.length ? `<ul class="hl-meters hl-lift-share">${top.map(([m, v]) => `<li><div class="m-head"><span class="m-name">${esc(m)}</span><span class="num"><b>${vol(v)}kg</b> <span class="hl-muted">${Math.round((v / sum) * 100)}%</span></span></div><div class="hl-meter"><span style="width:${(v / top[0][1]) * 100}%"></span></div></li>`).join('')}</ul>` : ''}
+  </section>`;
 }
 
 /** 자금 홈에 넣는 오늘의 건강 요약 위젯 */

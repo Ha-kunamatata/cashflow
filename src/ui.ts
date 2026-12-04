@@ -77,6 +77,7 @@ export function deleteGoal(id) {
 const PAGE_MAP = {
   home: 'page-home',
   assets: 'page-assets',
+  loans: 'page-loans',
   forecast: 'page-forecast',
   entries: 'page-entries',
   ledger: 'page-ledger',
@@ -92,7 +93,7 @@ const NAV_GROUPS: { tab: string; pages: { page: string; label: string }[] }[] = 
   { tab: 'ledger', pages: [{ page: 'ledger', label: '가계부' }, { page: 'entries', label: '고정 지출' }] },
   { tab: 'report', pages: [{ page: 'report', label: '리포트' }, { page: 'forecast', label: '잔고 예측' }] },
   { tab: 'goals', pages: [{ page: 'goals', label: '저축 목표' }, { page: 'wishlist', label: '위시리스트' }] },
-  { tab: 'assets', pages: [{ page: 'assets', label: '자산' }, { page: 'finance', label: '투자' }] },
+  { tab: 'assets', pages: [{ page: 'assets', label: '자산' }, { page: 'loans', label: '대출' }, { page: 'finance', label: '투자' }] },
 ];
 const groupOf = (page: string) => NAV_GROUPS.findIndex((g) => g.pages.some((p) => p.page === page));
 let _curNavPage = 'home';
@@ -144,6 +145,7 @@ export function navigate(page, _btn?) {
   if (page === 'report') renderModule.renderReport();
   if (page === 'goals') renderModule.renderGoals();
   if (page === 'assets') renderModule.renderAssets();
+  if (page === 'loans') renderModule.renderLoans();
   if (page === 'wishlist') renderModule.renderWishlist();
   if (page === 'finance') {
     renderModule.refreshAllStocks();
@@ -1184,6 +1186,7 @@ export function importData(e) {
       if (typeof imported.ledgerData !== 'object' || imported.ledgerData === null) imported.ledgerData = {};
       if (typeof imported.balance !== 'number') delete imported.balance;
       if (!Array.isArray(imported.assets)) imported.assets = [];
+      if (!Array.isArray(imported.loans)) imported.loans = [];
       if (typeof imported.budgets !== 'object' || imported.budgets === null || Array.isArray(imported.budgets)) imported.budgets = {};
       if (!Array.isArray(imported.badges)) imported.badges = [];
       if (typeof imported.streak !== 'object' || imported.streak === null || Array.isArray(imported.streak)) imported.streak = { count: 0, lastDate: '' };
@@ -1207,6 +1210,7 @@ export function resetAll() {
   state.appliedCheckData = {};
   state.balance = 0;
   state.assets = [];
+  state.loans = [];
   state.budgets = {};
   state.badges = [];
   state.streak = { count: 0, lastDate: '' };

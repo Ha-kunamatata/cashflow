@@ -3,6 +3,7 @@ import {
   state,
   resetState,
   validateState,
+  ensureStateFields,
   migrateLedger,
   syncLedgerToBalance,
 } from './state';
@@ -148,5 +149,28 @@ describe('syncLedgerToBalance', () => {
     syncLedgerToBalance();
     expect(state.balance).toBe(100000);
     expect(state.appliedCheckData['2026-01-10']).toBeUndefined();
+  });
+});
+
+describe('loans field', () => {
+  it('accepts old cloud data without loans and fills an empty list', () => {
+    resetState();
+    const old = { balance: 1000, entries: [], goals: [] };
+    expect(validateState(old)).toBe(true);
+    Object.assign(state, old);
+    (state as unknown as Record<string, unknown>).loans = undefined;
+    ensureStateFields();
+    expect(state.loans).toEqual([]);
+  });
+
+  it('rejects loans that are not an array', () => {
+    expect(validateState({ loans: {} })).toBe(false);
+    expect(validateState({ loans: [] })).toBe(true);
+  });
+
+  it('resetState clears loans', () => {
+    state.loans = [{ id: 'x' } as never];
+    resetState();
+    expect(state.loans).toEqual([]);
   });
 });

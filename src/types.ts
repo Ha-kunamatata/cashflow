@@ -122,6 +122,8 @@ export interface ForecastEvent {
   /** 지난 기록으로 추정한 금액 */
   estimate?: boolean;
   cardId?: string;
+  /** 대출 상환이면 대출 ID */
+  loanId?: string;
 }
 
 export interface ForecastDay {

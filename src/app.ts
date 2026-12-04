@@ -18,6 +18,7 @@ import { hasGeminiKey } from './ai';
 import { icon, catIcon } from './money/icons';
 import { openYearReview } from './money/yearReview';
 import { openSubsSheet } from './money/subsSheet';
+import { initLoans } from './money/loans';
 // 내역 불러오기 화면은 처음 열 때 불러온다
 const openImportSheet = (mode?: string) => import('./money/importSheet').then((m) => m.openImportSheet(mode));
 import { normalizeTheme, type ThemeName } from './state';
@@ -1367,6 +1368,7 @@ document.getElementById('btn-goal-join-cancel')?.addEventListener('click', () =>
 document.getElementById('goal-join-sheet')?.addEventListener('click', (e) => closeSheetOutside(e, 'goal-join-sheet'));
 
 // 자산 탭
+initLoans();
 document.getElementById('btn-add-asset')?.addEventListener('click', () => openAssetForm(null));
 document.getElementById('btn-asset-save')?.addEventListener('click', saveAsset);
 document.getElementById('btn-asset-cancel')?.addEventListener('click', () => closeSheet('asset-form-sheet'));

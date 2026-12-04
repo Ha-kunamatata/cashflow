@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildForecast, simulateWishPurchase } from './forecast';
 import { state, resetState } from './state';
 import type { Entry } from './types';
+import type { Loan } from './loans';
 
 describe('buildForecast', () => {
   beforeEach(() => {
@@ -226,5 +227,60 @@ describe('buildForecast with ledger history', () => {
     state.balance = 1000000;
     state.forecastEstimate = false;
     expect(buildForecast(30)[29].balance).toBe(1000000);
+  });
+});
+
+describe('buildForecast with loans', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 1)); // 2026-01-01
+    resetState();
+    state.forecastEstimate = false;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const loan = (o: Partial<Loan> = {}): Loan => ({
+    id: 'L', name: '신용대출', principal: 12_000_000, balance: 12_000_000, balanceDate: '2025-12-31',
+    rate: 6, method: '원금균등', startDate: '2025-12-31', months: 12, payDay: 31, ...o,
+  });
+
+  it('adds each month\'s payment on the pay day, shrinking for 원금균등 and using month ends', () => {
+    state.balance = 10_000_000;
+    state.loans = [loan()];
+    const fc = buildForecast(90);
+    const hits = fc.filter((d) => d.events.some((e) => e.loanId === 'L')).map((d) => [d.dk, d.expense]);
+    expect(hits).toEqual([['2026-01-31', 1_060_000], ['2026-02-28', 1_055_000], ['2026-03-31', 1_050_000]]);
+    expect(fc[89].balance).toBe(10_000_000 - 3_165_000);
+    expect(fc[30].events[0].name).toBe('신용대출 상환');
+  });
+
+  it('stops after the payoff month', () => {
+    state.loans = [loan({ months: 2 })];
+    const fc = buildForecast(120);
+    expect(fc.filter((d) => d.events.some((e) => e.loanId)).length).toBe(2);
+  });
+
+  it('skips loans managed as a fixed entry instead', () => {
+    state.loans = [loan({ inForecast: false })];
+    state.entries = [{ id: 'e', type: 'expense', name: '신용대출', category: '기타지출', amount: 1_060_000, repeat: '매월', day: 31 } as Entry];
+    const fc = buildForecast(40);
+    expect(fc.find((d) => d.dk === '2026-01-31')!.expense).toBe(1_060_000);
+  });
+
+  it('does not take this month\'s payment twice when it was already paid early', () => {
+    state.loans = [loan({ startDate: '2025-11-30', balanceDate: '2025-12-31', balance: 11_000_000, months: 12, method: '원리금균등' })];
+    const pay = buildForecast(40).find((d) => d.dk === '2026-01-31')!.expense;
+    expect(pay).toBeGreaterThan(900_000);
+    state.ledgerData = { '2026-01-01': [{ id: 'p', type: 'expense', category: '이체', amount: pay, memo: '신용대출 상환' }] };
+    const fc = buildForecast(40);
+    expect(fc.find((d) => d.dk === '2026-01-31')!.expense).toBe(0);
+  });
+
+  it('works with old state that has no loans field', () => {
+    (state as unknown as Record<string, unknown>).loans = undefined;
+    state.balance = 5;
+    expect(buildForecast(3)[2].balance).toBe(5);
   });
 });

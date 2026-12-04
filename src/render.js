@@ -10,6 +10,7 @@ export * from './money/all';
 export * from './money/home';
 export * from './money/goals';
 export * from './money/assets';
+export * from './money/loans';
 export * from './money/budget';
 export * from './money/wishlist';
 export * from './money/finance';

@@ -217,6 +217,12 @@
   <div id="assets-page-content"></div>
 </div>
 
+<!-- ② 대출 -->
+
+<div class="page" id="page-loans">
+  <div id="loans-page-content"></div>
+</div>
+
 <!-- ④ 예측 -->
 
 <div class="page" id="page-forecast">
@@ -1134,6 +1140,47 @@
     <div class="sheet-actions">
       <button class="sheet-secondary-btn" id="btn-asset-cancel">취소</button>
       <button class="sheet-primary-btn" id="btn-asset-save">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 대출 추가/수정 시트 ── -->
+<div class="sheet-overlay" id="loan-form-sheet">
+  <div class="sheet-panel loan-form-panel">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="loan-form-title">대출 추가</div>
+    <div class="loan-form">
+      <div><div class="form-label">대출 이름</div><input class="form-input" id="lf-name" placeholder="예: 전세대출" maxlength="30"></div>
+      <div class="form-row">
+        <div><div class="form-label">처음 빌린 돈 (원)</div><input class="form-input" id="lf-principal" type="number" placeholder="0" inputmode="numeric" min="0"></div>
+        <div><div class="form-label">지금 남은 원금 (원)</div><input class="form-input" id="lf-balance" type="number" placeholder="같으면 빈칸" inputmode="numeric" min="0"></div>
+      </div>
+      <div class="form-row">
+        <div><div class="form-label">금리 (연 %)</div><input class="form-input" id="lf-rate" type="number" step="0.01" placeholder="예: 4.2" inputmode="decimal" min="0"></div>
+        <div>
+          <div class="form-label">상환 방식</div>
+          <select class="form-select" id="lf-method">
+            <option value="원리금균등">원리금균등</option>
+            <option value="원금균등">원금균등</option>
+            <option value="만기일시">만기일시</option>
+          </select>
+        </div>
+      </div>
+      <div class="loan-method-hint" id="lf-method-hint"></div>
+      <div class="form-row">
+        <div><div class="form-label">빌린 날</div><input class="form-input" id="lf-start" type="date"></div>
+        <div><div class="form-label">기간 (개월)</div><input class="form-input" id="lf-months" type="number" placeholder="예: 360" inputmode="numeric" min="1" max="600"></div>
+      </div>
+      <div class="loan-term-hint" id="lf-term-hint"></div>
+      <div class="form-row">
+        <div><div class="form-label">매월 상환일</div><input class="form-input" id="lf-payday" type="number" placeholder="예: 25" inputmode="numeric" min="1" max="31"></div>
+        <div><div class="form-label">중도상환수수료 (%)</div><input class="form-input" id="lf-fee" type="number" step="0.1" placeholder="없으면 빈칸" inputmode="decimal" min="0"></div>
+      </div>
+      <div><div class="form-label">메모 (선택)</div><input class="form-input" id="lf-memo" placeholder="예: 우리은행, 변동금리" maxlength="60"></div>
+    </div>
+    <div class="form-actions" style="margin-top:16px">
+      <button class="btn btn-save" id="lf-save"><div class="ripple-container"></div>저장</button>
+      <button class="btn-cancel" id="lf-cancel">취소</button>
     </div>
   </div>
 </div>

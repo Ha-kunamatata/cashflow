@@ -2,7 +2,9 @@
 import * as D from '../health/date';
 import { esc, icon as hIcon, ring } from '../health/view';
 import * as A from './analytics';
-import type { Book, Goal, GrowthData, Subject } from './model';
+import * as S from './scores';
+import * as C from './cards';
+import type { Book, Card, Goal, GrowthData, Subject } from './model';
 
 export type Tab = 'today' | 'records' | 'stats' | 'goals' | 'books';
 
@@ -29,6 +31,25 @@ export interface UIState {
   bookFilter: 'reading' | 'want' | 'done';
   addSubject: boolean;
   recordLimit: number;
+  /** 기록 탭: 공부 기록, 복습 카드 */
+  recView: 'study' | 'cards';
+  cardQuery: string;
+  /** 카드 목록 과목 필터 ('' 모두, '-' 과목 없음) */
+  cardSubject: string;
+  /** 카드 추가 폼에서 마지막으로 고른 과목 */
+  cardFormSubject: string | null;
+  /** 점수 기록을 모두 펼친 목표 */
+  scoresOpen: string | null;
+  review: Review | null;
+}
+
+export interface Review {
+  ids: string[];
+  i: number;
+  shown: boolean;
+  counts: { again: number; hard: number; good: number };
+  /** 이번에 한 번 이상 채점한 카드. 다시 누른 카드는 맨 뒤에 한 번 더 나오고, 그때는 일정을 바꾸지 않는다 */
+  graded?: string[];
 }
 
 const G: Record<string, string> = {
@@ -41,6 +62,8 @@ const G: Record<string, string> = {
   list: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   pen: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
+  cards: '<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3h12a2 2 0 012 2v12"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
 };
 export const icon = (name: string, cls = '') => (G[name] ? `<svg class="hl-i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${G[name]}</svg>` : hIcon(name, cls));
@@ -243,13 +266,21 @@ function pageForm(b: Book, today: string) {
 
 export function viewToday(g: GrowthData, ui: UIState, timer: Timer | null) {
   const t = D.today();
-  return [onboarding(g), timerCard(g, ui, timer), todaySummary(g, t), ddayCard(g, t), plansCard(g, t), sessionsList(g, t), readingNow(g, t)].join('');
+  return [onboarding(g), timerCard(g, ui, timer), todaySummary(g, t), reviewTodayCard(g, t), ddayCard(g, t), plansCard(g, t), sessionsList(g, t), readingNow(g, t)].join('');
 }
 
 // ═════════ 기록 ═════════
 
 export function viewRecords(g: GrowthData, ui: UIState) {
   const t = D.today();
+  const due = C.dueCards(g.cards, t).length;
+  const seg = `<div class="hl-seg" role="group" aria-label="기록 종류">${([['study', '공부 기록', ''], ['cards', '복습 카드', due ? `<span class="gr-seg-n">${due}</span>` : '']] as const)
+    .map(([k, l, n]) => `<button class="hl-seg-btn ${ui.recView === k ? 'on' : ''}" data-gact="rec-view" data-v="${k}" aria-pressed="${ui.recView === k}">${l}${n}</button>`).join('')}</div>`;
+  if (ui.recView === 'cards') return seg + viewCards(g, ui, t);
+  return seg + viewStudy(g, ui, t);
+}
+
+function viewStudy(g: GrowthData, ui: UIState, t: string) {
   const { first, last } = D.monthBounds(ui.month);
   const lead = (D.dow(first) + 6) % 7;
   const cells: string[] = [];
@@ -381,7 +412,7 @@ const KIND_TAG = { exam: '시험 준비', hours: '공부 시간 목표', custom:
 const prob = (p: number) => (p < 0.01 ? '1% 미만' : p > 0.99 ? '99% 이상' : pct(p));
 const STATUS_LABEL = { passed: '합격', failed: '불합격', done: '완료', dropped: '그만둠', active: '진행 중' } as const;
 
-function goalCard(g: GrowthData, x: Goal, today: string) {
+function goalCard(g: GrowthData, x: Goal, today: string, ui: UIState) {
   const f = A.goalForecast(g, x, today);
   const tone = { done: 'good', good: 'good', tight: 'warn', behind: 'bad', over: 'warn', none: '' }[f.status];
   const verdict = {
@@ -411,6 +442,7 @@ function goalCard(g: GrowthData, x: Goal, today: string) {
       </dl>
       ${verdict ? `<p class="gr-verdict ${tone}">${verdict}</p>` : ''}
       ${f.targetMin && f.pace == null ? `<p class="hl-hint">1주일쯤 기록이 쌓이면 달성 확률을 계산해 드려요.</p>` : ''}
+      ${x.kind === 'exam' ? scoreSection(g, x, today, ui.scoresOpen === x.id) : ''}
       <div class="gr-steps">
         <div class="lbl">단계${x.steps.length ? ` ${stepsDone}/${x.steps.length}` : ''}</div>
         <ul>${x.steps.map((s) => `<li class="${s.done ? 'done' : ''}"><button class="gr-check" data-gact="step-toggle" data-goal="${x.id}" data-id="${s.id}" aria-pressed="${s.done}" aria-label="${esc(s.text)}">${s.done ? icon('check') : ''}</button><span class="tx">${esc(s.text)}</span><button class="hl-icon-btn ghost sm danger" data-gact="step-del" data-goal="${x.id}" data-id="${s.id}" aria-label="단계 삭제">${icon('close')}</button></li>`).join('')}</ul>
@@ -437,8 +469,12 @@ function goalForm(g: GrowthData, x: Goal | null) {
           <label>날짜 (시험일, 마감)<input name="date" type="date" value="${x?.date || ''}"></label>
           <label>목표 공부 시간<input name="hours" type="number" inputmode="decimal" min="1" step="1" value="${x?.targetHours ?? ''}" placeholder="예: 100"></label>
         </div>
+        <div class="two">
+          <label>합격선 (시험만)<input name="pass" type="number" inputmode="decimal" min="0" step="any" value="${x?.passScore ?? ''}" placeholder="예: 60"></label>
+          <label>만점<input name="max" type="number" inputmode="decimal" min="1" step="any" value="${x?.maxScore ?? ''}" placeholder="100"></label>
+        </div>
         <label>어떤 공부를 셀까요${subjectSelect(g, 'subject', x?.subjectId ?? null, false).replace('<select name="subject">', `<select name="subject"><option value="">모든 공부</option><option value="__new">이름과 같은 새 과목 만들기</option>`)}</label>
-        <p class="hl-hint">목표를 만든 날부터 이 과목 공부 시간을 모아 목표 시간과 비교해요. 시험 준비 시간은 보통 기사 필기 60~100시간, 토익 900은 150~300시간쯤 잡아요.</p>
+        <p class="hl-hint">합격선을 넣고 모의고사 점수를 쌓으면 합격 확률을 알려 드려요. 목표를 만든 날부터 이 과목 공부 시간을 모아 목표 시간과 비교해요. 시험 준비 시간은 보통 기사 필기 60~100시간, 토익 900은 150~300시간쯤 잡아요.</p>
         <div class="hl-btn-row"><button class="hl-btn primary grow">${x ? '저장' : '목표 추가'}</button><button type="button" class="hl-btn" data-gact="goal-cancel">취소</button></div>
       </form>
     </section>`;
@@ -477,7 +513,7 @@ export function viewGoals(g: GrowthData, ui: UIState, sync: string) {
   const certs = closed.filter((x) => x.status === 'passed');
   return `
     ${ui.goalForm || editing ? goalForm(g, editing) : `<button class="hl-btn primary block gr-add" data-gact="goal-new">${icon('plus')}시험, 자격증, 공부 목표 추가</button>`}
-    ${active.map((x) => (x.id === ui.editingGoal ? '' : goalCard(g, x, t))).join('')}
+    ${active.map((x) => (x.id === ui.editingGoal ? '' : goalCard(g, x, t, ui))).join('')}
     ${!active.length && !ui.goalForm ? `<section class="hl-card"><div class="hl-empty-state">${icon('cap', 'big')}<p>준비 중인 시험이나 자격증을 넣어 보세요.<br>D-day, 하루에 필요한 공부 시간, 합격선까지 채울 확률을 알려 드려요.</p></div></section>` : ''}
     ${certs.length ? `
     <section class="hl-card">
@@ -558,6 +594,7 @@ export function homeWidget(g: GrowthData) {
   const st = A.streak(g, t);
   const next = g.goals.filter((x) => x.status === 'active' && x.date && x.date >= t).sort((a, b) => (a.date! < b.date! ? -1 : 1))[0];
   const book = g.books.find((b) => b.status === 'reading');
+  const due = C.dueCards(g.cards, t).length;
   if (!hasAny(g)) return '';
   return `
     <button class="hl-home-widget gr-home-widget" data-gact="open-growth" aria-label="성장으로 이동">
@@ -566,11 +603,221 @@ export function homeWidget(g: GrowthData) {
         <span class="ttl">오늘의 성장</span>
         <span class="row">공부 ${fm(min)} / ${fm(g.profile.dailyMin)}${st.current ? `, 연속 ${st.current}일` : ''}</span>
         <span class="row">${next ? `${esc(next.name)} ${dday(next.date!, t)}` : book ? `${esc(book.title)} ${book.totalPages ? pct(book.page / book.totalPages) : `${book.page}쪽`}` : '오늘 할 공부를 정해 보세요'}</span>
+        ${due ? `<span class="row gr-w-due">복습 카드 ${due}장이 기다려요</span>` : ''}
       </span>
       <span class="go">${icon('right')}</span>
     </button>`;
 }
 
 function hasAny(g: GrowthData) {
-  return g.subjects.length > 0 || Object.keys(g.sessions).length > 0 || g.goals.length > 0 || g.books.length > 0;
+  return g.subjects.length > 0 || Object.keys(g.sessions).length > 0 || g.goals.length > 0 || g.books.length > 0 || g.cards.length > 0;
+}
+
+// ═════════ 모의고사 점수 ═════════
+
+/** 점수 표시: 소수 한 자리까지, .0은 뺀다 */
+export const pts = (v: number) => `${(Math.round(v * 10) / 10).toLocaleString('ko-KR')}`;
+const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${pts(Math.abs(v))}`;
+/** 1, 2, 2.5, 5 × 10^n 중 가까운 눈금 */
+const niceStep = (raw: number) => {
+  const p = Math.pow(10, Math.floor(Math.log10(Math.max(1e-9, raw))));
+  return [1, 2, 2.5, 5, 10].map((m) => m * p).find((v) => v >= raw * 0.75) || raw;
+};
+/** 예상 점수는 소수점까지 믿을 만하지 않아 정수로 */
+const est = (v: number, M: number) => (M >= 20 ? Math.round(v).toLocaleString('ko-KR') : pts(v));
+const ptone = (p: number) => (p >= 0.7 ? 'good' : p >= 0.3 ? 'warn' : 'bad');
+
+function scoreChart(x: Goal, sum: S.ScoreSummary) {
+  const list = (x.scores || []).slice().sort((p, q) => (p.date < q.date ? -1 : 1));
+  if (!list.length) return '';
+  const M = S.goalMax(x);
+  const t = sum.trend;
+  const W = 320, H = 150, L = 30, R = 12, T = 12, B = 22;
+  const d0 = list[0].date;
+  const lastD = list[list.length - 1].date;
+  const dEnd = t && t.at > lastD ? t.at : lastD;
+  const span = Math.max(1, D.diff(d0, dEnd));
+  const vals = list.map((s) => S.scaled(x, s));
+  if (x.passScore != null) vals.push(x.passScore);
+  if (t) vals.push(t.band[0], t.band[1], t.a);
+  const step = niceStep(M / 10);
+  const lo = Math.max(0, Math.floor((Math.min(...vals) - step / 2) / step) * step);
+  const hi = Math.min(M, Math.ceil((Math.max(...vals) + step / 2) / step) * step);
+  const X = (d: string) => L + (D.diff(d0, d) / span) * (W - L - R);
+  const Y = (v: number) => T + (1 - (Math.max(lo, Math.min(hi, v)) - lo) / Math.max(1e-9, hi - lo)) * (H - T - B);
+  const f = (n: number) => n.toFixed(1);
+  const grid = [lo, (lo + hi) / 2, hi].map((v, i) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${f(Y(v))}" y2="${f(Y(v))}"/>${i === 1 ? '' : `<text class="axis" x="${L - 5}" y="${f(Y(v) + 4)}" text-anchor="end">${pts(v)}</text>`}`).join('');
+  const pass = x.passScore != null ? `<line class="goal-line" x1="${L}" x2="${W - R}" y1="${f(Y(x.passScore))}" y2="${f(Y(x.passScore))}"/><text class="axis gr-pass-l" x="${L + 4}" y="${f(Y(x.passScore) - 4)}" text-anchor="start">합격선 ${pts(x.passScore)}</text>` : '';
+  let proj = '';
+  if (t) {
+    const at = (d: string) => S.trendAt(t, d);
+    const px = X(t.at);
+    const knee = t.last < t.at ? `${f(X(t.last))},${f(Y(at(t.last)))} ` : '';
+    proj = `<polyline class="gr-trend" fill="none" points="${f(X(d0))},${f(Y(at(d0)))} ${knee}${f(px)},${f(Y(at(t.at)))}"/>`
+      + (sum.atExam ? `<line class="gr-band" x1="${f(px)}" x2="${f(px)}" y1="${f(Y(t.band[0]))}" y2="${f(Y(t.band[1]))}"/><circle class="gr-proj" cx="${f(px)}" cy="${f(Y(t.projected))}" r="5"><title>${D.label(t.at)} 예상 ${pts(t.projected)}점 (${pts(t.band[0])}~${pts(t.band[1])})</title></circle>` : '');
+  }
+  const line = list.length > 1 ? `<polyline class="line s1" points="${list.map((s) => `${f(X(s.date))},${f(Y(S.scaled(x, s)))}`).join(' ')}"/>` : '';
+  const dots = list.map((s) => `<circle class="dot s1 ring" cx="${f(X(s.date))}" cy="${f(Y(S.scaled(x, s)))}" r="4"><title>${D.label(s.date)} ${pts(S.scaled(x, s))}점</title></circle>`).join('');
+  const xl = [`<text class="axis" x="${L}" y="${H - 5}" text-anchor="start">${D.short(d0)}</text>`];
+  if (t && sum.atExam) xl.push(`<text class="axis gr-exam-l" x="${W - R}" y="${H - 5}" text-anchor="end">시험일 ${D.short(t.at)}</text>`);
+  else if (lastD !== d0) xl.push(`<text class="axis" x="${W - R}" y="${H - 5}" text-anchor="end">${D.short(lastD)}</text>`);
+  return `<div class="hl-chart gr-score-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="모의고사 점수 그래프${t && sum.atExam ? `, 시험일 예상 ${pts(t.projected)}점` : ''}">${grid}${pass}${proj}${line}${dots}${xl.join('')}</svg></div>`;
+}
+
+function scoreSection(g: GrowthData, x: Goal, today: string, open: boolean) {
+  const sum = S.scoreSummary(x, today);
+  const M = S.goalMax(x);
+  const link = sum.n >= 7 ? S.studyScoreLink(g, x) : null;
+  const list = (x.scores || []).slice().sort((p, q) => (p.date < q.date ? 1 : -1));
+  const shown = open ? list : list.slice(0, 3);
+  const t = sum.trend;
+  const facts: string[] = [];
+  if (sum.lastScaled != null) facts.push(`<div><dt>최근 점수</dt><dd>${pts(sum.lastScaled)}점${sum.change != null ? ` <span class="hl-muted">직전보다 ${signed(sum.change)}</span>` : ''}</dd></div>`);
+  if (sum.best != null && sum.n > 1) facts.push(`<div><dt>최고 점수</dt><dd>${pts(sum.best)}점</dd></div>`);
+  if (sum.toPass != null) facts.push(`<div><dt>합격선까지</dt><dd>${sum.toPass > 0 ? `${pts(sum.toPass)}점 남았어요` : `<span class="gr-p good">${sum.toPass < 0 ? `${pts(-sum.toPass)}점 넘었어요` : '딱 합격선이에요'}</span>`}</dd></div>`);
+  if (t) facts.push(`<div><dt>점수 추세</dt><dd>2주에 ${signed(t.perDay * 14)}점</dd></div>`);
+  if (t && sum.atExam) facts.push(`<div><dt>시험일 예상 점수</dt><dd>${est(t.projected, M)}점 <span class="hl-muted">${est(t.band[0], M)}~${est(t.band[1], M)}</span></dd></div>`);
+  return `
+    <div class="gr-scores">
+      <div class="gr-scores-head">
+        <span class="lbl">모의고사 점수${x.passScore != null ? ` <span class="hl-muted">합격선 ${pts(x.passScore)} / ${pts(M)}</span>` : ''}</span>
+        ${sum.p != null ? `<span class="gr-pchip ${ptone(sum.p)}">합격 확률 ${prob(sum.p)}</span>` : ''}
+      </div>
+      ${scoreChart(x, sum)}
+      ${facts.length ? `<dl class="hl-facts gr-score-facts">${facts.join('')}</dl>` : ''}
+      ${sum.n && !t ? `<p class="hl-hint">점수 3번 이상 넣으면 예측해요.</p>` : ''}
+      ${!sum.n ? `<p class="hl-hint">모의고사나 기출 점수를 넣으면 추세와 시험일 ${x.passScore != null ? '예상 점수, 합격 확률을' : '예상 점수를'} 알려 드려요.</p>` : ''}
+      ${t && sum.atExam && x.passScore == null ? `<p class="hl-hint">목표를 수정해서 합격선을 넣으면 합격 확률도 알려 드려요.</p>` : ''}
+      ${t && sum.atExam ? `<p class="hl-hint">최근 점수에 무게를 더 둔 추세선으로 본 값이에요. 실력은 갈수록 천천히 오르니 마지막 점수 뒤로는 추세를 조금 줄여 이었어요. 범위는 10번 중 8번쯤 들어갈 구간이에요.</p>` : ''}
+      ${link ? `<p class="hl-hint">${link.r > 0 ? '점수 사이에 공부를 많이 한 구간일수록 점수가 더 올랐어요' : '공부 시간과 점수 변화가 거꾸로 움직였어요'} (상관 ${link.r.toFixed(2)}, ${link.pairs}번 비교). 함께 움직였다는 뜻이지 원인이라고 단정할 순 없어요.</p>` : ''}
+      <form class="gr-score-form" data-gform="score" data-goal="${x.id}">
+        <div class="row">
+          <input name="score" class="sc" type="number" inputmode="decimal" min="0" step="any" placeholder="점수" aria-label="점수" required>
+          <input name="max" class="mx" type="number" inputmode="decimal" min="1" step="any" placeholder="/${pts(M)}" aria-label="만점 (비우면 ${pts(M)})">
+          <button class="hl-btn sm primary">${icon('plus')}점수 넣기</button>
+        </div>
+        <div class="row">
+          <input name="date" class="dt" type="date" value="${today}" max="${today}" aria-label="본 날">
+          <input name="note" class="nt" maxlength="60" placeholder="메모 (예: 기출 1회)" aria-label="메모" autocomplete="off">
+        </div>
+      </form>
+      ${list.length ? `<ul class="gr-score-list">${shown.map((s) => `
+        <li><span class="d">${D.short(s.date)}</span><span class="tx">${s.note ? esc(s.note) : ''}</span>
+          <b>${pts(s.score)}${s.max && s.max !== M ? `<small>/${pts(s.max)}</small>` : ''}</b>
+          <button class="hl-icon-btn ghost sm danger" data-gact="score-del" data-goal="${x.id}" data-id="${s.id}" aria-label="${D.label(s.date)} 점수 삭제">${icon('trash')}</button></li>`).join('')}</ul>
+        ${list.length > 3 ? `<button class="hl-link" data-gact="scores-open" data-id="${x.id}">${open ? '접기' : `점수 기록 모두 보기 (${list.length})`}</button>` : ''}` : ''}
+    </div>`;
+}
+
+// ═════════ 복습 카드 ═════════
+
+const cardSubj = (g: GrowthData, id: string | null) => (id ? subjName(g, id) : '과목 없음');
+
+function reviewTodayCard(g: GrowthData, today: string) {
+  if (!g.cards.length) return '';
+  const due = C.dueCards(g.cards, today).length;
+  const by = C.dueBySubject(g, today).filter((x) => x.due > 0);
+  const next = C.nextDue(g.cards, today);
+  return `
+    <section class="hl-card gr-rv-today">
+      <div class="hl-head"><h2>${icon('cards')}복습 카드</h2><button class="hl-link" data-gact="cards-view">카드 관리</button></div>
+      ${due ? `
+        <div class="gr-goal-nums"><b>오늘 복습 ${due}장</b></div>
+        ${by.length > 1 ? `<div class="gr-chips gr-rv-subs">${by.map((x) => `<button class="gr-chip" data-gact="review-start" data-subject="${x.subjectId ?? '-'}">${dot(g, x.subjectId)}${esc(cardSubj(g, x.subjectId))} ${x.due}</button>`).join('')}</div>` : ''}
+        <button class="hl-btn primary block" data-gact="review-start">${icon('play')}복습 시작</button>`
+      : `<p class="gr-rv-clear">${icon('check')}<span>오늘 복습을 다 했어요.${next ? ` 다음은 ${D.short(next.date)}에 ${next.count}장이에요.` : ''}</span></p>`}
+    </section>`;
+}
+
+export function viewReview(g: GrowthData, r: Review, today: string) {
+  const total = r.ids.length;
+  if (r.i >= total) {
+    const next = C.nextDue(g.cards, today);
+    const c = r.counts;
+    return `
+      <section class="hl-card gr-review done">
+        <div class="hl-empty-state">${icon('check', 'big')}<p><b>복습 끝!</b><br>${(r.graded || r.ids).length}장을 넘겼어요.</p></div>
+        <div class="gr-rv-counts"><span class="good"><b>${c.good}</b>알아</span><span class="warn"><b>${c.hard}</b>애매</span><span class="bad"><b>${c.again}</b>다시</span></div>
+        <p class="hl-hint">${c.again ? `다시 누른 ${c.again}장은 방금 한 번 더 봤고, 내일 또 나와요. ` : ''}${next ? `다음 복습은 ${D.short(next.date)}, ${next.count}장이에요.` : ''}</p>
+        <button class="hl-btn primary block" data-gact="review-end">돌아가기</button>
+      </section>`;
+  }
+  const card = g.cards.find((c) => c.id === r.ids[r.i]);
+  if (!card) return '';
+  // 이번에 다시 누른 카드가 한 번 더 나온 경우: 일정은 이미 내일로 잡혀 있으니 확인만 한다
+  const retry = !!r.graded?.includes(card.id);
+  const opts = retry
+    ? `<button class="gr-grade again" data-gact="review-grade" data-v="again"><b>다시</b><small>한 번 더</small></button><button class="gr-grade good" data-gact="review-grade" data-v="good"><b>이제 알아</b><small>내일 확인</small></button>`
+    : (['again', 'hard', 'good'] as const).map((k) => {
+      const n = C.nextInterval(card, k);
+      return `<button class="gr-grade ${k}" data-gact="review-grade" data-v="${k}"><b>${{ again: '다시', hard: '애매', good: '알아' }[k]}</b><small>${k === 'again' ? '잠시 뒤 또' : n === 1 ? '내일' : `${n}일 뒤`}</small></button>`;
+    }).join('');
+  return `
+    <section class="hl-card gr-review">
+      <div class="gr-rv-top">
+        <span class="gr-rv-n">${r.i + 1} / ${total}${retry ? ' <span class="hl-muted">다시 보기</span>' : ''}</span>
+        <span class="gr-rv-s">${dot(g, card.subjectId)}${esc(cardSubj(g, card.subjectId))}</span>
+        <button class="hl-link" data-gact="review-end">그만하기</button>
+      </div>
+      <div class="hl-meter"><span style="width:${(r.i / total) * 100}%"></span></div>
+      <button class="gr-rv-card ${r.shown ? 'shown' : ''}" data-gact="review-flip" aria-label="${r.shown ? '문제와 답' : '눌러서 답 보기'}">
+        <span class="front">${esc(card.front)}</span>
+        ${r.shown ? `<span class="back">${card.back ? esc(card.back) : '<span class="hl-muted">적어 둔 답이 없어요</span>'}</span>` : `<span class="tap">눌러서 답 보기</span>`}
+      </button>
+      ${r.shown ? `<div class="gr-grades${retry ? ' two' : ''}">${opts}</div>` : `<button class="hl-btn primary block" data-gact="review-flip">답 보기</button>`}
+      ${card.lapses ? `<p class="hl-hint">지금까지 ${card.lapses}번 다시 봤어요.</p>` : ''}
+    </section>`;
+}
+
+function cardMatches(c: Card, query: string, subject: string) {
+  if (subject && (subject === '-' ? c.subjectId : c.subjectId !== subject)) return false;
+  const qq = query.trim().toLowerCase();
+  return !qq || c.front.toLowerCase().includes(qq) || (c.back || '').toLowerCase().includes(qq);
+}
+
+export function cardList(g: GrowthData, ui: UIState, today: string) {
+  const all = g.cards.filter((c) => cardMatches(c, ui.cardQuery, ui.cardSubject))
+    .sort((a, b) => (a.due !== b.due ? (a.due < b.due ? -1 : 1) : a.createdOn < b.createdOn ? 1 : -1));
+  const list = all.slice(0, 80);
+  if (!all.length) return `<p class="hl-empty">${g.cards.length ? '맞는 카드가 없어요.' : '틀린 문제나 헷갈리는 개념을 카드로 만들어 두세요. 잊을 때쯤 다시 보여 드려요.'}</p>`;
+  return `<ul class="gr-cards">${list.map((c) => {
+    const n = D.diff(today, c.due);
+    return `
+    <li>
+      <div class="tx"><b>${esc(c.front)}</b>${c.back ? `<small>${esc(c.back)}</small>` : ''}
+        <span class="meta">${dot(g, c.subjectId)}${esc(cardSubj(g, c.subjectId))}, ${n <= 0 ? '<em>오늘 복습</em>' : n === 1 ? '내일 복습' : `${D.short(c.due)} 복습`}${c.lapses ? `, 다시 ${c.lapses}번` : ''}</span></div>
+      <button class="hl-icon-btn ghost sm danger" data-gact="card-del" data-id="${c.id}" aria-label="카드 삭제">${icon('trash')}</button>
+    </li>`;
+  }).join('')}</ul>${all.length > list.length ? `<p class="hl-hint">${all.length - list.length}장 더 있어요. 검색으로 찾아보세요.</p>` : ''}`;
+}
+
+function viewCards(g: GrowthData, ui: UIState, today: string) {
+  const due = C.dueCards(g.cards, today).length;
+  const by = C.dueBySubject(g, today);
+  const subjSel = `<select name="subject" aria-label="과목"><option value="">과목 없음</option>${activeSubjects(g).map((s) => `<option value="${s.id}" ${s.id === ui.cardFormSubject ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`;
+  return `
+    ${g.cards.length ? `
+    <section class="hl-card">
+      <div class="hl-head"><h2>${icon('cards')}오늘 복습</h2><span class="hl-muted">전체 ${g.cards.length}장</span></div>
+      <div class="gr-goal-nums"><b>${due}장</b> ${due ? '남았어요' : '다 했어요'}</div>
+      ${by.length > 1 || by[0]?.subjectId ? `<ul class="gr-due-subs">${by.map((x) => `<li>${dot(g, x.subjectId)}<span class="n">${esc(cardSubj(g, x.subjectId))}</span><span class="c"><b>${x.due}</b> / ${x.total}장</span>${x.due ? `<button class="hl-btn sm" data-gact="review-start" data-subject="${x.subjectId ?? '-'}">복습</button>` : '<span class="gr-due-ok">끝</span>'}</li>`).join('')}</ul>` : ''}
+      ${due ? `<button class="hl-btn primary block" data-gact="review-start">${icon('play')}${due}장 복습 시작</button>` : ''}
+    </section>` : ''}
+    <section class="hl-card">
+      <div class="hl-head"><h2>${icon('plus')}카드 만들기</h2></div>
+      <form class="hl-form gr-card-form" data-gform="card">
+        ${activeSubjects(g).length ? `<label>과목${subjSel}</label>` : ''}
+        <label>문제, 개념<textarea name="front" maxlength="500" rows="2" required placeholder="예: 2NF와 3NF 차이는?"></textarea></label>
+        <label>답, 풀이 (선택)<textarea name="back" maxlength="1000" rows="2" placeholder="예: 부분 함수 종속 제거, 이행 함수 종속 제거"></textarea></label>
+        <button class="hl-btn primary block">카드 추가</button>
+      </form>
+    </section>
+    <section class="hl-card">
+      <div class="hl-head"><h2>${icon('list')}카드 목록</h2></div>
+      ${g.cards.length ? `<div class="gr-card-filter">
+        <label class="gr-search">${icon('search')}<input type="search" data-gact="card-search" value="${esc(ui.cardQuery)}" placeholder="문제나 답으로 찾기" aria-label="카드 검색" autocomplete="off"></label>
+        ${by.length > 1 ? `<select data-gact="card-subject" aria-label="과목으로 거르기"><option value="">모든 과목</option>${by.map((x) => `<option value="${x.subjectId ?? '-'}" ${ui.cardSubject === (x.subjectId ?? '-') ? 'selected' : ''}>${esc(cardSubj(g, x.subjectId))}</option>`).join('')}</select>` : ''}
+      </div>` : ''}
+      <div id="gr-card-list">${cardList(g, ui, today)}</div>
+    </section>`;
 }

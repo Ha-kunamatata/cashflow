@@ -204,3 +204,102 @@ details.hl-card.gr-past summary { padding: 2px 0; }
 @media (max-width: 380px) {
   .gr-summary { gap: 12px; }
 }
+
+/* 모의고사 점수 */
+.gr-scores { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.gr-scores-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.gr-scores-head .lbl { font-size: 13px; font-weight: 700; color: var(--text2); }
+.gr-scores-head .lbl .hl-muted { font-weight: 500; margin-left: 4px; }
+.gr-pchip { font-size: 13px; font-weight: 900; padding: 4px 10px; border-radius: 99px; background: var(--bg3); font-variant-numeric: tabular-nums; }
+.gr-pchip.good { background: var(--hl-good-soft); color: var(--hl-good); }
+.gr-pchip.warn { background: color-mix(in srgb, var(--hl-s2) 14%, transparent); color: var(--hl-s2); }
+.gr-pchip.bad { background: var(--hl-danger-soft); color: var(--hl-danger); }
+.gr-score-chart { margin: 4px 0 2px; }
+#page-growth .gr-score-chart .gr-trend { stroke: var(--gr); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; opacity: .8; }
+#page-growth .gr-score-chart .gr-band { stroke: var(--gr); stroke-width: 8; stroke-linecap: round; opacity: .22; }
+#page-growth .gr-score-chart .gr-proj { fill: var(--bg2); stroke: var(--gr); stroke-width: 2.5; }
+#page-growth .gr-score-chart .gr-pass-l { font-weight: 700; }
+#page-growth .gr-score-chart .gr-exam-l { fill: var(--gr-text); font-weight: 700; }
+.gr-score-facts { margin-top: 8px; }
+.gr-score-facts > div { padding: 8px 0; }
+.gr-score-form { display: grid; gap: 6px; margin-top: 12px; }
+.gr-score-form .row { display: flex; gap: 6px; }
+#page-growth .gr-score-form input { min-width: 0; }
+#page-growth .gr-score-form .sc { flex: 1 1 0; }
+#page-growth .gr-score-form .mx { flex: 0 0 76px; width: 76px; }
+#page-growth .gr-score-form .dt, #page-growth .gr-score-form .nt { width: 0; }
+#page-growth .gr-score-form .dt { flex: 1 1 0; min-width: 150px; }
+#page-growth .gr-score-form .nt { flex: 1 1 0; }
+.gr-score-form .hl-btn { flex: none; white-space: nowrap; }
+.gr-score-list { list-style: none; display: grid; margin: 8px 0 4px; }
+.gr-score-list li { display: flex; align-items: center; gap: 10px; min-height: 40px; border-top: 1px solid var(--border); font-size: 14px; }
+.gr-score-list li:first-child { border-top: 0; }
+.gr-score-list .d { color: var(--text2); font-size: 13px; min-width: 52px; font-variant-numeric: tabular-nums; }
+.gr-score-list .tx { flex: 1; min-width: 0; color: var(--text2); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-score-list b { font-variant-numeric: tabular-nums; }
+.gr-score-list b small { color: var(--text3); font-weight: 600; }
+
+/* 복습 카드 */
+.gr-seg-n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 5px; border-radius: 99px; background: var(--gr); color: #fff; font-size: 11px; font-weight: 800; vertical-align: 1px; }
+.gr-rv-subs { margin: 6px 0 12px; }
+.gr-rv-today .gr-goal-nums { margin-bottom: 8px; }
+.gr-rv-clear { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text2); }
+.gr-rv-clear .hl-i { width: 20px; height: 20px; color: var(--hl-good); flex: none; }
+.gr-review .hl-meter { margin: 8px 0 14px; }
+.gr-rv-top { display: flex; align-items: center; gap: 10px; }
+.gr-rv-n { font-weight: 900; font-variant-numeric: tabular-nums; }
+.gr-rv-s { flex: 1; min-width: 0; display: flex; align-items: center; font-size: 13px; color: var(--text2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gr-rv-card {
+  display: grid; gap: 14px; align-content: center; width: 100%; min-height: 210px; padding: 22px 18px; margin-bottom: 12px; cursor: pointer;
+  border: 1.5px solid var(--border); border-radius: 18px; background: var(--bg3); color: var(--text); font: inherit; text-align: center;
+  transition: transform .12s var(--hl-ease), border-color .15s;
+}
+.gr-rv-card:active { transform: scale(.985); }
+.gr-rv-card.shown { cursor: default; border-color: color-mix(in srgb, var(--gr) 45%, var(--border)); }
+.gr-rv-card.shown:active { transform: none; }
+.gr-rv-card .front { font-size: 19px; font-weight: 800; line-height: 1.45; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.gr-rv-card .back { padding-top: 14px; border-top: 1px dashed var(--border); font-size: 16px; line-height: 1.55; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; color: var(--text); }
+.gr-rv-card .tap { font-size: 13px; color: var(--text3); }
+.gr-grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gr-grades.two { grid-template-columns: repeat(2, 1fr); }
+.gr-grade {
+  display: grid; gap: 2px; justify-items: center; min-height: 58px; padding: 8px 4px; border-radius: 14px; cursor: pointer;
+  border: 1.5px solid var(--border); background: var(--bg2); color: var(--text); font: inherit; transition: transform .12s var(--hl-ease);
+}
+.gr-grade:active { transform: scale(.95); }
+.gr-grade b { font-size: 16px; }
+.gr-grade small { font-size: 12px; color: var(--text2); font-variant-numeric: tabular-nums; }
+.gr-grade.again { border-color: color-mix(in srgb, var(--hl-danger) 45%, var(--border)); }
+.gr-grade.again b { color: var(--hl-danger); }
+.gr-grade.hard b { color: var(--hl-s2); }
+.gr-grade.good { background: var(--gr); border-color: var(--gr); }
+.gr-grade.good b, .gr-grade.good small { color: #fff; }
+.gr-rv-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 6px; }
+.gr-rv-counts span { display: grid; justify-items: center; padding: 10px 4px; border-radius: 12px; background: var(--bg3); font-size: 13px; color: var(--text2); }
+.gr-rv-counts b { font-size: 22px; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; }
+.gr-rv-counts .good b { color: var(--hl-good); }
+.gr-rv-counts .warn b { color: var(--hl-s2); }
+.gr-rv-counts .bad b { color: var(--hl-danger); }
+.gr-due-subs { list-style: none; display: grid; margin: 6px 0 12px; }
+.gr-due-subs li { display: flex; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--border); font-size: 14px; }
+.gr-due-subs li:first-child { border-top: 0; }
+.gr-due-subs .n { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-due-subs .c { color: var(--text2); font-variant-numeric: tabular-nums; }
+.gr-due-subs .c b { color: var(--text); }
+.gr-due-ok { min-width: 54px; text-align: center; font-size: 13px; color: var(--hl-good); font-weight: 700; }
+.gr-due-subs .hl-btn { min-width: 54px; }
+.gr-card-form textarea { min-height: 64px; resize: vertical; }
+.gr-card-filter { display: flex; gap: 6px; margin-bottom: 10px; }
+.gr-search { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; }
+.gr-search .hl-i { position: absolute; left: 11px; width: 17px; height: 17px; color: var(--text3); pointer-events: none; }
+#page-growth .gr-search input { width: 100%; padding-left: 34px; }
+#page-growth .gr-card-filter select { width: auto; max-width: 40%; }
+.gr-cards { list-style: none; display: grid; }
+.gr-cards li { display: flex; align-items: flex-start; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
+.gr-cards li:first-child { border-top: 0; padding-top: 0; }
+.gr-cards .tx { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.gr-cards .tx b { font-size: 14.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.gr-cards .tx small { font-size: 13px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-cards .meta { display: flex; align-items: center; font-size: 12px; color: var(--text3); margin-top: 2px; }
+.gr-cards .meta em { font-style: normal; color: var(--gr-text); font-weight: 700; margin-left: .25em; }
+.gr-home-widget .gr-w-due { color: var(--gr-text); font-weight: 700; }
