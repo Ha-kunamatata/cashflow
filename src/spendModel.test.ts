@@ -64,7 +64,10 @@ describe('buildSpendModel', () => {
       return out;
     });
     const m = buildSpendModel(l, [], cards, today);
-    expect(m.daily).toBeLessThan(10600);
+    // 평소 수준은 그대로, 큰 지출은 따로 절반 무게로 나눠 넣는다
+    expect(m.daily - (m.lumpy || 0)).toBeLessThan(10600);
+    expect(m.lumpy).toBeGreaterThan(2500000 / 185 / 2 - 500);
+    expect(m.lumpy).toBeLessThan(2500000 / 185 / 2 + 500);
   });
 
   it('follows a lasting change in the recent six weeks', () => {
@@ -118,6 +121,35 @@ describe('buildSpendModel', () => {
     const cardData = { '202609': { c1: 400000 }, '202610': { c1: 500000 }, '202611': { c1: 450000 } };
     const m = buildSpendModel(l, [], cards, today, { cardData });
     expect(m.cardBill.c1).toBe(450000);
+  });
+});
+
+describe('bill streams from bank statements', () => {
+  function bank() {
+    const l = ledgerFor(new Date(2026, 0, 1), new Date(2026, 11, 2), () => [{ amount: 12000 }]);
+    for (let m = 0; m < 12; m++) {
+      const dk = k(new Date(2026, m, 14));
+      if (dk > '2026-12-03') continue;
+      (l[dk] ||= []).push({ id: `b${m}`, type: 'expense', category: '이체', amount: 900000 + (m % 3) * 150000, memo: '현대카드(주) 결제' });
+    }
+    return l;
+  }
+  it('turns monthly card payments into a forecast bill', () => {
+    const m = buildSpendModel(bank(), [], [], today);
+    expect(m.billStreams).toHaveLength(1);
+    expect(m.billStreams![0]).toMatchObject({ name: '현대카드', day: 14 });
+    expect(m.billStreams![0].amount).toBeGreaterThan(900000);
+    // 카드값은 생활비(하루 평균)에 섞이지 않는다
+    expect(m.daily).toBeLessThan(13000);
+  });
+  it('skips them when a fixed card entry already covers them', () => {
+    const e = [{ id: 'c', type: 'expense', category: '카드', name: '신용카드 대금', amount: 1000000, repeat: '매월', day: 14 }] as Entry[];
+    expect(buildSpendModel(bank(), e, [], today).billStreams).toHaveLength(0);
+  });
+  it('drops a card that stopped being paid', () => {
+    const l = bank();
+    for (const dk of Object.keys(l)) if (dk >= '2026-10-01') l[dk] = l[dk].filter((x) => x.category !== '이체');
+    expect(buildSpendModel(l, [], [], today).billStreams).toHaveLength(0);
   });
 });
 

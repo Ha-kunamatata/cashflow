@@ -28,6 +28,20 @@ describe('buildForecast', () => {
     expect(fc.every((d) => d.balance === 100000)).toBe(true);
   });
 
+  it('adds card bills found in the bank statement on their usual day', () => {
+    state.balance = 5_000_000;
+    state.ledgerData = {};
+    for (let d = new Date(2025, 6, 1); d < new Date(2026, 0, 1); d.setDate(d.getDate() + 1)) {
+      const dk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      state.ledgerData[dk] = [{ id: dk, type: 'expense', category: '식비', amount: 10000 }];
+      if (d.getDate() === 15) state.ledgerData[dk].push({ id: `c${dk}`, type: 'expense', category: '이체', amount: 800000, memo: '삼성카드 결제' });
+    }
+    const fc = buildForecast(60);
+    const bills = fc.filter((d) => d.events.some((e) => e.name === '삼성카드값 예상'));
+    expect(bills.map((d) => d.dk)).toEqual(['2026-01-15', '2026-02-15']);
+    expect(bills[0].expense).toBeGreaterThan(800000);
+  });
+
   it('puts a day-31 entry on the last day of shorter months', () => {
     state.balance = 0;
     state.forecastEstimate = false;

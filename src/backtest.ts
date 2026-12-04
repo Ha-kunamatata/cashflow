@@ -69,6 +69,8 @@ export function backtestSpend(
     }
     const sim = simulateBalance(0, days, m, -Infinity, { runs: 300, seed: 7 + k });
     const end = sim.p50.length - 1;
+    // 평균(가끔 나가는 큰 지출까지 고르게 나눈 값) 대신, 보통의 30일을 뜻하는 중앙값과 비교한다
+    predicted = -sim.p50[end];
     // 잔고가 0에서 출발해 생활비만큼 줄어든다: 많이 쓴 쪽이 p10
     const lo = Math.round(-sim.p90[end]);
     const hi = Math.round(-sim.p10[end]);
