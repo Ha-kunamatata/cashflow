@@ -6,6 +6,7 @@ import { today, dateKey, yyyymm, p2, fmtShort, escapeHtml } from '../utils';
 import { state } from '../state';
 import { buildForecast, getSpendModel, estimateOn } from '../forecast';
 import { simulateBalance, fixedMatcher } from '../spendModel';
+import { cashOutlook, simDays } from '../cashOutlook';
 import { NON_SPENDING } from '../insights';
 import { save } from '../state';
 
@@ -43,62 +44,137 @@ export function renderForecast() {
   // 위험 기준선 입력칸을 항상 저장된 값과 맞춘다 (입력 중이면 건드리지 않음)
   const dl = document.getElementById('danger-line-input');
   if (dl && document.activeElement !== dl) dl.value = state.dangerLine || '';
-  renderForecastInsights();
+  renderOutlook();
   renderForecastChart();
   renderMonthlyChart();
   renderForecastTable();
 }
 
-function renderForecastInsights() {
-  const card = document.getElementById('forecast-insights-card');
-  const contentEl = document.getElementById('forecast-insights-content');
-  if (!card || !contentEl) return;
+// ── 잔고 진단 ───────────────────────────────────────────
+const OUTLOOK_DAYS = 90;
+let _outlookCache = null; // { key, fc, model, o }
 
-  const fc = buildForecast(365);
-  const dangerDays = fc.filter((f) => f.balance < state.dangerLine && f.events.length > 0);
-  const topExpense = fc.filter((f) => f.expense > 0).sort((a, b) => b.expense - a.expense)[0];
+function _outlookData() {
+  const model = estimateOn() ? getSpendModel() : null;
+  const fc = buildForecast(OUTLOOK_DAYS, [], { model });
+  // 날짜별 잔고 전체를 요약한 값: 항목 날짜만 바뀌어도 다시 계산한다
+  let sum = 0;
+  for (let i = 0; i < fc.length; i++) sum = (sum * 31 + Math.round(fc[i].balance)) % 2147483647;
+  const key = `${state.balance}|${state.dangerLine}|${sum}|${model?.ok ? model.daily : 0}`;
+  if (_outlookCache?.key === key) return _outlookCache;
+  const o = cashOutlook(fc, model, state.balance, state.dangerLine || 0);
+  _outlookCache = { key, fc, model, o };
+  return _outlookCache;
+}
 
-  if (dangerDays.length === 0 && !topExpense) {
-    card.style.display = 'none';
-    return;
+/** 다른 화면(홈)에서도 쓰는 요약 */
+export function getCashOutlook() {
+  return _outlookData().o;
+}
+
+const _md = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
+const _pct = (p) => (p == null ? '' : p > 0 && p < 0.01 ? '1% 미만' : `${Math.round(p * 100)}%`);
+
+export function outlookHeadline(o) {
+  const lowTxt = `${_md(o.low.date)}쯤 ${fmtShort(Math.max(0, o.low.mid))}`;
+  if (o.low.mid < 0) return { title: `${_md((o.firstBelow || o.low).date)}쯤 잔고가 모자랄 수 있어요`, sub: `가장 낮을 때 ${fmtShort(o.low.mid)}까지 내려가요` };
+  if (o.level === 'ok') return { title: '앞으로 3개월 잔고는 안전해요', sub: `가장 낮을 때는 ${lowTxt}이에요` };
+  return { title: `${_md(o.low.date)}쯤 ${fmtShort(o.low.mid)}까지 내려가요`, sub: o.pBelow != null ? `위험 기준선 아래로 갈 확률 ${_pct(o.pBelow)}` : '위험 기준선보다 낮아져요' };
+}
+
+function renderOutlook() {
+  const el = document.getElementById('fc-outlook');
+  if (!el) return;
+  const { o } = _outlookData();
+  const hl = outlookHeadline(o);
+  const badge = { ok: '안전', warn: '주의', danger: '위험' }[o.level];
+  const until = o.nextIncome ? `${escapeHtml(o.nextIncome.name)}(${o.nextIncome.date.getMonth() + 1}/${o.nextIncome.date.getDate()}) 전까지` : '30일 동안';
+
+  const tiles = [];
+  if (o.safeDaily != null) {
+    const diff = o.usualDaily ? o.safeDaily - o.usualDaily : 0;
+    tiles.push(`<div class="fco-tile${o.safeDaily === 0 ? ' neg' : ''}">
+      <span>${until} 하루</span>
+      <b>${o.safeDaily === 0 ? '0원' : fmtShort(o.safeDaily)}</b>
+      <em>${o.safeDaily === 0 ? '생활비를 아껴도 빠듯해요' : o.usualDaily ? `평소 ${fmtShort(o.usualDaily)}${diff >= 0 ? '보다 여유 있어요' : '보다 줄여야 해요'}` : '써도 안전한 생활비'}</em>
+    </div>`);
   }
+  tiles.push(`<div class="fco-tile${o.need > 0 ? ' neg' : ''}">
+    <span>${o.need > 0 ? '안전하려면' : '가장 낮은 날'}</span>
+    <b>${o.need > 0 ? '+' + fmtShort(o.need) : fmtShort(Math.max(0, o.low.mid))}</b>
+    <em>${o.need > 0 ? '더 있거나 덜 써야 해요' : `${o.low.date.getMonth() + 1}/${o.low.date.getDate()}${o.low.bad != null ? `, 나쁘면 ${fmtShort(o.low.bad)}` : ''}`}</em>
+  </div>`);
 
-  card.style.display = '';
-  let html = '';
+  const drivers = o.level !== 'ok' && o.drivers.length
+    ? `<p class="fco-drivers">${o.drivers.slice(0, 2).map((d) => `<b>${+d.dk.slice(5, 7)}/${+d.dk.slice(8)} ${escapeHtml(d.name)}</b> ${fmtShort(d.amt)}`).join(', ')}이 가장 크게 끌어내려요</p>`
+    : '';
 
-  if (dangerDays.length > 0) {
-    html += `<div style="margin-bottom:${topExpense ? '12px' : '0'}">
-      <div style="font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.8px;margin-bottom:6px">위험 예상일 (${dangerDays.length}건)</div>`;
-    html += dangerDays
-      .slice(0, 5)
-      .map(
-        (f) =>
-          `<div class="danger-day-row">
-            <span class="danger-day-date">${f.date.getMonth() + 1}/${f.date.getDate()}</span>
-            <span class="danger-day-balance">${fmtShort(f.balance)}</span>
-          </div>`,
-      )
-      .join('');
-    if (dangerDays.length > 5)
-      html += `<div style="font-size:11px;color:var(--text3);padding-top:5px">외 ${dangerDays.length - 5}건 더</div>`;
-    html += '</div>';
+  el.className = `card fc-outlook lv-${o.level}`;
+  el.innerHTML = `
+    <div class="fco-head">
+      <span class="fco-badge">${badge}</span>
+      <h2>${hl.title}</h2>
+      <p>${hl.sub}</p>
+    </div>
+    <div class="fco-tiles">${tiles.join('')}</div>
+    ${drivers}
+    <details class="fco-whatif" ${_whatIf.open ? 'open' : ''}>
+      <summary>이걸 사면 어떻게 될까?</summary>
+      <form class="fco-wi-row" data-fco-whatif>
+        <span class="setting-input-wrap"><input type="text" inputmode="numeric" id="fco-amt" class="setting-input" placeholder="금액" aria-label="살 물건 금액" value="${_whatIf.amt ? _whatIf.amt.toLocaleString() : ''}" autocomplete="off"><span class="unit">원</span></span>
+        <button type="submit" class="btn btn-primary">계산</button>
+      </form>
+      <div id="fco-result">${_whatIf.html || ''}</div>
+    </details>
+    ${o.probabilistic ? '' : '<p class="fco-note">가계부를 4주 넘게 쓰면 생활비 흔들림까지 넣어 확률로 알려드려요</p>'}`;
+  if (!el.dataset.bound) {
+    el.dataset.bound = '1';
+    el.addEventListener('submit', (e) => {
+      if (!e.target.closest('[data-fco-whatif]')) return;
+      e.preventDefault();
+      runWhatIf();
+    });
+    el.addEventListener('toggle', (e) => { if (e.target.classList?.contains('fco-whatif')) _whatIf.open = e.target.open; }, true);
+    el.addEventListener('input', (e) => {
+      if (e.target.id !== 'fco-amt') return;
+      const n = parseInt(e.target.value.replace(/[^\d]/g, ''), 10);
+      e.target.value = n ? n.toLocaleString() : '';
+    });
   }
+}
 
-  if (topExpense) {
-    const names = topExpense.events
-      .slice(0, 2)
-      .map((e) => escapeHtml(e.name))
-      .join(', ');
-    html += `<div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border)">
-      <div>
-        <div style="font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.8px">최대 지출일</div>
-        <div style="font-size:12px;color:var(--text);margin-top:2px">${topExpense.date.getMonth() + 1}/${topExpense.date.getDate()}, ${names}</div>
-      </div>
-      <span style="font-family:var(--mono);font-size:14px;font-weight:800;color:var(--red2)">-${fmtShort(topExpense.expense)}</span>
-    </div>`;
+const _whatIf = { open: false, amt: 0, html: '' };
+
+function runWhatIf() {
+  const inp = document.getElementById('fco-amt');
+  const amt = parseInt((inp?.value || '').replace(/[^\d]/g, ''), 10) || 0;
+  _whatIf.amt = amt;
+  if (!amt) { _whatIf.html = ''; renderOutlook(); return; }
+  const { fc, model, o } = _outlookData();
+  const line = state.dangerLine || 0;
+  const now = cashOutlook(fc, model, state.balance, line, { extra: { 1: amt } });
+  const rows = [_wiRow('내일 사면', now, o)];
+  let verdict, tone = now.level;
+  const score = (x) => (x.pBelow ?? (x.low.mid < line ? 1 : 0));
+  if (now.level === 'ok') verdict = '지금 사도 괜찮아요';
+  else {
+    let later = null;
+    if (o.nextIncome && o.nextIncome.i + 1 < fc.length) {
+      later = cashOutlook(fc, model, state.balance, line, { extra: { [o.nextIncome.i]: amt } });
+      rows.push(_wiRow(`${o.nextIncome.date.getMonth() + 1}/${o.nextIncome.date.getDate()} ${escapeHtml(o.nextIncome.name)} 뒤에 사면`, later, o));
+    }
+    const name = o.nextIncome ? escapeHtml(o.nextIncome.name) : '';
+    if (later && later.level === 'ok') { verdict = `${name} 들어온 뒤에 사면 괜찮아요`; tone = 'ok'; }
+    else if (later && score(later) + 0.05 < score(now)) { verdict = `${name} 뒤에 사는 게 덜 위험하지만, 그때도 빠듯해요`; tone = later.level; }
+    else verdict = now.level === 'danger' ? '지금은 사지 않는 게 좋아요' : '사도 되지만 한동안 아껴 써야 해요';
   }
+  _whatIf.html = `<p class="fco-verdict lv-${tone}">${verdict}</p><ul class="fco-wi-list">${rows.join('')}</ul>`;
+  renderOutlook();
+}
 
-  contentEl.innerHTML = html;
+function _wiRow(label, x, base) {
+  const p = x.pBelow != null ? `<span>위험 확률 ${_pct(base.pBelow)} → <b class="${x.pBelow > base.pBelow + 0.05 ? 'neg' : ''}">${_pct(x.pBelow)}</b></span>` : '';
+  return `<li><em>${label}</em><span>가장 낮을 때 <b>${fmtShort(x.low.mid)}</b></span>${p}</li>`;
 }
 
 export function renderForecastChart() {
@@ -214,11 +290,7 @@ export function renderForecastChart() {
 }
 
 function _simulate(fc, model) {
-  const days = fc.map((f) => {
-    const bills = f.events.filter((e) => e.estimate && e.cardId).map((e) => ({ id: e.cardId, amt: e.amt }));
-    const billSum = bills.reduce((s, b) => s + b.amt, 0);
-    return { fixedDelta: f.income - (f.expense - (f.est || 0) - billSum), weekday: f.date.getDay(), est: f.est || 0, bills };
-  });
+  const days = simDays(fc);
   // 같은 데이터면 같은 결과 (다시 그려도 띠가 흔들리지 않게)
   const seed = Math.round(state.balance) ^ (fc.length * 2654435761) ^ Math.round(model.daily * 7);
   return simulateBalance(state.balance, days, model, state.dangerLine, { seed });
@@ -243,11 +315,8 @@ function _renderEstimateNote(model, fc, sim) {
   if (sim) {
     const last = fc[fc.length - 1];
     const lo = sim.p10[sim.p10.length - 1], hi = sim.p90[sim.p90.length - 1];
-    const pct = Math.round(sim.pBelow * 100);
-    const tone = pct >= 30 ? ' warn' : '';
     html += `<div class="fc-range">
       <div class="fc-range-item"><span class="fc-range-k">${last.date.getMonth() + 1}/${last.date.getDate()} 잔고 (80% 확률)</span><b>${_axis(lo)}~${_axis(hi)}원</b></div>
-      <div class="fc-range-item${tone}"><span class="fc-range-k">위험 기준선 아래로 갈 확률</span><b>${pct < 1 && sim.pBelow > 0 ? '1% 미만' : pct + '%'}</b></div>
     </div>`;
   }
   el.innerHTML = html;
@@ -377,7 +446,7 @@ export function renderForecastTable() {
     const open = _monthToggle.has(g.key) ? _monthToggle.get(g.key) : (idx === 0 || g.danger > 0);
     const end = g.days[g.days.length - 1].balance;
     html += `<tr class="month-header fc-month${open ? ' open' : ''}${g.danger ? ' has-danger' : ''}" data-month="${g.key}" role="button" tabindex="0" aria-expanded="${open}">
-      <td colspan="6"><div class="fc-month-row">
+      <td colspan="3"><div class="fc-month-row">
         <span class="fc-month-name">${g.y}년 ${g.m}월</span>
         ${g.danger ? `<span class="fc-month-badge">위험 ${g.danger}일</span>` : ''}
         <span class="fc-month-end">월말 ${fmtShort(end)}</span>
@@ -387,20 +456,20 @@ export function renderForecastTable() {
     for (const f of rows) {
       const isDanger = f.balance < state.dangerLine;
       const dow = f.date.getDay();
-      const dayClass = 'col-day' + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '');
       const isToday = dateKey(f.date) === todayKey;
+      const fixedOut = f.expense - (f.est || 0);
+      const names = f.events.filter((e) => !e.estimate || e.amt > 0).map((e) => escapeHtml(e.name));
+      const sub = names.length ? names.slice(0, 2).join(', ') + (names.length > 2 ? ` 외 ${names.length - 2}` : '') : f.est ? '생활비 예상' : '';
+      const net = f.income - f.expense;
       html += `
       <tr class="${isDanger ? 'danger' : f.income > 0 ? 'income-row' : ''}${isToday ? ' is-today' : ''}">
-        <td class="col-date">${g.m}/${p2(f.date.getDate())}</td>
-        <td class="${dayClass}">${DAYS_KR[dow]}</td>
-        <td class="col-in">${f.income > 0 ? fmtShort(f.income) : '-'}</td>
-        <td class="col-out${f.est && f.expense === f.est ? ' est' : ''}">${f.expense > 0 ? fmtShort(f.expense) : '-'}</td>
-        <td class="col-bal${isDanger ? ' danger' : ''}">${fmtShort(f.balance)}</td>
-        <td class="col-status">${isDanger ? '<span class="st-dot danger"></span>' : f.income ? '<span class="st-dot in"></span>' : f.expense ? '<span class="st-dot out"></span>' : ''}</td>
+        <td class="col-date"><b>${g.m}/${p2(f.date.getDate())} <span class="dw${dow === 0 ? ' sun' : dow === 6 ? ' sat' : ''}">${DAYS_KR[dow]}</span></b>${sub ? `<small>${sub}</small>` : ''}</td>
+        <td class="col-chg">${f.income > 0 ? `<span class="in">+${fmtShort(f.income)}</span>` : ''}${fixedOut > 0 || f.est ? `<span class="out${!fixedOut ? ' est' : ''}">-${fmtShort(f.expense)}</span>` : ''}${!f.income && !f.expense ? '<span class="zero">-</span>' : ''}</td>
+        <td class="col-bal${isDanger ? ' danger' : ''}">${fmtShort(f.balance)}${net && isDanger ? '<small>기준선 아래</small>' : ''}</td>
       </tr>`;
     }
   });
-  if (!html) html = `<tr><td colspan="6" class="fc-empty">${_forecastFilter === 'danger' ? '1년 동안 위험한 날이 없어요' : '표시할 날이 없어요'}</td></tr>`;
+  if (!html) html = `<tr><td colspan="3" class="fc-empty">${_forecastFilter === 'danger' ? '1년 동안 위험한 날이 없어요' : '표시할 날이 없어요'}</td></tr>`;
 
   const el = document.getElementById('forecast-tbody');
   if (el) {

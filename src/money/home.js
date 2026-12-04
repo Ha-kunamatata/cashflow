@@ -8,6 +8,7 @@ import { computeStreak } from '../streak';
 import { today, dateKey, yyyymm, p2, fmtFull, fmtShort, fmtSigned, animateNumber, escapeHtml } from '../utils';
 import { state, save } from '../state';
 import { buildForecast } from '../forecast';
+import { getCashOutlook, outlookHeadline } from './forecast';
 import { paceAlerts, unusualPayments } from '../insights';
 import { fixedMatcher } from '../spendModel';
 import { yearReviewBanner } from './yearReview';
@@ -293,31 +294,37 @@ export function renderHome() {
   renderStreak();
 
   const fc = buildForecast(365);
-  const firstDanger = fc.find((f) => f.balance < state.dangerLine);
+  const hasPlan = (state.entries || []).length > 0 && !_isFreshStart();
+  const o = hasPlan ? getCashOutlook() : null;
 
   const warningEl = document.getElementById('balance-warning');
   if (warningEl) {
-    warningEl.style.display = firstDanger && !_isFreshStart() ? 'flex' : 'none';
+    const show = o && o.level !== 'ok';
+    warningEl.style.display = show ? 'flex' : 'none';
     const warningText = document.getElementById('balance-warning-text');
-    if (warningText && firstDanger) {
-      warningText.textContent = `${firstDanger.date.getMonth() + 1}/${firstDanger.date.getDate()} 이후 잔고 위험 예상`;
+    if (warningText && show) {
+      const d = (o.firstBelow || o.low).date;
+      warningText.textContent = `${d.getMonth() + 1}/${d.getDate()}쯤 잔고가 빠듯해져요`;
     }
   }
 
-  const dangerDays = fc.filter(
-    (f) => f.balance < state.dangerLine && f.events.length > 0
-  );
-
+  // 잔고 진단 한 줄: 위험도, 최저점, 월급날까지 하루 써도 되는 돈
   const alertEl = document.getElementById('alert-banner');
   if (alertEl) {
-    if (dangerDays.length > 0) {
-      alertEl.style.display = 'block';
-      const list = dangerDays
-        .slice(0, 3)
-        .map((d) => `${d.date.getMonth() + 1}/${d.date.getDate()}(${fmtShort(d.balance)})`)
-        .join(', ');
-
-      alertEl.innerHTML = `${icon('alert', 16)} 앞으로 365일 중 <strong>${dangerDays.length}번</strong> 잔고 부족 예상 — ${list}${dangerDays.length > 3 ? ` 외 ${dangerDays.length - 3}건` : ''}`;
+    if (o) {
+      const hl = outlookHeadline(o);
+      const until = o.nextIncome ? `${escapeHtml(o.nextIncome.name)}까지` : '30일 동안';
+      const safe = o.safeDaily != null ? `<span class="hoc-safe">${until} 하루 <b>${o.safeDaily === 0 ? '0원' : fmtShort(o.safeDaily)}</b></span>` : '';
+      alertEl.className = `home-outlook lv-${o.level}`;
+      alertEl.setAttribute('role', 'button');
+      alertEl.setAttribute('tabindex', '0');
+      alertEl.dataset.nav = 'forecast';
+      alertEl.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alertEl.click(); } };
+      alertEl.style.display = '';
+      alertEl.innerHTML = `
+        <span class="hoc-ic">${icon(o.level === 'ok' ? 'shield' : 'alert', 18)}</span>
+        <span class="hoc-txt"><b>${hl.title}</b><small>${hl.sub}</small>${safe}</span>
+        <span class="hoc-chev">${icon('chev', 16)}</span>`;
     } else {
       alertEl.style.display = 'none';
     }

@@ -402,18 +402,6 @@ export function insights(h: HealthData, todayStr = D.today(), n = 4): { icon: st
       tone: sa >= sg ? 'good' : 'warn',
     });
   }
-  const pairs = D.range(D.add(todayStr, -59), todayStr)
-    .map((d) => ({ s: h.sleep?.[d], c: dayCompletion(h, d) }))
-    .filter((x) => x.s != null && x.c.scheduled > 0) as { s: number; c: { scheduled: number; done: number } }[];
-  if (pairs.length >= 8) {
-    const sg = h.profile.sleepGoal || 7;
-    const rate = (xs: typeof pairs) => { const s = xs.reduce((n, x) => n + x.c.scheduled, 0); return s ? xs.reduce((n, x) => n + x.c.done, 0) / s : null; };
-    const good = rate(pairs.filter((x) => x.s >= sg));
-    const bad = rate(pairs.filter((x) => x.s < sg));
-    if (good != null && bad != null && good - bad >= 0.15) {
-      out.push({ icon: 'moon', text: `${sg}시간 넘게 잔 날은 운동 달성률이 ${Math.round((good - bad) * 100)}%p 높았어요.`, tone: 'good' });
-    }
-  }
   const last30 = D.range(D.add(todayStr, -29), todayStr).filter((d) => h.weights[d] != null).length;
   if (series.length && last30 > 0) {
     out.push({ icon: 'edit', text: `지난 30일 중 ${last30}일 체중을 기록했어요.${last30 >= 25 ? ' 아주 꾸준해요!' : last30 < 12 ? ' 매일 기록할수록 추세가 정확해져요.' : ''}`, tone: last30 >= 25 ? 'good' : undefined });
