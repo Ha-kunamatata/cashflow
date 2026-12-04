@@ -16,6 +16,7 @@ import { linkInsights, type LinkInsight } from '../insights';
 import { state as moneyState } from '../state';
 import { registerSpace, setSpace, resetSpaces } from '../space';
 import { confirmDialog, toast as shellToast } from '../utils';
+import { isDemo } from '../demo/mode';
 
 const ui: V.UIState = {
   tab: 'today',
@@ -107,6 +108,7 @@ function undoable(mutate: () => void, msg: string) {
 
 // ---------- render ----------
 function syncText() {
+  if (isDemo()) return '둘러보기 기록이에요. 둘러보기를 끝내면 지워져요.';
   const s = getSyncState();
   const base = '건강 기록은 구글 계정에 저장돼 휴대폰과 PC에서 함께 쓸 수 있어요. 가계 공유 중이어도 건강 기록은 나만 볼 수 있어요.';
   if (s === 'syncing') return `동기화 중이에요. ${base}`;
@@ -281,6 +283,20 @@ export function openHealthCard(card: 'weight' | 'sleep' | 'water' | 'exercise') 
   if (!loggedIn) return;
   openHealth('today');
   requestAnimationFrame(() => $(`hl-c-${card}`)?.scrollIntoView({ block: 'start', behavior: motion() }));
+}
+
+/** 첫 실행 안내에서: 오늘 체중과 목표 체중을 한 번에 정한다 */
+export function setWeightAndGoal(current: number, goal: number) {
+  const data = h();
+  const tk = D.today();
+  data.weights[tk] = current;
+  if (data.profile.startWeight == null) { data.profile.startWeight = current; data.profile.startDate = tk; }
+  data.profile.goalWeight = goal;
+  // 시작 화면 위에 배지 알림이 겹치지 않게, 이 기록으로 받는 배지는 본 것으로 둔다
+  const earned = A.badges(data).filter((b) => b.earned).map((b) => b.id);
+  data.prefs.seenBadges = [...new Set([...data.prefs.seenBadges, ...earned])];
+  if (!commitHealth()) toast('기기 저장 공간이 부족해요.');
+  render();
 }
 
 export function onHealthLogout() {

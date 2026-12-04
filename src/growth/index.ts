@@ -15,6 +15,7 @@ import { registerSpace, setSpace } from '../space';
 import { getHealth } from '../health/store';
 import { state as moneyState } from '../state';
 import { confirmDialog, promptDialog, toast as shellToast } from '../utils';
+import { isDemo } from '../demo/mode';
 
 const store = createDocStore<GrowthData>({
   name: 'growth',
@@ -27,6 +28,13 @@ const store = createDocStore<GrowthData>({
 const g = () => store.get();
 /** 다른 화면(월간 결산 등)에서 읽기만 할 때 */
 export const getGrowth = (): GrowthData => store.get();
+/** 첫 실행 안내가 클라우드 첫 동기화를 기다릴 때 */
+export const getGrowthSyncState = () => store.syncState();
+/** 첫 실행 안내에서: 하루 목표 공부 시간(분)을 정한다 */
+export function setDailyStudyGoal(min: number) {
+  g().profile.dailyMin = Math.max(5, Math.min(1440, Math.round(min)));
+  commit();
+}
 
 /** 받침에 맞춰 '이름'을/를 */
 function q(w: string, a = '을', b = '를') {
@@ -179,6 +187,7 @@ function addSession(date: string, minutes: number, subjectId: string | null, at:
 
 // ---------- render ----------
 function syncText() {
+  if (isDemo()) return '둘러보기 기록이에요. 둘러보기를 끝내면 지워져요.';
   const s = store.syncState();
   const base = '성장 기록은 구글 계정에 저장돼 휴대폰과 PC에서 함께 쓸 수 있어요. 가계 공유 중이어도 나만 볼 수 있어요.';
   if (s === 'syncing') return `동기화 중이에요. ${base}`;

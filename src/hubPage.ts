@@ -30,6 +30,7 @@ import { yearReviewBanner } from './money/yearReview';
 import { icon } from './money/icons';
 import type { ForecastDay } from './types';
 import { renderRings, initRings } from './ringsView';
+import { orderDoors, renderFirstInsight } from './firstRunView';
 
 const SEAL: Record<DB.SpaceKey, string> = { growth: '智', money: '金', health: '體' };
 const SPACE_NAME: Record<DB.SpaceKey, string> = { growth: '성장', money: '자금', health: '건강' };
@@ -248,13 +249,14 @@ export function renderHub() {
   el.innerHTML = `${list}
     <section class="hub-doors" aria-labelledby="hub-doors-h">
       <h2 class="hub-h" id="hub-doors-h">공간</h2>
-      ${ORDER.map((s) => cards[s]).filter(Boolean).map((c) => door(c!)).join('')}
+      ${orderDoors(ORDER).map((s) => cards[s]).filter(Boolean).map((c) => door(c!)).join('')}
     </section>`;
 
   try { renderHomeReviewEntry(); } catch { /* 결산 카드는 없어도 허브는 그린다 */ }
   const yr = $('hub-yr-banner');
   if (yr) yr.innerHTML = safe(() => yearReviewBanner('home'), '');
   renderFinding(dateKey(now));
+  safe(renderFirstInsight, undefined);
 }
 
 // ───────── 이동 ─────────
