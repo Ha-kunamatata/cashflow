@@ -236,7 +236,7 @@
 
 <div class="home-side">
   <div class="card">
-    <div class="card-title">다가오는 입출금 <span style="color:var(--text3);font-size:11px;font-weight:600;text-transform:none">30일</span></div>
+    <div class="card-title">다가오는 입출금 <span style="color:var(--text3);font-size:var(--fs-micro);font-weight:600;text-transform:none">30일</span></div>
     <div id="upcoming-list"></div>
   </div>
 </div>
@@ -352,7 +352,7 @@
     <div class="card" style="margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
         <div class="card-title" style="margin:0">내 카드 목록</div>
-        <button class="btn btn-ghost" id="btn-add-card" style="font-size:12px;padding:6px 12px;border-radius:10px;font-weight:700">+ 카드 추가</button>
+        <button class="btn btn-ghost" id="btn-add-card" style="font-size:var(--fs-caption);padding:6px 12px;border-radius:10px;font-weight:700">+ 카드 추가</button>
       </div>
       <div id="card-defs-list"></div>
     </div>
@@ -450,7 +450,7 @@
     <div style="display:flex;justify-content:center;align-items:center;margin-bottom:12px">
       <div style="display:flex;gap:8px;align-items:center">
         <button type="button" class="btn-nav-arrow" id="btn-budget-prev" title="이전 달" aria-label="이전 달"><div class="ripple-container"></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-        <div id="budget-month-label" style="font-size:14px;font-weight:700;min-width:90px;text-align:center"></div>
+        <div id="budget-month-label" style="font-size:var(--fs-body-sm);font-weight:700;min-width:90px;text-align:center"></div>
         <button type="button" class="btn-nav-arrow" id="btn-budget-next" title="다음 달" aria-label="다음 달"><div class="ripple-container"></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
       </div>
     </div>
@@ -489,7 +489,7 @@
 
   <!-- 카테고리별 6개월 트렌드 -->
   <div class="card" style="margin-bottom:12px">
-    <div class="card-title">카테고리 지출 트렌드 <span style="font-size:11px;font-weight:400;color:var(--text3)">(최근 6개월)</span></div>
+    <div class="card-title">카테고리 지출 트렌드 <span style="font-size:var(--fs-micro);font-weight:400;color:var(--text3)">(최근 6개월)</span></div>
     <div id="report-cat-trend-chips" class="ledger-tag-row" style="margin-bottom:10px"></div>
     <div id="report-cat-trend-chart" style="min-height:80px"></div>
   </div>
@@ -511,8 +511,8 @@
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
       <span style="display:inline-flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg></span>
       <div style="flex:1">
-        <div style="font-size:13px;font-weight:800;color:var(--text)">AI 주간 소비 코칭</div>
-        <div style="font-size:11px;color:var(--text3);margin-top:1px">카테고리 이상 지출 감지, Gemini AI</div>
+        <div style="font-size:var(--fs-label);font-weight:800;color:var(--text)">AI 주간 소비 코칭</div>
+        <div style="font-size:var(--fs-micro);color:var(--text3);margin-top:1px">카테고리 이상 지출 감지, Gemini AI</div>
       </div>
       <button class="btn ai-refresh-btn" id="btn-coaching-refresh" title="새로고침">
         <div class="ripple-container"></div>
@@ -658,28 +658,28 @@
       <details class="card advanced-card">
         <summary class="card-title advanced-summary">고급 기능 <span class="setting-sub" style="font-weight:600">AI 소비 분석, 영수증 인식</span></summary>
         <div class="setting-sub" style="margin:4px 0 12px;line-height:1.6">본인의 Google Gemini API 키를 등록하면 AI 소비 분석, 영수증 인식, AI 도우미가 켜져요. 키는 이 기기에만 저장되고, 분석할 때 가계부 내용이 Google로 전송돼요.</div>
-        <div class="card-title" style="font-size:13px">Gemini API 키
+        <div class="card-title" style="font-size:var(--fs-label)">Gemini API 키
 
-          <button id="btn-gemini-help" style="float:right;width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);background:rgba(99,102,241,0.12);color:#a78bfa;font-size:12px;font-weight:700;cursor:pointer;line-height:1" aria-label="API 키 발급 방법">?</button>
+          <button id="btn-gemini-help" style="float:right;width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);background:rgba(99,102,241,0.12);color:#a78bfa;font-size:var(--fs-caption);font-weight:700;cursor:pointer;line-height:1" aria-label="API 키 발급 방법">?</button>
         </div>
-        <div id="gemini-help-panel" style="display:none;background:rgba(99,102,241,0.08);border:1px solid rgba(129,140,248,0.2);border-radius:12px;padding:12px;margin-bottom:10px;font-size:12px;line-height:1.7;color:var(--text2)">
+        <div id="gemini-help-panel" style="display:none;background:rgba(99,102,241,0.08);border:1px solid rgba(129,140,248,0.2);border-radius:12px;padding:12px;margin-bottom:10px;font-size:var(--fs-caption);line-height:1.7;color:var(--text2)">
           <div style="font-weight:700;color:#a78bfa;margin-bottom:6px">Gemini API 키 발급 방법</div>
           <ol style="margin:0;padding-left:16px;display:flex;flex-direction:column;gap:4px">
             <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:underline">aistudio.google.com/apikey</a> 접속</li>
             <li>Google 계정으로 로그인</li>
             <li><strong style="color:var(--text)">Create API key</strong> 버튼 클릭</li>
-            <li>생성된 키(<code style="background:rgba(255,255,255,0.07);padding:1px 5px;border-radius:4px;font-size:11px">AIza…</code>)를 복사</li>
+            <li>생성된 키(<code style="background:rgba(255,255,255,0.07);padding:1px 5px;border-radius:4px;font-size:var(--fs-micro)">AIza…</code>)를 복사</li>
             <li>아래 입력창에 붙여넣고 <strong style="color:var(--text)">저장</strong></li>
           </ol>
-          <div style="margin-top:8px;padding:7px 10px;background:rgba(52,211,153,0.08);border-radius:8px;font-size:11px;color:var(--text3)">무료 플랜으로 충분합니다. 키는 이 기기에만 저장됩니다</div>
+          <div style="margin-top:8px;padding:7px 10px;background:rgba(52,211,153,0.08);border-radius:8px;font-size:var(--fs-micro);color:var(--text3)">무료 플랜으로 충분합니다. 키는 이 기기에만 저장됩니다</div>
         </div>
         <div class="setting-row" style="flex-direction:column;align-items:flex-start;gap:8px">
           <div><div class="setting-label">Gemini API 키</div><div class="setting-sub">Google AI Studio에서 발급, 기기에만 저장됨</div></div>
           <div style="display:flex;gap:8px;width:100%">
-            <input class="setting-input" type="password" id="gemini-api-key-input" placeholder="AIza…" style="flex:1;font-size:12px;font-family:var(--mono)">
-            <button class="btn btn-ghost" id="btn-save-gemini-key" style="padding:8px 14px;font-size:12px;white-space:nowrap"><div class="ripple-container"></div>저장</button>
+            <input class="setting-input" type="password" id="gemini-api-key-input" placeholder="AIza…" style="flex:1;font-size:var(--fs-caption);font-family:var(--mono)">
+            <button class="btn btn-ghost" id="btn-save-gemini-key" style="padding:8px 14px;font-size:var(--fs-caption);white-space:nowrap"><div class="ripple-container"></div>저장</button>
           </div>
-          <div id="gemini-key-status" style="font-size:11px;color:var(--text3)"></div>
+          <div id="gemini-key-status" style="font-size:var(--fs-micro);color:var(--text3)"></div>
         </div>
       </details>
     </div>
@@ -687,18 +687,18 @@
       <div class="card">
         <div class="card-title">데이터 관리</div>
         <div style="display:flex;flex-direction:column;gap:8px">
-          <button class="btn" id="btn-settings-import-bank" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>은행 내역 불러오기 (엑셀, CSV, 문자)</button>
-          <button class="btn" id="btn-export" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>백업 파일 내보내기 (JSON)</button>
-          <button class="btn" id="btn-export-csv" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>엑셀용 내보내기 (CSV)</button>
-          <button class="btn" id="btn-import" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>백업 파일 불러오기</button>
+          <button class="btn" id="btn-settings-import-bank" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:var(--fs-label);font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>은행 내역 불러오기 (엑셀, CSV, 문자)</button>
+          <button class="btn" id="btn-export" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:var(--fs-label);font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>백업 파일 내보내기 (JSON)</button>
+          <button class="btn" id="btn-export-csv" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:var(--fs-label);font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>엑셀용 내보내기 (CSV)</button>
+          <button class="btn" id="btn-import" style="padding:12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:12px;font-size:var(--fs-label);font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>백업 파일 불러오기</button>
           <input type="file" id="import-file" accept=".json" style="display:none">
-          <button class="btn" id="btn-reset" style="padding:12px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:var(--red2);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>자금 기록 전체 초기화</button>
+          <button class="btn" id="btn-reset" style="padding:12px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:var(--red2);border-radius:12px;font-size:var(--fs-label);font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>자금 기록 전체 초기화</button>
         </div>
       </div>
       <div class="card">
         <div class="card-title">계정</div>
         <div class="setting-sub" style="line-height:1.6;margin-bottom:10px">계정을 삭제하면 가계부, 건강 기록, 공유 목표 등 클라우드에 저장된 모든 데이터와 로그인 정보가 영구히 지워져요. 필요하면 먼저 위에서 백업을 내보내 주세요.</div>
-        <button class="btn" id="btn-delete-account" style="width:100%;padding:12px;background:transparent;border:1px solid rgba(239,68,68,0.35);color:var(--red2);border-radius:12px;font-size:13px;font-weight:700;font-family:var(--font)">계정 삭제</button>
+        <button class="btn" id="btn-delete-account" style="width:100%;padding:12px;background:transparent;border:1px solid rgba(239,68,68,0.35);color:var(--red2);border-radius:12px;font-size:var(--fs-label);font-weight:700;font-family:var(--font)">계정 삭제</button>
       </div>
     </div>
   </div>
@@ -757,9 +757,9 @@
   <div id="wish-list"></div>
   <!-- 다중선택 분석 바 -->
   <div id="wish-multiselect-bar" style="display:none;position:sticky;bottom:72px;left:0;right:0;z-index:50;background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:16px;padding:12px 16px;margin-top:10px;align-items:center;gap:12px;box-shadow:0 4px 20px rgba(99,102,241,0.4)">
-    <span id="wish-select-count" style="flex:1;font-size:13px;font-weight:700;color:#fff">항목을 선택하세요</span>
-    <button id="btn-wish-multianalyze" style="padding:8px 16px;background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.3);border-radius:10px;color:#fff;font-size:12px;font-weight:700;cursor:pointer">📊 합산 분석</button>
-    <button id="btn-wish-clearselect" style="padding:8px 12px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:10px;color:rgba(255,255,255,0.7);font-size:11px;cursor:pointer">✕</button>
+    <span id="wish-select-count" style="flex:1;font-size:var(--fs-label);font-weight:700;color:#fff">항목을 선택하세요</span>
+    <button id="btn-wish-multianalyze" style="padding:8px 16px;background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.3);border-radius:10px;color:#fff;font-size:var(--fs-caption);font-weight:700;cursor:pointer">📊 합산 분석</button>
+    <button id="btn-wish-clearselect" style="padding:8px 12px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:10px;color:rgba(255,255,255,0.7);font-size:var(--fs-micro);cursor:pointer">✕</button>
   </div>
 </div>
 
@@ -1094,10 +1094,10 @@
     <div class="ai-chat-header">
       <div class="ai-analysis-header-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg></div>
       <div style="flex:1">
-        <div style="font-size:15px;font-weight:800;color:var(--text)">AI 재무 도우미</div>
-        <div style="font-size:11px;color:rgba(139,92,246,0.8);margin-top:1px">Gemini 2.5 Flash</div>
+        <div style="font-size:var(--fs-body);font-weight:800;color:var(--text)">AI 재무 도우미</div>
+        <div style="font-size:var(--fs-micro);color:rgba(139,92,246,0.8);margin-top:1px">Gemini 2.5 Flash</div>
       </div>
-      <button class="btn btn-ghost" id="btn-ai-chat-close" style="padding:6px 12px;font-size:13px;flex-shrink:0"><div class="ripple-container"></div>닫기</button>
+      <button class="btn btn-ghost" id="btn-ai-chat-close" style="padding:6px 12px;font-size:var(--fs-label);flex-shrink:0"><div class="ripple-container"></div>닫기</button>
     </div>
     <div id="ai-chat-messages" class="ai-chat-messages-wrap"></div>
     <div class="ai-chat-input-row">
@@ -1120,7 +1120,7 @@
         <div class="ai-analysis-title">AI 재무 인사이트</div>
         <div class="ai-analysis-sub" id="ai-insight-full-time">전체 내용</div>
       </div>
-      <button class="btn btn-ghost" id="btn-ai-insight-full-close" style="padding:6px 14px;font-size:13px;flex-shrink:0"><div class="ripple-container"></div>닫기</button>
+      <button class="btn btn-ghost" id="btn-ai-insight-full-close" style="padding:6px 14px;font-size:var(--fs-label);flex-shrink:0"><div class="ripple-container"></div>닫기</button>
     </div>
     <div class="ai-analysis-body" id="ai-insight-full-content"></div>
   </div>
@@ -1136,7 +1136,7 @@
         <div class="ai-analysis-title">AI 소비 분석</div>
         <div class="ai-analysis-sub" id="ai-analysis-month-label">이번달</div>
       </div>
-      <button class="btn btn-ghost" id="btn-ai-analysis-close" style="padding:6px 14px;font-size:13px;flex-shrink:0"><div class="ripple-container"></div>닫기</button>
+      <button class="btn btn-ghost" id="btn-ai-analysis-close" style="padding:6px 14px;font-size:var(--fs-label);flex-shrink:0"><div class="ripple-container"></div>닫기</button>
     </div>
     <div class="ai-analysis-body" id="ai-analysis-content"></div>
   </div>
@@ -1238,10 +1238,10 @@
   <div class="sheet-panel">
     <div class="sheet-handle"></div>
     <div class="sheet-title">예산 설정</div>
-    <div style="margin-bottom:14px;text-align:center;font-size:18px;font-weight:800;color:var(--accent2)" id="budget-editor-cat">카테고리</div>
+    <div style="margin-bottom:14px;text-align:center;font-size:var(--fs-heading);font-weight:800;color:var(--accent2)" id="budget-editor-cat">카테고리</div>
     <div style="margin-bottom:16px">
       <div class="form-label">예산 금액 (원), 0을 넣으면 삭제</div>
-      <input class="form-input" id="budget-editor-amount" type="number" placeholder="0" inputmode="numeric" style="text-align:right;font-family:var(--mono);font-size:18px">
+      <input class="form-input" id="budget-editor-amount" type="number" placeholder="0" inputmode="numeric" style="text-align:right;font-family:var(--mono);font-size:var(--fs-heading)">
     </div>
     <div class="sheet-actions">
       <button class="sheet-secondary-btn" id="btn-budget-editor-cancel">취소</button>
@@ -1257,14 +1257,14 @@
     <div class="sheet-title">코드로 목표 참여</div>
     <div class="sheet-sub">목표를 공유받은 6자리 코드를 입력하세요</div>
     <!-- 사용법 안내 -->
-    <div class="goal-join-how" style="margin:12px 0;padding:12px;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.15);border-radius:12px;font-size:12px;color:var(--text2);line-height:1.7">
+    <div class="goal-join-how" style="margin:12px 0;padding:12px;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.15);border-radius:12px;font-size:var(--fs-caption);color:var(--text2);line-height:1.7">
       <div style="font-weight:700;color:var(--accent2);margin-bottom:4px">사용 방법</div>
       <div>① 상대방이 <b>목표 탭</b>에서 목표를 추가한 뒤</div>
       <div>② 목표 카드의 <b>공유 코드 생성</b> 버튼을 누르면</div>
       <div>③ 6자리 코드가 생성돼요. 그 코드를 여기에 입력!</div>
     </div>
     <div style="margin:16px 0">
-      <input class="form-input" id="goal-join-code-input" placeholder="A B C 1 2 3" style="text-align:center;font-size:26px;font-weight:900;letter-spacing:6px;font-family:var(--mono);text-transform:uppercase" maxlength="6">
+      <input class="form-input" id="goal-join-code-input" placeholder="A B C 1 2 3" style="text-align:center;font-size:var(--fs-display);font-weight:800;letter-spacing:6px;font-family:var(--mono);text-transform:uppercase" maxlength="6">
     </div>
     <div class="sheet-actions">
       <button class="sheet-secondary-btn" id="btn-goal-join-cancel">취소</button>
@@ -1464,7 +1464,7 @@
       <div style="margin-top:12px">
         <div class="form-label">현재가 (선택)</div>
         <input class="form-input" id="wl-price" type="number" placeholder="증권 앱에서 확인한 가격" inputmode="decimal" style="width:100%">
-        <div style="font-size:11px;color:var(--text3);margin-top:4px">시세는 자동으로 가져오지 않아요. 입력한 날짜 기준으로 수익률을 계산해요.</div>
+        <div style="font-size:var(--fs-micro);color:var(--text3);margin-top:4px">시세는 자동으로 가져오지 않아요. 입력한 날짜 기준으로 수익률을 계산해요.</div>
       </div>
 
       <!-- 보유 정보 (보유종목 타입일 때만 표시) -->
@@ -1501,10 +1501,10 @@
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
       <div class="sheet-title" style="margin:0">선택 항목 합산 분석</div>
-      <button data-close-sheet="wish-analyze-sheet" aria-label="닫기" style="background:none;border:none;font-size:20px;color:var(--text3);cursor:pointer">×</button>
+      <button data-close-sheet="wish-analyze-sheet" aria-label="닫기" style="background:none;border:none;font-size:var(--fs-title-sm);color:var(--text3);cursor:pointer">×</button>
     </div>
     <div id="wish-analyze-content" style="flex:1;overflow-y:auto"></div>
-    <button data-close-sheet="wish-analyze-sheet" style="margin-top:16px;width:100%;padding:14px;border-radius:14px;background:var(--accent);color:#fff;border:none;font-size:15px;font-weight:700;cursor:pointer">닫기</button>
+    <button data-close-sheet="wish-analyze-sheet" style="margin-top:16px;width:100%;padding:14px;border-radius:14px;background:var(--accent);color:#fff;border:none;font-size:var(--fs-body);font-weight:700;cursor:pointer">닫기</button>
   </div>
 </div>
 

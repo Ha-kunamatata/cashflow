@@ -1,0 +1,136 @@
+/* ════════════════════════════════════════════════════════
+   type.css — 글자 체계 (docs/typography.md)
+   한글이 주인공이고, 숫자와 로마자는 같은 Pretendard로 맞춘다.
+   크기는 모두 rem: 기기의 글자 크기 설정(안드로이드 '글자 크기 크게')을 따라 커진다.
+   인장 한자(--sp-han)는 여기서 다루지 않는다.
+   ════════════════════════════════════════════════════════ */
+
+:root {
+  /* 글꼴: 실제로 싣는 글꼴은 Pretendard Variable 하나. 나머지는 기기 글꼴 대비책 */
+  --ff: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --font: var(--ff);
+  --mono: var(--ff); /* 예전 이름: 따로 고정폭 글꼴을 싣지 않고 Pretendard 고정폭 숫자(tnum)를 쓴다 */
+
+  /* 크기 (16px 기준 px) */
+  --fs-micro: .6875rem;     /* 11 달력 칸, 아주 작은 표시 */
+  --fs-caption: .75rem;     /* 12 날짜, 출처, 보조 설명 */
+  --fs-label: .8125rem;     /* 13 라벨, 칩, 둘째 줄 */
+  --fs-body-sm: .875rem;    /* 14 촘촘한 목록 본문 */
+  --fs-body: .9375rem;      /* 15 기본 본문 */
+  --fs-body-lg: 1rem;       /* 16 입력칸, 강조 본문 */
+  --fs-heading: 1.125rem;   /* 18 카드 제목, 목록 금액 */
+  --fs-title-sm: 1.25rem;   /* 20 시트 제목, 작은 핵심 숫자 */
+  --fs-title: 1.5rem;       /* 24 화면 제목, 카드 핵심 숫자 */
+  --fs-display: 1.75rem;    /* 28 카드 하나의 주인공 숫자 */
+  --fs-display-lg: 2rem;    /* 32 화면 머리 */
+  --fs-hero: 2.25rem;       /* 36 잔고처럼 화면 전체의 주인공 숫자 */
+
+  /* 줄 높이 */
+  --lh-tight: 1.2;   /* 큰 숫자, 한 줄 제목 */
+  --lh-snug: 1.35;   /* 제목, 버튼, 라벨 */
+  --lh-body: 1.6;    /* 한국어 문단 */
+
+  /* 자간: 한글은 클수록 조금 좁히고, 작을수록 그대로 둔다 */
+  --ls-hero: -.03em;
+  --ls-display: -.025em;
+  --ls-title: -.02em;
+  --ls-heading: -.015em;
+  --ls-body: -.01em;
+  --ls-caption: 0;
+  --ls-caps: .04em;  /* 로마자 대문자 약어 (PR, BMI, AI)를 작게 쓸 때 */
+
+  /* 굵기: 가변 글꼴이라 모든 굵기가 진짜 글꼴이다 (가짜 굵게 없음) */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-heavy: 800;
+  --fw-num: 700;        /* 목록 금액 */
+  --fw-num-focal: 800;  /* 카드의 주인공 숫자 */
+}
+
+/* ── 1. 바탕 ─────────────────────────────────────────── */
+body[data-theme] {
+  font-family: var(--ff);
+  font-size: var(--fs-body);
+  letter-spacing: var(--ls-body);
+  font-kerning: normal;
+  font-variant-numeric: tabular-nums;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  /* 한국어: 낱말(어절) 단위로 줄을 바꾸고, 그래도 넘치는 긴 낱말만 끊는다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-break: strict;
+}
+
+/* 숫자, 입력칸, 코드는 줄을 마음대로 끊지 않는다 */
+body[data-theme] :is(input, textarea, select, code, kbd, .num, [class*="amount"], [class*="-amt"], [class*="-val"], .t-value, time) {
+  overflow-wrap: normal;
+}
+body[data-theme] :is(input, textarea) { word-break: normal; }
+
+/* 문단은 넉넉한 줄 높이, 마지막 줄 한 글자 남김 막기 (클래스가 정한 값이 있으면 그것이 이긴다) */
+:where(body[data-theme]) :where(p, li, dd, .setting-sub, .lg-lead, .sheet-sub, .empty-desc) {
+  line-height: var(--lh-body);
+  text-wrap: pretty;
+}
+/* 제목은 줄을 고르게 나눈다: '돈, 몸, 공부를 / 한' 처럼 한 어절만 떨어지는 일을 막는다 */
+:where(body[data-theme]) :where(h1, h2, h3, h4, .card-title, .sheet-title, .lg-tag, .fr-h, .rv-hero p, .wk-hero p, .ys-line, .fco-head h2, .yr-hero h1, .home-section-hdr, .toast-msg) {
+  text-wrap: balance;
+}
+
+/* ── 2. 숫자 ─────────────────────────────────────────── */
+/* 돈, 시간, 무게가 나오는 자리는 모두 Pretendard 고정폭 숫자 (자리가 흔들리지 않게) */
+body[data-theme] :is(
+  .balance-amount, .topbar-balance-amount, #topbar-balance, .summary-item-value, .hero-stat-val, .bal-amt, .money-strong,
+  .entry-amount, .recent-tx-amount, .bs-tx-amount, .lday-card-amount, .bs-day-sum-val, .ledger-cal-sum-val,
+  .ledger-day-expense, .ledger-day-income, .ledger-day-fixed, .ledger-day-amount, .lstat-cat-amt, .entries-summary-value,
+  .report-hdr-val, .report-mom-value, .report-mom-delta, .rcl-amt, .rcl-pct, .rti-amt,
+  .asset-amount, .detail-item-value, .card-month-total, .bar-value, .event-delta, .event-date, .wish-price,
+  .imp-amt, .loan-big, .door-val b, .rg-leg-pct, .rg-sheet-num b, .t-value, .rw-val b,
+  .hl-water-num b, .hl-week-grid b, .hl-bmi-val b, .hl-lift-vol b, .hl-lift-bests b, .hl-rest-time,
+  .gr-goal-nums b, .gr-rv-counts b, .yr-big, .yr-pair b, .imp-sum-grid b, .num
+) {
+  font-family: var(--ff);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+/* 목록 금액은 한 굵기 */
+body[data-theme] :is(.entry-amount, .recent-tx-amount, .bs-tx-amount, .lday-card-amount, .lstat-cat-amt, .rcl-amt, .rti-amt, .imp-amt, .asset-amount, .detail-item-value, .wish-price) {
+  font-weight: var(--fw-num);
+}
+/* 카드의 주인공 숫자는 한 굵기 더 (900은 쓰지 않는다: 라벨과 겨루지 않게) */
+body[data-theme] :is(.balance-amount, .summary-item-value, .entries-summary-value, .report-hdr-val, .report-mom-value, .loan-big, .door-val b, .rg-sheet-num b, .t-value, .rw-val b, .yr-big) {
+  font-weight: var(--fw-num-focal);
+}
+
+/* 숫자 뒤 단위 (원, 분, kg, %): 숫자에 붙이고, 큰 숫자 옆에서는 작고 흐리게 */
+body[data-theme] :is(.unit, .w-unit, .setting-unit) {
+  white-space: nowrap;
+  flex: none;
+  letter-spacing: var(--ls-caption);
+  font-weight: var(--fw-semibold);
+}
+
+/* ── 3. 넘치는 이름 ──────────────────────────────────── */
+/* 가게, 과목, 항목 이름이 길면 한 줄에서 말줄임 */
+body[data-theme] :is(.rti-name, .rcl-name, .recent-tx-name, .entry-name, .bs-tx-name, .lday-card-name, .asset-name) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── 4. 라벨은 외치지 않는다 ─────────────────────────── */
+/* 예전 어두운 화면의 대문자, 넓은 자간 라벨: 한글에는 대문자가 없고 넓은 자간은 낱자를 흩뜨린다 */
+body[data-theme] :is(.chart-title, .entry-group-label, .entries-summary-label) {
+  text-transform: none;
+  letter-spacing: var(--ls-caption);
+}
+/* 작은 로마자 약어는 대문자 그대로, 아주 조금 벌린다 (PR, BMI, RPE, AI) */
+body[data-theme] :is(abbr, .caps) { letter-spacing: var(--ls-caps); text-decoration: none; }
+/* 다가오는 입출금: 날짜는 한 줄, 긴 항목 이름 칩은 말줄임 */
+body[data-theme] .event-date, body[data-theme] .event-day { white-space: nowrap; flex: none; }
+body[data-theme] .event-tags { min-width: 0; }
+body[data-theme] .event-tag { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -7,7 +7,7 @@
 .rv-icon { width: 44px; height: 44px; border: 0; border-radius: 14px; display: grid; place-items: center; background: none; color: var(--c-text2); cursor: pointer; }
 .rv-icon:active { background: var(--c-surface2); }
 .rv-seg { justify-self: center; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 12px; background: var(--c-seg, var(--c-surface2)); min-width: 168px; }
-.rv-seg button { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--c-text3); padding: 7px 14px; border-radius: 9px; cursor: pointer; min-height: 40px; }
+.rv-seg button { border: 0; background: none; font: inherit; font-size: var(--fs-body-sm); font-weight: 700; color: var(--c-text3); padding: 7px 14px; border-radius: 9px; cursor: pointer; min-height: 40px; }
 .rv-seg button.on { background: var(--c-seg-on, var(--c-surface)); color: var(--c-text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 body[data-theme="dark"] .rv-seg button.on { box-shadow: none; }
 
@@ -16,39 +16,39 @@ body[data-theme="dark"] .rv-seg button.on { box-shadow: none; }
 .rv-arrow[data-rv="prev"] svg { transform: rotate(180deg); }
 .rv-arrow:disabled { opacity: .25; cursor: default; }
 .rv-when { text-align: center; min-width: 0; display: grid; gap: 1px; }
-.rv-when b { font-size: 17px; font-weight: 800; color: var(--c-text); letter-spacing: -0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rv-when small { font-size: 12.5px; color: var(--c-text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-when b { font-size: var(--fs-heading); font-weight: 800; color: var(--c-text); letter-spacing: var(--ls-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-when small { font-size: var(--fs-label); color: var(--c-text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .rv-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0 16px calc(28px + env(safe-area-inset-bottom)); }
 .rv-hero { background: var(--c-hero, var(--c-accent)); color: var(--c-hero-text, var(--c-on-accent)); border-radius: 22px; padding: 22px 20px; border: 1px solid var(--c-line); }
-.rv-hero p { font-size: 19px; line-height: 1.45; font-weight: 800; letter-spacing: -0.5px; word-break: keep-all; }
+.rv-hero p { font-size: var(--fs-title-sm); line-height: 1.45; font-weight: 800; letter-spacing: var(--ls-title); word-break: keep-all; }
 
 .rv-space { margin-top: 12px; padding: 16px; border-radius: 20px; background: var(--c-surface); border: 1px solid var(--c-line); }
-.rv-space h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: var(--c-text); margin-bottom: 12px; }
-.rv-space h2 small { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--c-text3); }
+.rv-space h2 { display: flex; align-items: center; gap: 8px; font-size: var(--fs-body); font-weight: 800; color: var(--c-text); margin-bottom: 12px; }
+.rv-space h2 small { margin-left: auto; font-size: var(--fs-caption); font-weight: 600; color: var(--c-text3); }
 /* 공간 도장(.rv-seal)은 seal.css의 .seal */
 
 .rv-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .rv-stat { min-width: 0; padding: 12px 13px; border-radius: 14px; background: var(--c-surface2); display: grid; align-content: start; gap: 3px; }
-.rv-label { font-size: 12px; color: var(--c-text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-label { font-size: var(--fs-caption); color: var(--c-text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-vrow { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 3px; min-width: 0; }
-.rv-value { max-width: 100%; font-size: 18px; font-weight: 800; color: var(--c-text); letter-spacing: -0.4px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.rv-delta { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 2px 6px; border-radius: 7px; white-space: nowrap; background: var(--c-surface3); color: var(--c-text2); font-variant-numeric: tabular-nums; }
+.rv-value { max-width: 100%; font-size: var(--fs-heading); font-weight: 800; color: var(--c-text); letter-spacing: var(--ls-heading); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rv-delta { font-style: normal; font-size: var(--fs-caption); font-weight: 700; padding: 2px 6px; border-radius: 7px; white-space: nowrap; background: var(--c-surface3); color: var(--c-text2); font-variant-numeric: tabular-nums; }
 .rv-delta.good { color: var(--c-pos); background: color-mix(in srgb, var(--c-pos) 13%, transparent); }
 .rv-delta.bad { color: var(--c-neg); background: color-mix(in srgb, var(--c-neg) 12%, transparent); }
-.rv-sub { font-size: 12px; color: var(--c-text2); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rv-empty { font-size: 13.5px; color: var(--c-text3); line-height: 1.5; }
-.rv-go { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: 4px 0 -10px -8px; padding: 0 8px; border: 0; border-radius: 12px; background: none; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--c-accent-text); cursor: pointer; }
+.rv-sub { font-size: var(--fs-caption); color: var(--c-text2); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-empty { font-size: var(--fs-body-sm); color: var(--c-text3); line-height: 1.5; }
+.rv-go { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: 4px 0 -10px -8px; padding: 0 8px; border: 0; border-radius: 12px; background: none; font: inherit; font-size: var(--fs-body-sm); font-weight: 700; color: var(--c-accent-text); cursor: pointer; }
 .rv-go:active { background: var(--c-surface2); }
 .rv-top .rv-icon[hidden] { display: grid; visibility: hidden; }
 
 .rv-cross h2 svg { color: var(--c-accent-text, var(--c-accent)); }
-.rv-note { font-size: 12.5px; color: var(--c-text3); line-height: 1.5; margin: -4px 0 12px; word-break: keep-all; }
+.rv-note { font-size: var(--fs-label); color: var(--c-text3); line-height: 1.5; margin: -4px 0 12px; word-break: keep-all; }
 .rv-finds { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .rv-finds li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 13px; border-radius: 14px; background: var(--c-surface2); }
 .rv-finds li > div { min-width: 0; display: grid; gap: 3px; }
-.rv-finds b { font-size: 14.5px; font-weight: 700; color: var(--c-text); line-height: 1.45; word-break: keep-all; }
-.rv-finds small { font-size: 12px; color: var(--c-text3); line-height: 1.4; }
+.rv-finds b { font-size: var(--fs-body); font-weight: 700; color: var(--c-text); line-height: 1.45; word-break: keep-all; }
+.rv-finds small { font-size: var(--fs-caption); color: var(--c-text3); line-height: 1.4; }
 .rv-pair { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 15px; padding-top: 2px; }
 .rv-pair i { width: 8px; height: 2px; border-radius: 2px; background: var(--c-text4); }
 
@@ -60,10 +60,10 @@ body[data-theme="dark"] .rv-seg button.on { box-shadow: none; }
 .rv-entry > svg { flex: none; color: var(--c-text3); }
 .rv-entry-seals { flex: none; display: inline-flex; gap: 2px; }
 .rv-entry-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.rv-entry-txt b { font-size: 15px; font-weight: 800; }
-.rv-entry-txt small { font-size: 12.5px; color: var(--c-text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-entry-txt b { font-size: var(--fs-body); font-weight: 800; }
+.rv-entry-txt small { font-size: var(--fs-label); color: var(--c-text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-entry-link-wrap { display: flex; justify-content: flex-end; margin: -2px 0 8px; }
-.rv-entry-link { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 4px 6px 4px 8px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--c-text3); cursor: pointer; border-radius: 10px; }
+.rv-entry-link { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 4px 6px 4px 8px; border: 0; background: none; font: inherit; font-size: var(--fs-label); font-weight: 600; color: var(--c-text3); cursor: pointer; border-radius: 10px; }
 .rv-entry-link:active { background: var(--c-surface2); }
 
 @media (max-width: 350px) {

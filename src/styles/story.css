@@ -40,7 +40,7 @@
 
 /* ── 머리 ── */
 .ys-top { display: flex; align-items: center; gap: 4px; padding: 6px 6px 0 16px; min-height: 52px; }
-.ys-brand { flex: 1; min-width: 0; font-size: 14px; color: var(--c-text2, var(--text2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ys-brand { flex: 1; min-width: 0; font-size: var(--fs-body-sm); color: var(--c-text2, var(--text2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ys-brand b { color: var(--c-text, var(--text)); font-weight: 800; }
 .ys-btn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--c-text, var(--text)); cursor: pointer; }
 .ys-btn:active { background: color-mix(in srgb, var(--c-text, #000) 10%, transparent); }
@@ -62,19 +62,19 @@ body[data-theme] .ys-tap:focus-visible { outline: 2px solid var(--ys-c); outline
 }
 .ys-seals { display: flex; gap: 6px; margin: 0 0 18px; }
 /* 도장(.seal)은 seal.css */
-.ys-kicker { margin: 0; font-size: 18px; font-weight: 700; color: var(--c-text2, var(--text2)); }
-.ys-big { margin: 10px 0 16px; font-size: clamp(84px, 27vw, 128px); font-weight: 900; line-height: .98; letter-spacing: -.045em; color: var(--ys-c); word-break: keep-all; overflow-wrap: anywhere; }
+.ys-kicker { margin: 0; font-size: var(--fs-heading); font-weight: 700; color: var(--c-text2, var(--text2)); }
+.ys-big { margin: 10px 0 16px; font-size: clamp(5.25rem, 27vw, 8rem); font-weight: var(--fw-heavy); line-height: .98; letter-spacing: -.045em; color: var(--ys-c); word-break: keep-all; overflow-wrap: anywhere; }
 .ys-big.long, .ys-big.title, .ys-big.ys-sentence { text-wrap: balance; }
-.ys-big.long { font-size: clamp(44px, 13vw, 62px); line-height: 1.1; letter-spacing: -.03em; }
-.ys-big.title { font-size: clamp(40px, 12vw, 56px); line-height: 1.15; letter-spacing: -.03em; }
+.ys-big.long { font-size: clamp(2.75rem, 13vw, 3.875rem); line-height: 1.1; letter-spacing: -.03em; }
+.ys-big.title { font-size: clamp(2.5rem, 12vw, 3.5rem); line-height: 1.15; letter-spacing: -.03em; }
 .ys-unit { margin-left: 6px; font-size: .3em; font-weight: 800; letter-spacing: 0; color: var(--c-text, var(--text)); }
 .ys-big.long .ys-unit, .ys-big.title .ys-unit { font-size: .5em; }
-.ys-big.ys-sentence { font-size: clamp(26px, 7.6vw, 34px); line-height: 1.38; letter-spacing: -.02em; font-weight: 800; color: var(--c-text, var(--text)); }
-.ys-line { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.45; color: var(--c-text, var(--text)); }
-.ys-note { margin: 18px 0 0; font-size: 14px; line-height: 1.5; color: var(--c-text3, var(--text3)); }
+.ys-big.ys-sentence { font-size: clamp(1.625rem, 7.6vw, 2.125rem); line-height: 1.38; letter-spacing: -.02em; font-weight: 800; color: var(--c-text, var(--text)); }
+.ys-line { margin: 0; font-size: var(--fs-title-sm); font-weight: 700; line-height: 1.45; color: var(--c-text, var(--text)); }
+.ys-note { margin: 18px 0 0; font-size: var(--fs-body-sm); line-height: 1.5; color: var(--c-text3, var(--text3)); }
 .ys-chips { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 8px; }
 .ys-chips li {
-  display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; font-size: 16px; font-weight: 700;
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; font-size: var(--fs-body-lg); font-weight: 700;
   background: color-mix(in srgb, var(--c-surface, #fff) 70%, transparent); border: 1px solid var(--c-line, transparent);
 }
 .ys-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -94,7 +94,7 @@ body[data-theme] .ys-tap:focus-visible { outline: 2px solid var(--ys-c); outline
 .ys-foot { display: flex; gap: 8px; padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 16px); }
 .ys-share, .ys-detail {
   height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px;
-  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: var(--fs-body); font-weight: 700; cursor: pointer; white-space: nowrap;
 }
 .ys-share { flex: 1; min-width: 0; border: 0; background: var(--c-text, #111); color: var(--c-bg, #fff); }
 .ys-detail { flex: none; padding: 0 14px 0 18px; border: 1px solid var(--c-line2, var(--border)); background: var(--c-surface, var(--bg2)); color: var(--c-text, var(--text)); }
@@ -106,6 +106,6 @@ body[data-theme] .ys-tap:focus-visible { outline: 2px solid var(--ys-c); outline
 }
 @media (max-width: 370px) {
   .ys-inner { padding: 8px 22px 20px; }
-  .ys-line { font-size: 18px; }
+  .ys-line { font-size: var(--fs-heading); }
   .ys-detail { padding: 0 12px 0 14px; }
 }

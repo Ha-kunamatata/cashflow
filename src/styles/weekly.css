@@ -7,21 +7,21 @@
 
 .wk-panel .rv-top { padding-bottom: 10px; }
 .wk-hero { display: grid; gap: 8px; }
-.wk-hero p { font-size: 21px; }
-.wk-hero small { font-size: 12.5px; line-height: 1.45; opacity: .82; word-break: keep-all; }
+.wk-hero p { font-size: var(--fs-title-sm); }
+.wk-hero small { font-size: var(--fs-label); line-height: 1.45; opacity: .82; word-break: keep-all; }
 .wk-marks { display: inline-flex; gap: 4px; }
 /* 결산 머리(진한 바탕) 위라 공간 색 대신 글자색으로 찍는다 */
 .wk-marks .seal-ink { color: inherit; font-size: 15px; padding: 5px 7px; border-radius: 8px; background: color-mix(in srgb, currentColor 14%, transparent); }
 
 .wk-lines ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .wk-lines li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 11px 12px; border-radius: 14px; background: var(--c-surface2); }
-.wk-lines li span:last-child { min-width: 0; font-size: 14.5px; font-weight: 700; line-height: 1.45; color: var(--c-text); word-break: keep-all; }
+.wk-lines li span:last-child { min-width: 0; font-size: var(--fs-body); font-weight: 700; line-height: 1.45; color: var(--c-text); word-break: keep-all; }
 /* 공간 줄은 도장(.seal-m, seal.css). '링' 줄만 같은 크기의 글자 칸 */
-.wk-seal.wk-r { flex: none; width: var(--seal-size-m, 30px); height: var(--seal-size-m, 30px); display: grid; place-items: center; border-radius: 8px; font-size: 12px; font-weight: 800; line-height: 1; color: var(--c-text2); background: color-mix(in srgb, var(--c-text2) 14%, transparent); }
+.wk-seal.wk-r { flex: none; width: var(--seal-size-m, 30px); height: var(--seal-size-m, 30px); display: grid; place-items: center; border-radius: 8px; font-size: var(--fs-caption); font-weight: 800; line-height: 1; color: var(--c-text2); background: color-mix(in srgb, var(--c-text2) 14%, transparent); }
 
 .wk-rings .rg-week { margin-top: 0; padding-top: 0; border-top: 0; }
 .wk-end { gap: 6px; }
-.wk-more { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: 12px; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--c-text2); cursor: pointer; }
+.wk-more { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: 12px; background: none; font: inherit; font-size: var(--fs-body-sm); font-weight: 700; color: var(--c-text2); cursor: pointer; }
 .wk-more:active { background: var(--c-surface2); }
 
 /* 설정 */
