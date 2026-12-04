@@ -185,6 +185,40 @@ function addSession(date: string, minutes: number, subjectId: string | null, at:
   });
 }
 
+/**
+ * 한 줄 기록: 공부 시간 여러 개를 한 번에 넣는다 (알림은 부르는 쪽이 한 번에 띄운다).
+ * 되돌리기 함수를 돌려준다. 로그인 전이면 null
+ */
+export function addStudySessions(list: { date: string; minutes: number; subjectId: string | null; note?: string }[]): (() => void) | null {
+  if (!loggedIn) return null;
+  const data = g();
+  const added: { date: string; id: string }[] = [];
+  for (const it of list) {
+    const minutes = Math.round(it.minutes);
+    if (!(minutes > 0) || minutes > 1440) continue;
+    const subjectId = it.subjectId && data.subjects.some((s) => s.id === it.subjectId) ? it.subjectId : null;
+    const note = (it.note || '').trim().slice(0, 60);
+    const s = { id: newId(), subjectId, minutes, at: null, ...(note ? { note } : {}) };
+    (data.sessions[it.date] ||= []).push(s);
+    added.push({ date: it.date, id: s.id });
+  }
+  if (!added.length) return () => undefined;
+  commit();
+  return () => {
+    const d = g();
+    for (const a of added) {
+      const left = (d.sessions[a.date] || []).filter((x) => x.id !== a.id);
+      if (left.length) d.sessions[a.date] = left; else delete d.sessions[a.date];
+    }
+    commit();
+  };
+}
+
+/** 한 줄 기록이 과목을 맞출 때 읽는다 (보관한 과목 제외) */
+export function activeSubjects(): { id: string; name: string }[] {
+  return g().subjects.filter((s) => !s.archivedOn).map((s) => ({ id: s.id, name: s.name }));
+}
+
 // ---------- render ----------
 function syncText() {
   if (isDemo()) return '둘러보기 기록이에요. 둘러보기를 끝내면 지워져요.';

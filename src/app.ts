@@ -12,7 +12,8 @@ import { isBalanceHidden, setBalanceHidden } from './balanceMask';
 import { initHealth, onHealthLogin, onHealthLogout, quickWater, openWeightEntry } from './health';
 import { initGrowth, onGrowthLogin, onGrowthLogout } from './growth';
 import { initSpaces, restoreSpace } from './space';
-import { initHub } from './hubPage';
+import { initHub, openRecordSheet } from './hubPage';
+import { sharedTextFrom } from './oneLine/payment';
 import { launchView } from './hub';
 import { initLock } from './lock';
 import { decideOnboard, setOnboard } from './onboard';
@@ -681,10 +682,14 @@ let _launchActionDone = false;
  * (허브 기록이 쌓이기 전에) 뒤로가기로 허브에 돌아와도 같은 동작이 다시 돌지 않게 한다.
  */
 let _launchActionName: string | null | undefined;
+/** 다른 앱에서 공유한 글 (manifest share_target). 결제 문자면 미리보기로 연다 */
+let _sharedText: string | null = null;
 function _launchAction(): string | null {
   if (_launchActionName !== undefined) return _launchActionName;
   _launchActionName = null;
   try { _launchActionName = new URLSearchParams(location.search).get('action'); } catch { /* 무시 */ }
+  try { _sharedText = sharedTextFrom(location.search); } catch { _sharedText = null; }
+  if (_sharedText) _launchActionName = 'share';
   if (_launchActionName) {
     try { history.replaceState(history.state, '', location.pathname); } catch { /* 무시 */ }
   }
@@ -702,6 +707,7 @@ function _runLaunchAction() {
     else if (action === 'weight') openWeightEntry();
     else if (action === 'forecast') navigate('forecast');
     else if (action === 'loans') navigate('loans');
+    else if (action === 'share') openRecordSheet(_sharedText || '');
   }, 350);
 }
 

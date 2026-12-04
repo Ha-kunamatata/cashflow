@@ -918,6 +918,7 @@
       <div id="ledger-item-sheet-title" class="bs-top-date"></div>
       <div style="display:flex;align-items:center;gap:6px">
         <button type="button" class="bs-del-btn" id="btn-ledger-item-delete" hidden>삭제</button>
+        <button type="button" class="bs-oneline-btn" id="btn-ledger-oneline">한 줄로</button>
         <button class="bs-ocr-btn" id="btn-receipt-ocr" data-ai title="영수증 촬영" aria-label="영수증 촬영">
           <div class="ripple-container"></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
         </button>
@@ -1280,6 +1281,20 @@
   <div class="sheet-panel hub-record-panel" role="dialog" aria-modal="true" aria-labelledby="hub-record-h">
     <div class="sheet-handle"></div>
     <div class="sheet-title" id="hub-record-h">무엇을 적을까요?</div>
+    <div class="ol" id="hub-oneline">
+      <div class="ol-box">
+        <label class="sr-only" for="ol-input">한 줄로 적기</label>
+        <textarea id="ol-input" class="ol-input" rows="1" placeholder="점심 김밥 4500, 체중 68.2, 영어 40분" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="ol-help"></textarea>
+        <button type="button" class="ol-clear" data-ol="clear" aria-label="지우기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <p class="ol-help" id="ol-help">돈, 공부, 몸을 한 줄에 섞어 적어도 알아서 나눠요. 결제 문자를 붙여넣어도 돼요.</p>
+      <div class="ol-recent" id="ol-recent" hidden></div>
+      <div class="ol-preview" id="ol-preview" aria-live="polite" hidden></div>
+      <div class="ol-edit" id="ol-edit" hidden></div>
+      <p class="ol-hint" id="ol-hint" hidden></p>
+      <button type="button" class="ol-save" id="ol-save" data-ol="save" hidden>저장</button>
+    </div>
+    <div class="ol-or" aria-hidden="true"><span>하나씩 적기</span></div>
     <div class="hub-rec-grid" id="hub-rec-grid"></div>
     <button class="sheet-close-btn" id="btn-hub-record-close">닫기</button>
   </div>
