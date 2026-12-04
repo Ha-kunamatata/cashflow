@@ -604,6 +604,8 @@ export function openLedgerItemForm(dateStr, itemId) {
   }
   const delBtn = document.getElementById('btn-ledger-item-delete');
   if (delBtn) delBtn.hidden = !existing;
+  const oneBtn = document.getElementById('btn-ledger-oneline');
+  if (oneBtn) oneBtn.hidden = !!existing;
 
   const memoEl = document.getElementById('ledger-item-memo') as HTMLInputElement;
   if (memoEl) memoEl.value = existing?.memo || '';
@@ -1110,6 +1112,53 @@ function _afterLedgerChange(dateStr, item) {
   renderModule.renderLedger();
   renderModule.renderHome();
   if (document.getElementById('page-report')?.classList.contains('active')) renderModule.renderReport?.();
+}
+
+export interface LedgerAdd {
+  date: string;
+  type: 'expense' | 'income';
+  category: string;
+  amount: number;
+  memo: string;
+  cardId?: string | null;
+}
+
+/**
+ * 한 줄 기록, 공유한 결제 알림: 여러 항목을 한 번에 넣는다.
+ * 직접 기록할 때와 같이 카드 사용액, 잔고를 맞추고 저장, 다시 그린다. 되돌리기 함수를 돌려준다.
+ */
+export function addLedgerItems(rows: LedgerAdd[]): () => void {
+  if (!state.ledgerData) state.ledgerData = {};
+  const added: { date: string; id: string; cardId: string | null }[] = [];
+  for (const r of rows) {
+    if (!r.date || !(r.amount > 0)) continue;
+    const cardId = r.type === 'expense' && r.cardId ? r.cardId : null;
+    const item = { id: uid(), type: r.type, category: r.category, amount: Math.round(r.amount), memo: (r.memo || '').slice(0, 40), tag: null, ...(cardId ? { cardId } : {}) };
+    (state.ledgerData[r.date] ||= []).push(item);
+    added.push({ date: r.date, id: item.id, cardId });
+    if (item.type === 'expense') _pushRecentCat(item.category);
+  }
+  const refresh = () => {
+    const synced = new Set<string>();
+    for (const a of added) {
+      const ym = a.date.slice(0, 7).replace('-', '');
+      if (a.cardId && !synced.has(ym + a.cardId)) { synced.add(ym + a.cardId); _syncCardDataFromLedger(ym, a.cardId); }
+    }
+    syncLedgerToBalance();
+    save();
+    renderModule.renderAll();
+  };
+  if (added.length) refresh();
+  return () => {
+    if (!added.length) return;
+    for (const a of added) {
+      const list = state.ledgerData?.[a.date];
+      if (!list) continue;
+      const left = list.filter((i) => i.id !== a.id);
+      if (left.length) state.ledgerData[a.date] = left; else delete state.ledgerData[a.date];
+    }
+    refresh();
+  };
 }
 
 /** 가계부 항목 지우기: 확인 창 없이 바로 지우고 6초 동안 되돌릴 수 있다 */

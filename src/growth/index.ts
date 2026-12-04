@@ -15,6 +15,7 @@ import { registerSpace, setSpace } from '../space';
 import { getHealth } from '../health/store';
 import { state as moneyState } from '../state';
 import { confirmDialog, promptDialog, toast as shellToast } from '../utils';
+import { isDemo } from '../demo/mode';
 
 const store = createDocStore<GrowthData>({
   name: 'growth',
@@ -27,6 +28,13 @@ const store = createDocStore<GrowthData>({
 const g = () => store.get();
 /** 다른 화면(월간 결산 등)에서 읽기만 할 때 */
 export const getGrowth = (): GrowthData => store.get();
+/** 첫 실행 안내가 클라우드 첫 동기화를 기다릴 때 */
+export const getGrowthSyncState = () => store.syncState();
+/** 첫 실행 안내에서: 하루 목표 공부 시간(분)을 정한다 */
+export function setDailyStudyGoal(min: number) {
+  g().profile.dailyMin = Math.max(5, Math.min(1440, Math.round(min)));
+  commit();
+}
 
 /** 받침에 맞춰 '이름'을/를 */
 function q(w: string, a = '을', b = '를') {
@@ -177,8 +185,43 @@ function addSession(date: string, minutes: number, subjectId: string | null, at:
   });
 }
 
+/**
+ * 한 줄 기록: 공부 시간 여러 개를 한 번에 넣는다 (알림은 부르는 쪽이 한 번에 띄운다).
+ * 되돌리기 함수를 돌려준다. 로그인 전이면 null
+ */
+export function addStudySessions(list: { date: string; minutes: number; subjectId: string | null; note?: string }[]): (() => void) | null {
+  if (!loggedIn) return null;
+  const data = g();
+  const added: { date: string; id: string }[] = [];
+  for (const it of list) {
+    const minutes = Math.round(it.minutes);
+    if (!(minutes > 0) || minutes > 1440) continue;
+    const subjectId = it.subjectId && data.subjects.some((s) => s.id === it.subjectId) ? it.subjectId : null;
+    const note = (it.note || '').trim().slice(0, 60);
+    const s = { id: newId(), subjectId, minutes, at: null, ...(note ? { note } : {}) };
+    (data.sessions[it.date] ||= []).push(s);
+    added.push({ date: it.date, id: s.id });
+  }
+  if (!added.length) return () => undefined;
+  commit();
+  return () => {
+    const d = g();
+    for (const a of added) {
+      const left = (d.sessions[a.date] || []).filter((x) => x.id !== a.id);
+      if (left.length) d.sessions[a.date] = left; else delete d.sessions[a.date];
+    }
+    commit();
+  };
+}
+
+/** 한 줄 기록이 과목을 맞출 때 읽는다 (보관한 과목 제외) */
+export function activeSubjects(): { id: string; name: string }[] {
+  return g().subjects.filter((s) => !s.archivedOn).map((s) => ({ id: s.id, name: s.name }));
+}
+
 // ---------- render ----------
 function syncText() {
+  if (isDemo()) return '둘러보기 기록이에요. 둘러보기를 끝내면 지워져요.';
   const s = store.syncState();
   const base = '성장 기록은 구글 계정에 저장돼 휴대폰과 PC에서 함께 쓸 수 있어요. 가계 공유 중이어도 나만 볼 수 있어요.';
   if (s === 'syncing') return `동기화 중이에요. ${base}`;

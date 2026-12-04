@@ -16,6 +16,7 @@ import { linkInsights, type LinkInsight } from '../insights';
 import { state as moneyState } from '../state';
 import { registerSpace, setSpace, resetSpaces } from '../space';
 import { confirmDialog, toast as shellToast } from '../utils';
+import { isDemo } from '../demo/mode';
 
 const ui: V.UIState = {
   tab: 'today',
@@ -107,6 +108,7 @@ function undoable(mutate: () => void, msg: string) {
 
 // ---------- render ----------
 function syncText() {
+  if (isDemo()) return '둘러보기 기록이에요. 둘러보기를 끝내면 지워져요.';
   const s = getSyncState();
   const base = '건강 기록은 구글 계정에 저장돼 휴대폰과 PC에서 함께 쓸 수 있어요. 가계 공유 중이어도 건강 기록은 나만 볼 수 있어요.';
   if (s === 'syncing') return `동기화 중이에요. ${base}`;
@@ -281,6 +283,107 @@ export function openHealthCard(card: 'weight' | 'sleep' | 'water' | 'exercise') 
   if (!loggedIn) return;
   openHealth('today');
   requestAnimationFrame(() => $(`hl-c-${card}`)?.scrollIntoView({ block: 'start', behavior: motion() }));
+}
+
+/** 첫 실행 안내에서: 오늘 체중과 목표 체중을 한 번에 정한다 */
+export function setWeightAndGoal(current: number, goal: number) {
+  const data = h();
+  const tk = D.today();
+  data.weights[tk] = current;
+  if (data.profile.startWeight == null) { data.profile.startWeight = current; data.profile.startDate = tk; }
+  data.profile.goalWeight = goal;
+  // 시작 화면 위에 배지 알림이 겹치지 않게, 이 기록으로 받는 배지는 본 것으로 둔다
+  const earned = A.badges(data).filter((b) => b.earned).map((b) => b.id);
+  data.prefs.seenBadges = [...new Set([...data.prefs.seenBadges, ...earned])];
+  if (!commitHealth()) toast('기기 저장 공간이 부족해요.');
+  render();
+}
+
+export type HealthOp =
+  | { kind: 'weight'; date: string; kg: number }
+  | { kind: 'water'; date: string; cups: number }
+  | { kind: 'sleep'; date: string; hours: number }
+  | { kind: 'lift'; date: string; move: string; kg: number; reps: number; sets: number }
+  | { kind: 'exercise'; date: string; exId: string; value: number };
+
+/**
+ * 한 줄 기록: 체중, 물, 수면, 운동을 한 번에 넣는다 (알림은 부르는 쪽이 한 번에 띄운다).
+ * 화면에서 직접 적을 때와 같은 범위로 맞춘다. 되돌리기 함수를 돌려준다. 로그인 전이면 null
+ */
+export function applyHealthOps(ops: HealthOp[]): (() => void) | null {
+  if (!loggedIn) return null;
+  const data = h();
+  const undo: (() => void)[] = [];
+  // 되돌릴 때는 그 사이 동기화로 바뀌었을 수 있는 지금 데이터(h())에 되돌린다
+  const keep = (field: 'weights' | 'water' | 'sleep', date: string) => {
+    const map = data[field];
+    const had = Object.prototype.hasOwnProperty.call(map, date);
+    const prev = map[date];
+    undo.push(() => { const m = h()[field]; if (had) m[date] = prev; else delete m[date]; });
+  };
+  for (const op of ops) {
+    if (op.kind === 'weight') {
+      if (!(op.kg >= 20 && op.kg <= 400)) continue;
+      keep('weights', op.date);
+      data.weights[op.date] = Math.round(op.kg * 10) / 10;
+    } else if (op.kind === 'water') {
+      if (!(op.cups > 0)) continue;
+      keep('water', op.date);
+      data.water[op.date] = Math.max(0, Math.min(40, (data.water[op.date] || 0) + Math.round(op.cups)));
+    } else if (op.kind === 'sleep') {
+      if (!(op.hours > 0 && op.hours <= 24)) continue;
+      if (!data.sleep) data.sleep = {};
+      keep('sleep', op.date);
+      data.sleep[op.date] = Math.round(op.hours * 2) / 2;
+    } else if (op.kind === 'lift') {
+      const move = cleanMove(op.move);
+      if (!move || !(op.kg >= 0 && op.kg <= LIFT_LIMITS.kg) || !(op.reps >= 1 && op.reps <= LIFT_LIMITS.reps)) continue;
+      const list = (data.lifts[op.date] ||= []);
+      const ids: string[] = [];
+      for (let i = 0; i < Math.max(1, Math.min(20, op.sets)) && list.length < LIFT_LIMITS.setsPerDay; i++) {
+        const set: LiftSet = { id: newId(), move, kg: Math.round(op.kg * 100) / 100, reps: Math.round(op.reps) };
+        list.push(set);
+        ids.push(set.id);
+      }
+      const date = op.date;
+      undo.push(() => {
+        const left = (h().lifts[date] || []).filter((s) => !ids.includes(s.id));
+        if (left.length) h().lifts[date] = left; else delete h().lifts[date];
+      });
+    } else if (op.kind === 'exercise') {
+      const ex = data.exercises.find((x) => x.id === op.exId);
+      if (!ex || !(op.value > 0)) continue;
+      const day = (data.logs[op.date] ||= {});
+      const prev = day[ex.id] ? { ...day[ex.id] } : null;
+      const value = Math.round(((prev?.value ?? 0) + op.value) * 100) / 100;
+      day[ex.id] = { value, done: value >= ex.target };
+      const date = op.date;
+      undo.push(() => {
+        const d = (h().logs[date] ||= {});
+        if (prev) d[ex.id] = prev; else delete d[ex.id];
+        if (!Object.keys(d).length) delete h().logs[date];
+      });
+    }
+  }
+  if (!undo.length) return () => undefined;
+  commit();
+  return () => {
+    for (const u of undo.reverse()) u();
+    commit();
+  };
+}
+
+/** 한 줄 기록이 운동 이름을 맞출 때 읽는다 */
+export function oneLineHealthContext(): { exercises: { id: string; name: string; unit: string }[]; moves: string[] } {
+  const data = h();
+  return {
+    exercises: data.exercises.filter((e) => !e.archivedOn).map((e) => ({ id: e.id, name: e.name, unit: e.unit })),
+    moves: [...new Set([
+      ...L.movesFromHistory(data).map((m) => m.name),
+      ...data.routines.flatMap((r) => r.items.map((i) => i.move)),
+      ...L.COMMON_MOVES,
+    ])],
+  };
 }
 
 export function onHealthLogout() {

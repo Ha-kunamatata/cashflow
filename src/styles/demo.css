@@ -1,0 +1,31 @@
+/* ════════════════════════════════════════════════════════
+   demo.css — 둘러보기 중에만: 맨 위 얇은 띠와 계정 기능 감추기
+   띠의 높이만큼 화면 전체(탑바 포함)를 아래로 내린다.
+   ════════════════════════════════════════════════════════ */
+html.is-demo body { --demo-h: 44px; padding-top: var(--demo-h); }
+.demo-bar {
+  position: fixed; z-index: 1300; top: 0; left: 0; right: 0;
+  min-height: calc(var(--demo-h, 44px) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 8px 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--c-text, #1F2420); color: var(--c-bg, #F6F3EE);
+  font-size: 13px; line-height: 1.35;
+}
+.demo-bar p { flex: 1; min-width: 0; margin: 0; }
+.demo-bar b, .demo-bar span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-bar b { font-size: 13px; font-weight: 700; }
+.demo-bar span { font-size: 12px; opacity: .78; }
+.demo-login {
+  flex: none; min-height: 34px; padding: 0 14px; border-radius: 999px; border: 0; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 800;
+  background: var(--c-bg, #F6F3EE); color: var(--c-text, #1F2420);
+}
+.demo-login:focus-visible { outline: 2px solid var(--c-bg, #fff); outline-offset: 2px; }
+
+/* 고정된 머리는 띠 아래로 */
+html.is-demo .topbar { top: var(--demo-h); }
+html.is-demo .space-intro { margin-top: var(--demo-h); }
+/* 계정이 있어야 하는 기능은 둘러보기에서 감춘다 */
+html.is-demo #household-card,
+html.is-demo .card:has(#btn-delete-account),
+html.is-demo .settings-profile-provider { display: none !important; }

@@ -58,6 +58,95 @@ export async function drawTileImage(o) {
   return c;
 }
 
+/**
+ * 오늘의 잘살자 링 (스토리 1080 x 1920, 정사각형 1080 x 1080)
+ * @param {{ format: 'story' | 'square', date: string, footer: string, lines: string[],
+ *           rings: { mark: string, progress: number, over?: boolean }[] }} o
+ */
+export async function drawRingsImage(o) {
+  const square = o.format === 'square';
+  const W = 1080, H = square ? 1080 : 1920;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  try { await document.fonts?.load(`800 40px ${FF}`); } catch { /* 글꼴 없으면 기본 글꼴 */ }
+  const bg = '#1F3B33', fg = '#F6F3EE', soft = 'rgba(246,243,238,0.72)';
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#2F5D50'); grad.addColorStop(1, bg);
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+
+  const text = (s, x, y, size, weight = 700, color = fg, align = 'left', family = FF) => {
+    g.font = `${weight} ${size}px ${family}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic';
+    g.fillText(s, x, y);
+  };
+  const fit = (s, max, size, weight) => {
+    g.font = `${weight} ${size}px ${FF}`;
+    let out = s;
+    while (g.measureText(out).width > max && out.length > 1) out = out.slice(0, -1);
+    return out === s ? s : `${out.slice(0, -1)}…`;
+  };
+
+  // 머리
+  const top = square ? 120 : 170;
+  text('잘살자', 90, top, square ? 38 : 44, 800, soft);
+  text('오늘의 잘살자', 90, top + (square ? 82 : 130), square ? 64 : 92, 800, fg);
+  text(o.date, 90, top + (square ? 134 : 200), square ? 34 : 42, 500, soft);
+
+  // 링: 바깥부터 智, 金, 體
+  const cx = square ? 330 : W / 2;
+  const cy = square ? 640 : 900;
+  const outer = square ? 230 : 340;
+  const sw = square ? 50 : 72;
+  const gap = square ? 12 : 18;
+  o.rings.forEach((r, i) => {
+    const rad = outer - sw / 2 - i * (sw + gap);
+    const col = MARK_COLOR[r.mark] || fg;
+    g.lineWidth = sw; g.lineCap = 'round';
+    g.strokeStyle = col; g.globalAlpha = 0.18;
+    g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.stroke();
+    g.globalAlpha = 1;
+    const p = Math.max(0, Math.min(1, r.progress || 0));
+    if (p > 0) {
+      if (r.over) { g.shadowColor = col; g.shadowBlur = sw * 0.3; }
+      g.beginPath(); g.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(p, 0.004)); g.stroke();
+      g.shadowBlur = 0;
+    }
+  });
+
+  // 세 줄: 한자 표시 + 짧은 문장
+  const lines = o.lines.slice(0, 3);
+  if (square) {
+    const x = 620, maxW = W - x - 70;
+    lines.forEach((s, i) => {
+      const y = 470 + i * 150;
+      const mark = o.rings[i]?.mark || '';
+      text(mark, x, y, 44, 900, MARK_COLOR[mark] || soft, 'left', SERIF);
+      g.font = `700 32px ${FF}`;
+      // 두 줄까지 접는다
+      const words = s.split(' ');
+      let l1 = '', l2 = '';
+      for (const w of words) {
+        const t = l1 ? `${l1} ${w}` : w;
+        if (!l2 && g.measureText(t).width <= maxW) l1 = t; else l2 = l2 ? `${l2} ${w}` : w;
+      }
+      text(l1, x, y + 50, 32, 700, fg);
+      if (l2) text(fit(l2, maxW, 32, 700), x, y + 92, 32, 700, fg);
+    });
+    text(o.footer, 90, H - 80, 34, 700, soft);
+  } else {
+    lines.forEach((s, i) => {
+      const y = 1400 + i * 112;
+      const mark = o.rings[i]?.mark || '';
+      g.fillStyle = 'rgba(246,243,238,0.08)';
+      g.beginPath(); g.roundRect ? g.roundRect(90, y - 66, W - 180, 92, 28) : g.rect(90, y - 66, W - 180, 92); g.fill();
+      text(mark, 140, y, 44, 900, MARK_COLOR[mark] || soft, 'left', SERIF);
+      text(fit(s, W - 180 - 150, 40, 700), 220, y - 2, 40, 700, fg);
+    });
+    text(o.footer, W / 2, H - 120, 40, 700, soft, 'center');
+  }
+  return c;
+}
+
 /** 휴대폰이면 공유 창, 아니면 파일로 내려받기 */
 export async function shareCanvas(canvas, filename, title) {
   const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));

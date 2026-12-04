@@ -2,6 +2,8 @@
 // app.ts — 진입점. 이벤트 바인딩 & Firebase 초기화
 // ════════════════════════════════════════════════════════
 // @ts-nocheck
+// 둘러보기 모드는 다른 모듈이 저장소를 읽기 전에 정해야 한다: 반드시 맨 처음
+import { isDemo, enterDemo, exitDemo } from './demo/mode';
 import './balanceMask';
 import { effectiveDay, settledThisMonth, matchEntries, nextDue } from './fixedSync';
 import type { Entry } from './types';
@@ -10,10 +12,13 @@ import { isBalanceHidden, setBalanceHidden } from './balanceMask';
 import { initHealth, onHealthLogin, onHealthLogout, quickWater, openWeightEntry } from './health';
 import { initGrowth, onGrowthLogin, onGrowthLogout } from './growth';
 import { initSpaces, restoreSpace } from './space';
-import { initHub } from './hubPage';
+import { initHub, openRecordSheet } from './hubPage';
+import { sharedTextFrom } from './oneLine/payment';
 import { launchView } from './hub';
 import { initLock } from './lock';
 import { decideOnboard, setOnboard } from './onboard';
+import { maybeStartFirstRun } from './firstRunView';
+import { mountDemoChrome } from './demo/chrome';
 import { initLockSettings } from './lockSettings';
 import './styles/theme.css';
 import './styles/money.css';
@@ -677,10 +682,14 @@ let _launchActionDone = false;
  * (허브 기록이 쌓이기 전에) 뒤로가기로 허브에 돌아와도 같은 동작이 다시 돌지 않게 한다.
  */
 let _launchActionName: string | null | undefined;
+/** 다른 앱에서 공유한 글 (manifest share_target). 결제 문자면 미리보기로 연다 */
+let _sharedText: string | null = null;
 function _launchAction(): string | null {
   if (_launchActionName !== undefined) return _launchActionName;
   _launchActionName = null;
   try { _launchActionName = new URLSearchParams(location.search).get('action'); } catch { /* 무시 */ }
+  try { _sharedText = sharedTextFrom(location.search); } catch { _sharedText = null; }
+  if (_sharedText) _launchActionName = 'share';
   if (_launchActionName) {
     try { history.replaceState(history.state, '', location.pathname); } catch { /* 무시 */ }
   }
@@ -698,6 +707,7 @@ function _runLaunchAction() {
     else if (action === 'weight') openWeightEntry();
     else if (action === 'forecast') navigate('forecast');
     else if (action === 'loans') navigate('loans');
+    else if (action === 'share') openRecordSheet(_sharedText || '');
   }, 350);
 }
 
@@ -765,6 +775,8 @@ initGrowth();
     renderAll();
     _showAppShell();
     _runLaunchAction();
+    if (isDemo()) mountDemoChrome();
+    else maybeStartFirstRun(() => renderAll());
   }
 }
 
@@ -781,7 +793,8 @@ setTimeout(() => {
   hero.appendChild(p);
 }, 8000);
 
-initAuth(
+// 둘러보기 중에는 로그인 확인도 하지 않는다 (Firebase를 불러오지 않는다)
+if (!isDemo()) initAuth(
   async (user) => {
     const myGeneration = ++authGeneration;
 
@@ -856,6 +869,8 @@ initAuth(
       const fresh = !state.balance && !(state.entries || []).length && !Object.keys(state.ledgerData || {}).length;
       decideOnboard(fresh);
     }
+    // 처음 로그인한 새 계정이면 60초 시작 (이미 기록이 있거나 끝냈으면 띄우지 않는다)
+    maybeStartFirstRun(() => renderAll());
 
     document.getElementById('setting-danger').value = state.dangerLine;
     document.getElementById('danger-line-input').value = state.dangerLine;
@@ -918,7 +933,11 @@ initAuth(
     closeSheet('signout-sheet');
     closeSheet('balance-sheet');
   }
-);
+).catch((e) => {
+  // 로그인 모듈을 못 불러왔으면(오프라인 첫 방문 등) 스플래시에 멈추지 않고 로그인 화면과 둘러보기를 보여 준다
+  console.warn('로그인 준비 실패:', e);
+  if (!_shellShown) document.body.classList.remove('booting');
+});
 
 // ══════════════════════════════════════════════════════
 // 이벤트 바인딩
@@ -926,6 +945,8 @@ initAuth(
 
 // 로그인
 document.getElementById('btn-google-login')?.addEventListener('click', signInWithGoogle);
+// 로그인 없이 예시 생활로 둘러보기
+document.getElementById('btn-demo')?.addEventListener('click', enterDemo);
 
 // 탑바
 document.getElementById('btn-open-profile')?.addEventListener('click', openProfileSheet);
@@ -1430,6 +1451,7 @@ document.getElementById('profile-sheet')?.addEventListener('click', (e) => close
 document.getElementById('btn-signout-cancel')?.addEventListener('click', () => closeSheet('signout-sheet'));
 document.getElementById('btn-signout-confirm')?.addEventListener('click', async () => {
   closeSheet('signout-sheet');
+  if (isDemo()) { exitDemo(); return; }
   showLoading('로그아웃 중…');
   await signOutUser();
   hideLoading();

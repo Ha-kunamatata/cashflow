@@ -104,6 +104,7 @@ body[data-theme] input, body[data-theme] select, body[data-theme] textarea, body
 /* ── 3. 로그인 화면 ──────────────────────────────────── */
 body[data-theme] #login-screen {
   background: var(--c-bg); animation: none; align-items: stretch; justify-content: center; padding: 0;
+  overflow-y: auto; overscroll-behavior: contain;
 }
 body[data-theme="clean"] #login-screen { background: #FFFFFF; }
 body[data-theme] #login-screen::before, body[data-theme] #login-screen::after { display: none; }
@@ -119,18 +120,63 @@ body[data-theme] #login-screen::before, body[data-theme] #login-screen::after { 
   background: var(--c-accent); color: var(--c-on-accent);
   font-size: 30px; font-weight: 800; letter-spacing: -1px;
 }
-.lg-title { font-size: 34px; font-weight: 800; letter-spacing: -1.2px; margin-top: 28px; color: var(--c-text); }
-.lg-tag { font-size: 22px; line-height: 1.4; font-weight: 600; letter-spacing: -.5px; color: var(--c-text2); margin-top: 10px; }
-.lg-props { list-style: none; padding: 44px 0 0; margin: 0; display: flex; flex-direction: column; gap: 22px; }
+.lg-title { font-size: 34px; font-weight: 800; letter-spacing: -1.2px; margin-top: 24px; color: var(--c-text); }
+.lg-tag { font-size: 23px; line-height: 1.38; font-weight: 700; letter-spacing: -.6px; color: var(--c-text); margin-top: 8px; word-break: keep-all; }
+.lg-lead { font-size: 14.5px; line-height: 1.6; color: var(--c-text2); margin-top: 12px; word-break: keep-all; max-width: 34em; }
+.lg-props { list-style: none; padding: 30px 0 0; margin: 0; display: flex; flex-direction: column; gap: 16px; }
 .lg-props li { display: flex; gap: 14px; align-items: center; }
+.lg-props li.sp-growth { --sp: var(--sp-growth, #6b4fd8); }
+.lg-props li.sp-money { --sp: var(--sp-money, var(--c-accent)); }
+.lg-props li.sp-health { --sp: var(--sp-health, #2F7A55); }
 .lg-props i {
-  width: 46px; height: 46px; border-radius: 14px; flex: none; display: grid; place-items: center;
-  background: var(--c-accent-soft); color: var(--c-accent-text);
+  width: 44px; height: 44px; border-radius: 13px; flex: none; display: grid; place-items: center;
+  font-style: normal; font-family: var(--sp-han, serif); font-size: 21px; font-weight: 900; line-height: 1;
+  background: color-mix(in srgb, var(--sp) 13%, transparent); color: var(--sp);
 }
-body[data-theme="clean"] .lg-props i { background: #F2F4F6; color: #3182F6; }
+body[data-theme="dark"] .lg-props i { background: color-mix(in srgb, var(--sp) 24%, transparent); color: color-mix(in srgb, var(--sp) 60%, #fff); }
 .lg-props b { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.3px; color: var(--c-text); }
-.lg-props span { display: block; font-size: 13.5px; color: var(--c-text3); margin-top: 3px; }
-.lg-foot { margin-top: auto; padding-top: 40px; }
+.lg-props span { display: block; font-size: 13.5px; line-height: 1.45; color: var(--c-text3); margin-top: 2px; word-break: keep-all; }
+.lg-link {
+  margin-top: 22px; display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  border-radius: 16px; background: var(--c-surface); border: 1px solid var(--c-line);
+}
+body[data-theme="clean"] .lg-link { background: #F7F8FA; border-color: transparent; }
+.lg-pair { flex: none; display: flex; align-items: center; }
+.lg-pair i {
+  width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-style: normal;
+  font-family: var(--sp-han, serif); font-size: 14px; font-weight: 900; color: #fff;
+}
+.lg-pair i.sp-health { background: var(--sp-health, #2F7A55); }
+.lg-pair i.sp-money { background: var(--sp-money, var(--c-accent)); }
+.lg-pair em { width: 10px; height: 2px; background: var(--c-line2); }
+.lg-link p { margin: 0; min-width: 0; }
+.lg-link small { display: block; font-size: 11.5px; font-weight: 600; color: var(--c-text3); }
+.lg-link b { display: block; font-size: 14px; font-weight: 700; letter-spacing: -.2px; color: var(--c-text); margin-top: 1px; word-break: keep-all; }
+.lg-foot { margin-top: auto; padding-top: 32px; }
+.btn-demo {
+  width: 100%; height: 52px; margin-top: 10px; border-radius: 16px; cursor: pointer;
+  font: inherit; font-size: 15.5px; font-weight: 700; letter-spacing: -.2px;
+  background: transparent; color: var(--c-text); border: 1px solid var(--c-line2);
+  transition: transform .12s, background .2s;
+}
+.btn-demo:hover { background: var(--c-surface2); }
+.btn-demo:active { transform: scale(.98); }
+.btn-demo:focus-visible, body[data-theme] .btn-google-login:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+/* 키가 작은 화면: 버튼이 첫 화면 안에 들어오게 줄인다 */
+@media (max-height: 760px) {
+  .lg-wrap { padding-top: calc(28px + env(safe-area-inset-top)); }
+  .lg-mark { width: 52px; height: 52px; border-radius: 14px; }
+  .lg-title { margin-top: 16px; font-size: 30px; }
+  .lg-tag { font-size: 21px; }
+  .lg-props { padding-top: 22px; gap: 12px; }
+  .lg-props i { width: 40px; height: 40px; font-size: 19px; }
+  .lg-link { margin-top: 16px; }
+  .lg-foot { padding-top: 22px; }
+}
+@media (max-height: 700px) {
+  .lg-link { display: none; }
+  .lg-props span { font-size: 13px; }
+}
 body[data-theme] .btn-google-login {
   width: 100%; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 10px;
   font-size: 16.5px; font-weight: 700; letter-spacing: -.2px; cursor: pointer;
@@ -561,9 +607,9 @@ body[data-theme] .bs-info-val { color: var(--c-text); display: inline-flex; alig
 
 /* ── 16. 시작 화면과 안정감 ──────────────────────────── */
 /* 로그인 확인 중: 로고와 이름만 가운데에 (구글 버튼은 로그아웃 확인 뒤에만) */
-body.booting .lg-props, body.booting .lg-foot, body.booting .lg-tag { visibility: hidden; opacity: 0; }
+body.booting .lg-props, body.booting .lg-foot, body.booting .lg-tag, body.booting .lg-lead, body.booting .lg-link { visibility: hidden; opacity: 0; }
 body.booting .lg-wrap { animation: none; }
-body:not(.booting) .lg-props, body:not(.booting) .lg-foot, body:not(.booting) .lg-tag { transition: opacity .25s ease; opacity: 1; }
+body:not(.booting) .lg-props, body:not(.booting) .lg-foot, body:not(.booting) .lg-tag, body:not(.booting) .lg-lead, body:not(.booting) .lg-link { transition: opacity .25s ease; opacity: 1; }
 body[data-theme] #login-screen { transition: opacity .2s ease; }
 body[data-theme] #login-screen.splash-hiding { opacity: 0; }
 

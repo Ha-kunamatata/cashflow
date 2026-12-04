@@ -23,12 +23,15 @@ import { onboardSteps, onboardActive, sawForecast } from './onboard';
 import { crossFindings, type Finding } from './crossFindings';
 import { today as todayDate, dateKey, escapeHtml, openSheet, closeSheet, closeSheetOutside } from './utils';
 import { openLedgerItemForm } from './ui';
+import { initOneLine, resetOneLine, focusOneLine } from './oneLine/sheet';
 import { registerHub, enterMoney, currentView, type Space } from './space';
 import { getMonthCashflow } from './money/ledgerData';
 import { renderHomeReviewEntry, openReview } from './money/review';
 import { yearReviewBanner } from './money/yearReview';
 import { icon } from './money/icons';
 import type { ForecastDay } from './types';
+import { renderRings, initRings } from './ringsView';
+import { orderDoors, renderFirstInsight, startedToday } from './firstRunView';
 
 const SEAL: Record<DB.SpaceKey, string> = { growth: '智', money: '金', health: '體' };
 const SPACE_NAME: Record<DB.SpaceKey, string> = { growth: '성장', money: '자금', health: '건강' };
@@ -211,6 +214,7 @@ export function renderHub() {
   const tk = D.today();
   const dateEl = $('hub-date');
   if (dateEl) dateEl.textContent = H.hubDate(now);
+  try { renderRings(); } catch { /* 링이 없어도 허브는 그린다 */ }
   const g = safe(getGrowth, null);
   const h = safe(getHealth, null);
   const fc = safe(() => buildForecast(3), [] as ForecastDay[]);
@@ -222,11 +226,12 @@ export function renderHub() {
   ];
   const { rows, more } = DB.pickTodos(todos);
   const did = didSomethingToday();
-  const sum = H.summaryLine(todos, did);
+  const fresh = !todos.length && safe(startedToday, false);
+  const sum = fresh ? { text: '잘살자를 시작했어요', tone: 'calm' as const } : H.summaryLine(todos, did);
   const sumEl = $('hub-summary');
   if (sumEl) {
     sumEl.className = `hub-summary tone-${sum.tone}`;
-    const sub = rows.length ? '' : DB.doneState(did).sub;
+    const sub = rows.length ? '' : fresh ? '위 링을 하나씩 채우면서 하루를 기록해 봐요' : DB.doneState(did).sub;
     sumEl.innerHTML = `<span class="hub-dot" aria-hidden="true">${sum.tone === 'done' ? icon('check', 12, 3) : ''}</span><span><b>${escapeHtml(sum.text)}</b>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</span>`;
   }
 
@@ -246,13 +251,14 @@ export function renderHub() {
   el.innerHTML = `${list}
     <section class="hub-doors" aria-labelledby="hub-doors-h">
       <h2 class="hub-h" id="hub-doors-h">공간</h2>
-      ${ORDER.map((s) => cards[s]).filter(Boolean).map((c) => door(c!)).join('')}
+      ${orderDoors(ORDER).map((s) => cards[s]).filter(Boolean).map((c) => door(c!)).join('')}
     </section>`;
 
   try { renderHomeReviewEntry(); } catch { /* 결산 카드는 없어도 허브는 그린다 */ }
   const yr = $('hub-yr-banner');
   if (yr) yr.innerHTML = safe(() => yearReviewBanner('home'), '');
   renderFinding(dateKey(now));
+  safe(renderFirstInsight, undefined);
 }
 
 // ───────── 이동 ─────────
@@ -351,9 +357,11 @@ function recordOptions(): RecordOpt[] {
   ];
 }
 
-function openRecordSheet() {
+/** + 기록 시트. 글을 주면(공유, 결제 문자) 맨 위 한 줄 기록에 넣어 바로 미리보기 */
+export function openRecordSheet(prefill = '') {
   const grid = $('hub-rec-grid');
   if (!grid) return;
+  resetOneLine(prefill);
   grid.innerHTML = recordOptions().map((o) => `
     <button type="button" class="hub-rec sp-${o.space}" data-rec="${o.id}">
       <span class="dash-seal" aria-hidden="true">${SEAL[o.space]}</span>
@@ -378,6 +386,7 @@ let bound = false;
 export function initHub() {
   if (bound) return;
   bound = true;
+  initRings();
   registerHub({
     enter: (from) => {
       renderHub();
@@ -396,7 +405,10 @@ export function initHub() {
     if ((e.target as HTMLElement).closest('[data-hub-act="finding"]')) openReview({ kind: 'week' });
   });
   $('btn-hub-settings')?.addEventListener('click', () => (window as unknown as { _nav?: (p: string) => void })._nav?.('settings'));
-  $('btn-hub-record')?.addEventListener('click', openRecordSheet);
+  $('btn-hub-record')?.addEventListener('click', () => openRecordSheet());
+  initOneLine(() => closeSheet(RECORD_SHEET));
+  // 가계부 입력의 '한 줄로': 여러 개를 한 번에 적는 곳으로
+  $('btn-ledger-oneline')?.addEventListener('click', () => closeSheet('ledger-item-sheet', () => { openRecordSheet(); focusOneLine(); }));
   $('btn-hub-record-close')?.addEventListener('click', () => closeSheet(RECORD_SHEET));
   $(RECORD_SHEET)?.addEventListener('click', (e) => {
     closeSheetOutside(e, RECORD_SHEET);

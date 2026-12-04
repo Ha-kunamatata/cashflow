@@ -53,6 +53,7 @@ export function backTarget(s: BackState): 'exit' | 'hub' | 'root' {
 const ACTION_VIEW: Record<string, View> = {
   'add-expense': 'hub',
   import: 'hub',
+  share: 'hub',
   water: 'health',
   weight: 'health',
   forecast: 'money',
