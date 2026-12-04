@@ -8,6 +8,7 @@ import { uid, escapeHtml as esc, fmtFull, fmtShort, openSheet, closeSheet, showB
 import { LEDGER_CATEGORIES, LEDGER_INCOME_CATEGORIES } from '../config';
 import { icon, catIcon } from './icons';
 import { renderAll } from './all';
+import { buildForecast } from '../forecast';
 import {
   bytesToRows, rowsToTransactions, parseMessages, buildImportPlan, entryCategoryFor, ImportError,
 } from '../bankImport';
@@ -243,7 +244,20 @@ function doneHtml() {
     <div class="imp-done">
       <span class="imp-done-ic">${icon('check', 30, 2.4)}</span>
       <h3>${r.undone ? '되돌렸어요' : '다 됐어요'}</h3>
-      ${r.undone ? '<p>이번에 넣은 내역을 모두 지웠어요.</p>' : `<ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul>`}
+      ${r.undone ? '<p>이번에 넣은 내역을 모두 지웠어요.</p>' : `<ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul>${previewHtml(r.preview)}`}
+    </div>`;
+}
+
+function previewHtml(pv) {
+  if (!pv) return '';
+  const warn = pv.low < 0 || (state.dangerLine > 0 && pv.low < state.dangerLine);
+  const man = (v) => (v >= 10000 ? `${Math.round(v / 10000).toLocaleString('ko-KR')}만원` : fmtShort(v));
+  const signed = (v) => (v < 0 ? '-' : '') + man(Math.abs(v));
+  return `
+    <div class="imp-preview${warn ? ' warn' : ''}">
+      <span>지금 흐름대로면 1년 뒤 잔고</span>
+      <b>${signed(pv.end)}</b>
+      <small>가장 빠듯한 날은 ${pv.lowDate.getMonth() + 1}월 ${pv.lowDate.getDate()}일, ${signed(pv.low)}${warn ? '라 미리 챙겨야 해요' : '예요'}</small>
     </div>`;
 }
 
@@ -251,7 +265,9 @@ function doneFoot() {
   if (ui.result.undone) return '<button type="button" class="imp-primary" data-imp="close">닫기</button>';
   return `<div class="imp-foot-row">
     <button type="button" class="imp-ghost" data-imp="undo">${icon('undo', 16)}되돌리기</button>
-    <button type="button" class="imp-primary" data-imp="go-ledger">가계부 보기</button>
+    ${ui.result.preview
+      ? '<button type="button" class="imp-primary" data-imp="go-forecast">1년 흐름 보기</button>'
+      : '<button type="button" class="imp-primary" data-imp="go-ledger">가계부 보기</button>'}
   </div>`;
 }
 
@@ -308,9 +324,9 @@ function onClick(e) {
   if (act === 'pick') return pickCategory(t.dataset.c);
   if (act === 'apply') return apply();
   if (act === 'undo') return undo();
-  if (act === 'go-ledger') {
+  if (act === 'go-ledger' || act === 'go-forecast') {
     close();
-    window._nav?.('ledger');
+    window._nav?.(act === 'go-ledger' ? 'ledger' : 'forecast');
   }
 }
 
@@ -498,6 +514,14 @@ function apply() {
     batch, count: rows.length, entries, snapshot, balanceTo,
     balanceAfter: state.balance, learned: _learned.size, undone: false,
   };
+  // 고정 항목이나 잔고가 생겼으면 1년 흐름을 바로 맛보기로 보여 준다
+  if (entries.length || balanceTo != null) {
+    try {
+      const fc = buildForecast(366);
+      const low = fc.reduce((m, f) => (f.balance < m.balance ? f : m), fc[0]);
+      ui.result.preview = { end: fc[fc.length - 1].balance, lowDate: low.date, low: low.balance };
+    } catch { /* 예측을 못 하면 맛보기 없이 */ }
+  }
   save();
   renderAll();
   ui.step = 'done';

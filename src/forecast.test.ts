@@ -192,6 +192,16 @@ describe('buildForecast with ledger history', () => {
     expect(fc.find((d) => d.dom === 15)!.expense).toBe(0);
   });
 
+  it('moves a 31st pay day to the last day of a short month', () => {
+    vi.setSystemTime(new Date(2026, 10, 1)); // 11월은 30일까지
+    state.cards = [{ id: 'c1', name: '현대', payDay: 31, type: 'credit' }];
+    state.cardData = { '202611': { c1: 300000 } };
+    const fc = buildForecast(31, [], { estimate: false });
+    const bill = fc.find((d) => d.events.some((e) => e.cardId === 'c1'))!;
+    expect(bill.dom).toBe(30);
+    expect(bill.expense).toBe(300000);
+  });
+
   it('still charges the part typed by hand beyond the ledger', () => {
     fill(new Date(2026, 11, 1), new Date(2026, 11, 2), 50000, 'c1');
     state.cardData = { '202612': { c1: 300000 } };

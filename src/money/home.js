@@ -10,6 +10,8 @@ import { computeStreak } from '../streak';
 import { today, dateKey, yyyymm, p2, fmtFull, fmtShort, fmtSigned, animateNumber, escapeHtml } from '../utils';
 import { state, save } from '../state';
 import { buildForecast } from '../forecast';
+import { upcomingCardBills, ddayText } from '../cardBills';
+import { onboardSteps, onboardActive, sawForecast } from '../onboard';
 import { getCashOutlook, outlookHeadline } from './forecast';
 import { isBalanceHidden, applyBalanceVisibility } from '../balanceMask';
 import { paceAlerts, unusualPayments } from '../insights';
@@ -303,6 +305,7 @@ export function renderHome() {
   renderStreak();
 
   const fc = buildForecast(365);
+  _renderCardBillChip(fc);
   const hasPlan = (state.entries || []).length > 0 && !_isFreshStart();
   const o = hasPlan ? getCashOutlook() : null;
 
@@ -350,7 +353,12 @@ export function renderHome() {
     }
     allItems.sort((a, b) => b._dk.localeCompare(a._dk));
     const recent = allItems.slice(0, 5);
-    if (!recent.length) {
+    const onboarding = _renderOnboard();
+    if (!recent.length && onboarding) {
+      // 시작하기 카드에 같은 버튼이 있으니 비워 둔다
+      recentEl.style.display = 'none';
+      recentEl.innerHTML = '';
+    } else if (!recent.length) {
       // 처음 쓰는 사람: 은행 내역을 불러오면 바로 채워진다
       recentEl.style.display = '';
       recentEl.innerHTML = `
@@ -495,6 +503,73 @@ export function renderStreak() {
   el.innerHTML = `${icon('flame', 15)} ${count}일 연속 기록${hasToday ? '' : ' 중'}`;
   const chipsRow = document.getElementById('home-chips');
   if (chipsRow) chipsRow.style.display = 'flex';
+}
+
+// 다른 화면에서 단계를 마치고 홈으로 돌아오면 체크리스트만 다시 그린다
+document.addEventListener('onboard:refresh', () => _renderOnboard());
+
+// 처음 쓰는 사람에게만: 남은 단계를 하나씩 안내한다. 다 하면 사라진다. 보이면 true.
+function _renderOnboard() {
+  const el = document.getElementById('home-onboard');
+  if (!el) return false;
+  const off = () => { el.style.display = 'none'; el.innerHTML = ''; return false; };
+  if (!onboardActive()) return off();
+  const steps = onboardSteps({
+    hasLedger: Object.keys(state.ledgerData || {}).length > 0,
+    balanceSet: !!state.balance,
+    hasEntries: (state.entries || []).length > 0,
+    sawForecast: sawForecast(),
+    notif: 'Notification' in window ? Notification.permission : 'unsupported',
+  });
+  const done = steps.filter((s) => s.done).length;
+  if (done === steps.length) return off();
+  const next = steps.find((s) => !s.done);
+  const act = {
+    import: `<div class="ob-btns"><button type="button" class="home-start-primary" data-ob="import">파일 불러오기</button><button type="button" class="home-start-ghost" data-ob="paste">문자 붙여넣기</button></div>`,
+    balance: `<div class="ob-btns"><button type="button" class="home-start-primary" data-ob="balance">잔고 넣기</button></div>`,
+    fixed: `<div class="ob-btns"><button type="button" class="home-start-primary" data-ob="fixed">고정 항목 보기</button></div>`,
+    forecast: `<div class="ob-btns"><button type="button" class="home-start-primary" data-ob="forecast">1년 흐름 보기</button></div>`,
+    notify: `<div class="ob-btns"><button type="button" class="home-start-primary" data-ob="notify">알림 켜기</button></div>`,
+  };
+  el.style.display = '';
+  el.innerHTML = `
+    <div class="card ob-card">
+      <div class="ob-head">
+        <div><b>잘살자 시작하기</b><span>${done}/${steps.length} 완료</span></div>
+        <button type="button" class="ob-close" data-ob="dismiss" aria-label="시작하기 안내 닫기">${icon('close', 18)}</button>
+      </div>
+      <div class="ob-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}"><i style="width:${(done / steps.length) * 100}%"></i></div>
+      <ol class="ob-steps">${steps.map((s) => `
+        <li class="${s.done ? 'done' : s === next ? 'now' : ''}">
+          <span class="ob-dot">${s.done ? icon('check', 13, 2.6) : ''}</span>
+          <div class="ob-txt"><b>${s.title}</b>${s === next ? `<small>${s.sub}</small>${act[s.id]}` : ''}</div>
+        </li>`).join('')}
+      </ol>
+    </div>`;
+  return true;
+}
+
+// 카드 결제가 3일 안에 있으면 칩으로 알려 준다. 그날 잔고가 모자라면 경고색.
+function _renderCardBillChip(fc) {
+  const chipsEl = document.getElementById('home-chips');
+  if (!chipsEl) return;
+  chipsEl.querySelector('[data-chip="card"]')?.remove();
+  const bills = upcomingCardBills(fc, 3);
+  if (!bills.length) return;
+  const first = bills[0];
+  const sameDay = bills.filter((b) => b.daysUntil === first.daysUntil);
+  const total = sameDay.reduce((s, b) => s + b.amt, 0);
+  const short = first.balanceAfter < 0 || (state.dangerLine > 0 && first.balanceAfter < state.dangerLine);
+  const who = sameDay.length > 1 ? `카드 ${sameDay.length}장` : escapeHtml(first.name);
+  const amt = `${sameDay.some((b) => b.estimate) ? '약 ' : ''}${fmtShort(total)}`;
+  const chip = document.createElement('span');
+  chip.className = `info-chip${short ? ' warning' : ''}`;
+  chip.dataset.chip = 'card';
+  chip.style.cursor = 'pointer';
+  chip.innerHTML = `${icon('card', 15)} ${ddayText(first.daysUntil)} ${who} ${amt}`;
+  const streak = chipsEl.querySelector('#streak-chip-home');
+  streak ? streak.after(chip) : chipsEl.prepend(chip);
+  chipsEl.style.display = 'flex';
 }
 
 // ════════════════════════════════════════════════════════

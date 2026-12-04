@@ -12,6 +12,7 @@ import { getGeminiKey, setGeminiKey, hasGeminiKey, getHomeInsight, getLedgerAnal
 import { ASSET_TYPES, ASSET_PURPOSES, PURPOSE_COLORS } from './assets';
 import { setMonthBudget, getMonthBudget, getMonthActual } from './budget';
 import { computeStreak } from './streak';
+import { markForecastSeen } from './onboard';
 import { exitAltSpace } from './space';
 import { icon, catIcon, subIcon, groupIcon } from './money/icons';
 import { classify, learnHistory, merchantKey } from './bankImport';
@@ -115,6 +116,7 @@ function renderSectionSwitch(page: string, pageEl: HTMLElement) {
 export function navigate(page, _btn?) {
   exitAltSpace(); // 자금 화면으로 이동하면 건강, 성장 공간에서 빠져나온다
   if (!PAGE_MAP[page]) page = 'home';
+  if (page === 'forecast') markForecastSeen();
   const prevIdx = groupOf(_curNavPage);
   const nextIdx = groupOf(page);
   _curNavPage = page;
@@ -136,6 +138,7 @@ export function navigate(page, _btn?) {
   const tab = NAV_GROUPS[nextIdx]?.tab;
   if (tab) document.querySelector(`#bottom-nav .nav-btn[data-page="${tab}"]`)?.classList.add('active');
 
+  if (page === 'home') document.dispatchEvent(new Event('onboard:refresh'));
   if (page === 'forecast') renderModule.renderForecast();
   if (page === 'ledger') renderModule.renderLedger();
   if (page === 'report') renderModule.renderReport();

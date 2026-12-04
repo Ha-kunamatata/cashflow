@@ -121,10 +121,10 @@ export function buildForecast(
         // 이 달 카드값을 직접 넣었으면, 생활비 추정 중 이 카드 몫은 빼야 두 번 세지 않는다
         typedShare += est.cardMonthly[card.id] / monthlyEst;
       }
-      if (dom !== card.payDay) continue;
+      if (effectiveDay(card.payDay, d.getFullYear(), d.getMonth()) !== dom) continue;
       if (amt > 0) {
         expense += amt;
-        events.push({ name: card.name + ' 변동지출', amt, type: 'expense' });
+        events.push({ name: card.name + ' 변동지출', amt, type: 'expense', cardId: card.id });
       } else if (est && ym > curYm && !(typed > 0) && est.cardBill[card.id] > 0) {
         // 카드값만 넣어 쓰는 카드: 아직 안 넣은 달은 지난 카드값으로 채운다
         const v = est.cardBill[card.id];
