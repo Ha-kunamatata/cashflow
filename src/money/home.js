@@ -238,7 +238,9 @@ export function renderHome() {
 
   const warningEl = document.getElementById('balance-warning');
   if (warningEl) {
-    const show = o && o.level !== 'ok';
+    // 아래 잔고 진단 카드가 같은 이야기를 (누를 수 있게) 하므로, 그 카드가 보이면 히어로 줄은 숨긴다
+    const outlookCard = !!document.getElementById('alert-banner');
+    const show = o && o.level !== 'ok' && !outlookCard;
     warningEl.style.display = show ? 'flex' : 'none';
     const warningText = document.getElementById('balance-warning-text');
     if (warningText && show) {
