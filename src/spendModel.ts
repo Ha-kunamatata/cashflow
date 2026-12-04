@@ -70,7 +70,7 @@ export function fixedMatcher(entries: Entry[], type: 'expense' | 'income' = 'exp
 }
 
 /** 이 지출이 생활비 추정에 들어가는가 */
-function isVariable(it: LedgerItem, isFixed: (it: LedgerItem) => boolean) {
+export function isVariable(it: LedgerItem, isFixed: (it: LedgerItem) => boolean) {
   return it.type === 'expense' && !NON_SPENDING.has(it.category) && !isFixed(it);
 }
 
