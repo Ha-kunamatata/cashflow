@@ -54,6 +54,8 @@ describe('monthReview', () => {
       goals: [{ name: '토익', maxScore: 990, scores: [{ date: '2026-10-10', score: 700 }, { date: '2026-11-15', score: 760 }] }],
     } as unknown as GrowthData;
     const r = buildMonthReview(2026, 10, null, null, null, health, growth);
+    const withLog = buildMonthReview(2026, 10, null, null, null, null, { ...growth, reviewLog: [{ d: '2026-11-01', g: 'g' }, { d: '2026-11-02', g: 'a' }] } as GrowthData);
+    expect(withLog.growth).toMatchObject({ reviews: 2, recall: null });
     expect(r.health).toMatchObject({ workoutDays: 2, liftDays: 2, liftVolume: 1625, prMoves: ['스쿼트'] });
     expect(r.growth).toMatchObject({ reviews: 10, recall: 0.9, exam: { name: '토익', score: 760, max: 990, change: 60 } });
     const t = monthTiles(r, false, fmt);

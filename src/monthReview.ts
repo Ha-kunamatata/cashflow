@@ -132,10 +132,10 @@ export function buildMonthReview(
     const first = days[0], last = days[days.length - 1];
     const booksDone = (growth.books || []).filter((b) => b.status === 'done' && b.finishedOn && b.finishedOn >= first && b.finishedOn <= last).length;
     let reviews = 0, kept = 0;
-    for (const c of growth.cards || []) {
-      for (const l of c.history || []) {
-        if (l.d >= first && l.d <= last) { reviews++; if (l.g !== 'a') kept++; }
-      }
+    // 복습 기록(reviewLog)이 있으면 그걸, 없으면 카드마다 남은 최근 채점을 센다
+    const logs = growth.reviewLog?.length ? growth.reviewLog : (growth.cards || []).flatMap((c) => c.history || []);
+    for (const l of logs) {
+      if (l.d >= first && l.d <= last) { reviews++; if (l.g !== 'a') kept++; }
     }
     const exam = examIn(growth, first, last);
     if (minutes || booksDone || reviews || exam) {
