@@ -212,13 +212,6 @@ body[data-theme="warm"] .balance-amount.danger { color: #F2B8A8; }
 body[data-theme] .balance-insight-text, body[data-theme] #balance-insight { color: var(--c-hero-sub); font-size: 13.5px; }
 body[data-theme] .balance-hidden-mask span, body[data-theme] .balance-mask-dot { background: var(--c-hero-line); }
 body[data-theme] .balance-eye-btn { background: transparent; border: 0; color: var(--c-hero-sub); }
-body[data-theme] .hero-month-stats, body[data-theme] .hero-stats-row {
-  background: transparent; border: 0; box-shadow: none; padding: 0; margin-top: 14px;
-}
-body[data-theme] .hero-stat-lbl { color: var(--c-hero-sub); font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
-body[data-theme] .hero-stat-val { font-size: 16px; font-weight: 700; letter-spacing: -.3px; color: var(--c-hero-text); }
-body[data-theme] .hero-stat-val.green, body[data-theme] .hero-stat-val.pos { color: var(--c-hero-pos); }
-body[data-theme] .hero-stat-divider, body[data-theme] .hero-stat + .hero-stat { border-color: var(--c-hero-line); }
 body[data-theme] .balance-warning { background: transparent; color: var(--c-warn); border: 0; padding: 8px 0 0; }
 body[data-theme] .balance-card .btn, body[data-theme] .balance-edit-btn, body[data-theme] #btn-open-balance-edit {
   background: transparent; color: var(--c-hero-sub); border: 1px solid var(--c-hero-line); box-shadow: none;
@@ -318,8 +311,6 @@ body[data-theme] .balance-card {
   --green2: var(--c-hero-pos); --red2: var(--c-hero-text); --text: var(--c-hero-text);
   --text2: var(--c-hero-sub); --text3: var(--c-hero-sub); --accent2: var(--c-hero-text);
 }
-body[data-theme] .hero-stat-sep { background: var(--c-hero-line); }
-body[data-theme] .hero-stat-item { text-align: left; }
 body[data-theme] .balance-card-edit-chip {
   display: inline-flex; margin-top: 14px; padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
   background: var(--c-hero-line); color: var(--c-hero-text); border: 0; box-shadow: none;
@@ -354,17 +345,6 @@ body[data-theme] .alert-banner { display: flex; gap: 8px; align-items: flex-star
 .recap-note b { color: var(--c-text); }
 
 /* 주간 날짜 띠 */
-body[data-theme] .week-strip { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 18px; box-shadow: none; }
-body[data-theme="clean"] .week-strip { border-color: transparent; }
-body[data-theme] .week-strip-day { border-color: var(--c-line); background: transparent; }
-body[data-theme] .week-strip-day.today { background: transparent; }
-body[data-theme] .week-strip-name { color: var(--c-text3) !important; font-weight: 600; }
-body[data-theme] .week-strip-date { color: var(--c-text); font-weight: 700; }
-body[data-theme] .week-strip-date.today { background: var(--c-accent); color: var(--c-on-accent); box-shadow: none; }
-body[data-theme] .week-strip-day.future .week-strip-date { color: var(--c-text4); }
-body[data-theme] .week-strip-amt { color: var(--c-text3); font-weight: 600; }
-body[data-theme] .week-strip-dot.exp { background: var(--c-neg); }
-body[data-theme] .week-strip-dot.inc { background: var(--c-pos); }
 
 /* 다가오는 입출금 */
 body[data-theme] .event-row { border-bottom: 1px solid var(--c-line); }

@@ -1317,23 +1317,3 @@ export function restBar(r: T.RestTimer, left: number) {
     <span class="prog" aria-hidden="true"><span class="hl-rest-fill" style="width:${Math.max(0, Math.min(100, (1 - left / r.dur) * 100))}%"></span></span>
   </div>`;
 }
-
-/** 자금 홈에 넣는 오늘의 건강 요약 위젯 */
-export function homeWidget(h: HealthData) {
-  const t = D.today();
-  const c = A.dayCompletion(h, t);
-  const goal = h.profile.waterGoal || 8;
-  const series = A.weightSeries(h);
-  const latest = series[series.length - 1];
-  const prog = A.goalProgress(h, series);
-  return `
-    <button class="hl-home-widget" data-hact="open-health" aria-label="건강으로 이동">
-      ${dailyRings(h, t, 64)}
-      <span class="txt">
-        <span class="ttl">오늘의 건강</span>
-        <span class="row">${h.weights[t] != null ? `${kg(h.weights[t])}kg` : latest ? `오늘 기록 전, 최근 ${kg(latest.w)}kg` : '체중 기록 전'}${prog ? `, 목표까지 ${Math.round(prog.ratio * 100)}%` : ''}</span>
-        <span class="row">${c.scheduled ? `운동 ${c.done}/${c.scheduled}` : '운동 쉬는 날'}, 물 ${h.water[t] || 0}/${goal}잔</span>
-      </span>
-      <span class="go">${icon('right')}</span>
-    </button>`;
-}

@@ -65,6 +65,22 @@ export function monthDays(year: number, month: number): string[] {
   return Array.from({ length: n }, (_, i) => `${year}-${pad(month + 1)}-${pad(i + 1)}`);
 }
 
+/** 첫날부터 끝날까지 (둘 다 포함) 날짜 목록 */
+export function rangeDays(first: string, last: string): string[] {
+  const out: string[] = [];
+  const [y, m, d] = first.split('-').map(Number);
+  for (let i = 0; ; i++) {
+    const t = new Date(y, m - 1, d + i);
+    const k = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+    if (k > last) break;
+    out.push(k);
+  }
+  return out;
+}
+
+/** 기간 결산: 돈, 몸, 머리. 달이든 주든 날짜 범위만 주면 된다 */
+export type PeriodReview = Pick<MonthReview, 'money' | 'health' | 'growth'> & { first: string; last: string };
+
 export function buildMonthReview(
   year: number,
   month: number,
@@ -75,6 +91,20 @@ export function buildMonthReview(
   growth: GrowthData | null,
 ): MonthReview {
   const days = monthDays(year, month);
+  const { money, health: h, growth: g } = buildPeriodReview(days[0], days[days.length - 1], cf, prevCf, ledger, health, growth);
+  return { year, month, money, health: h, growth: g };
+}
+
+export function buildPeriodReview(
+  first: string,
+  last: string,
+  cf: CashflowLite | null,
+  prevCf: CashflowLite | null,
+  ledger: LedgerData | null,
+  health: HealthForReview | null,
+  growth: GrowthData | null,
+): PeriodReview {
+  const days = rangeDays(first, last);
 
   let money: MonthMoney | null = null;
   if (cf && (cf.income > 0 || cf.expense > 0)) {
@@ -116,7 +146,7 @@ export function buildMonthReview(
         sleepAvg: sleepN ? sleepSum / sleepN : null,
         liftDays,
         liftVolume: Math.round(liftVolume),
-        prMoves: prMovesIn(lifts, days[0], days[days.length - 1]),
+        prMoves: prMovesIn(lifts, first, last),
       };
     }
   }
@@ -129,7 +159,6 @@ export function buildMonthReview(
       minutes += m;
       if (m > 0) studyDays++;
     }
-    const first = days[0], last = days[days.length - 1];
     const booksDone = (growth.books || []).filter((b) => b.status === 'done' && b.finishedOn && b.finishedOn >= first && b.finishedOn <= last).length;
     let reviews = 0, kept = 0;
     // 복습 기록(reviewLog)이 있으면 그걸, 없으면 카드마다 남은 최근 채점을 센다
@@ -143,10 +172,10 @@ export function buildMonthReview(
     }
   }
 
-  return { year, month, money, health: healthOut, growth: growthOut };
+  return { first, last, money, health: healthOut, growth: growthOut };
 }
 
-/** 이달 추정 1RM이 그 전 최고보다 높은 종목 */
+/** 기간 안의 추정 1RM이 그 전 최고보다 높은 종목 */
 function prMovesIn(lifts: Record<string, LiftLite[]>, first: string, last: string): string[] {
   const before = new Map<string, number>(), during = new Map<string, number>();
   for (const [d, ls] of Object.entries(lifts)) {

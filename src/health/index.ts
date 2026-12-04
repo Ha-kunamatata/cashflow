@@ -196,10 +196,27 @@ function drawStats() {
   }
 }
 
+/** 자금 홈 대시보드(money/dash.ts)에 건강 기록이 바뀌었다고 알린다 */
 export function renderHomeWidget() {
-  const el = $('home-health-widget');
-  if (!el) return;
-  el.innerHTML = loggedIn ? V.homeWidget(h()) : '';
+  document.dispatchEvent(new Event('dash:refresh'));
+}
+
+/** 홈 대시보드에서: 건강 공간의 한 탭으로 바로 */
+export function openHealth(tab: V.Tab) {
+  if (!loggedIn) return;
+  ui.date = D.today();
+  setSpace('health');
+  setTab(tab);
+}
+
+/** 홈 대시보드에서: 오늘 진행 중인 근력 루틴 (없으면 null) */
+export function healthRunInfo(): { name: string; done: number; total: number } | null {
+  const run = loadRun();
+  if (!run) return null;
+  const routine = h().routines.find((x) => x.id === run.id);
+  if (!routine) return null;
+  const progress = T.routineProgress(routine, h().lifts?.[run.date] || []);
+  return { name: routine.name, done: progress.reduce((a, p) => a + p.done, 0), total: T.routineSetCount(routine) };
 }
 
 function setTab(tab: V.Tab) {
@@ -906,7 +923,7 @@ export function initHealth() {
   paintRest();
   document.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
-    if (t.closest('#page-health, #health-nav, #home-health-widget, #hl-rest')) onClick(e);
+    if (t.closest('#page-health, #health-nav, #hl-rest')) onClick(e);
   });
   const page = $('page-health');
   page?.addEventListener('input', onInput);

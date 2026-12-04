@@ -10,84 +10,15 @@ import { computeStreak } from '../streak';
 import { today, dateKey, yyyymm, p2, fmtFull, fmtShort, fmtSigned, animateNumber, escapeHtml } from '../utils';
 import { state, save } from '../state';
 import { buildForecast } from '../forecast';
-import { upcomingCardBills, ddayText } from '../cardBills';
-import { upcomingLoanPayments } from '../loans';
 import { onboardSteps, onboardActive, sawForecast } from '../onboard';
 import { getCashOutlook, outlookHeadline } from './forecast';
 import { isBalanceHidden, applyBalanceVisibility } from '../balanceMask';
-import { paceAlerts, unusualPayments } from '../insights';
+import { unusualPayments } from '../insights';
 import { fixedMatcher } from '../spendModel';
 import { yearReviewBanner } from './yearReview';
+import { renderHomeReviewEntry } from './review';
 import { getLedgerDay, getLedgerMonth, getMonthCashflow } from './ledgerData';
-
-// 주간 요약 카드
-// ════════════════════════════════════════════════════════
-function _getWeekExpense(offsetWeeks) {
-  const now = today();
-  const dow = now.getDay();
-  const diffToMon = dow === 0 ? -6 : 1 - dow;
-  const monday = new Date(now);
-  monday.setDate(now.getDate() + diffToMon + offsetWeeks * 7);
-  monday.setHours(0, 0, 0, 0);
-  let total = 0;
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    if (d > now) break;
-    const dk = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
-    total += (state.ledgerData?.[dk] || [])
-      .filter(it => it.type === 'expense')
-      .reduce((s, it) => s + it.amount, 0);
-  }
-  return total;
-}
-
-
-
-
-
-
-// ════════════════════════════════════════════════════════
-// 이번 주 가로 날짜 스트립 (뱅크샐러드 시그니처)
-// ════════════════════════════════════════════════════════
-function renderWeekStrip() {
-  const el = document.getElementById('home-week-strip');
-  if (!el) return;
-  const now = today();
-  const dow = now.getDay();
-  const diffToMon = dow === 0 ? -6 : 1 - dow;
-  const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
-
-  const days = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(now);
-    d.setDate(now.getDate() + diffToMon + i);
-    const dk = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
-    const items = state.ledgerData?.[dk] || [];
-    const exp = items.filter(i => i.type === 'expense').reduce((s, i) => s + i.amount, 0);
-    const inc = items.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
-    const isToday = dk === dateKey(now);
-    const isFuture = d > now;
-    days.push({ d, dk, exp, inc, isToday, isFuture, dayName: dayNames[d.getDay()], dowIdx: d.getDay() });
-  }
-
-  el.innerHTML = `<div class="week-strip">
-    ${days.map(day => {
-      const isWeekend = day.dowIdx === 0 || day.dowIdx === 6;
-      const hasTx = day.exp > 0 || day.inc > 0;
-      return `<div class="week-strip-day ${day.isToday ? 'today' : ''} ${day.isFuture ? 'future' : ''}" data-dk="${day.dk}">
-        <div class="week-strip-name" style="color:${isWeekend ? 'var(--accent2)' : ''}">${day.dayName}</div>
-        <div class="week-strip-date ${day.isToday ? 'today' : ''}">${day.d.getDate()}</div>
-        ${hasTx ? `<div class="week-strip-dots">
-          ${day.exp > 0 ? '<span class="week-strip-dot exp"></span>' : ''}
-          ${day.inc > 0 ? '<span class="week-strip-dot inc"></span>' : ''}
-        </div>` : '<div class="week-strip-dots"></div>'}
-        ${day.exp > 0 && !day.isFuture ? `<div class="week-strip-amt">${fmtShort(day.exp)}</div>` : '<div class="week-strip-amt"></div>'}
-      </div>`;
-    }).join('')}
-  </div>`;
-}
-
+import { renderDash, initDash } from './dash';
 
 // ════════════════════════════════════════════════════════
 // 홈
@@ -98,6 +29,7 @@ function _isFreshStart() {
 }
 
 export function renderHome() {
+  initDash();
   const yrEl = document.getElementById('home-yr-banner');
   if (yrEl) { try { yrEl.innerHTML = yearReviewBanner('home'); } catch { yrEl.innerHTML = ''; } }
   const monthBadge = document.getElementById('hero-month-badge');
@@ -190,30 +122,6 @@ export function renderHome() {
           : '고정 지출 비중이 높아요. 지출 구조를 점검해보세요.';
   }
 
-  // ── 이번달 가계부 통계 (잔고 카드 내 3분할) ──────────────
-  const heroStatsEl = document.getElementById('hero-month-stats');
-  if (heroStatsEl) {
-    const cf = getMonthCashflow(today().getFullYear(), today().getMonth());
-    const mInc = cf.income, mExp = cf.expense;
-    heroStatsEl.innerHTML = `
-      <div class="hero-stats-row">
-        <div class="hero-stat-item">
-          <div class="hero-stat-lbl">이번 달 수입</div>
-          <div class="hero-stat-val pos">${fmtShort(mInc)}</div>
-        </div>
-        <div class="hero-stat-sep"></div>
-        <div class="hero-stat-item">
-          <div class="hero-stat-lbl">이번 달 지출</div>
-          <div class="hero-stat-val">${fmtShort(mExp)}</div>
-        </div>
-        <div class="hero-stat-sep"></div>
-        <div class="hero-stat-item">
-          <div class="hero-stat-lbl">저축률</div>
-          <div class="hero-stat-val">${cf.savingsRate === null ? '—' : cf.savingsRate + '%'}</div>
-        </div>
-      </div>`;
-  }
-
   // ── 정보 칩 (월급 D-Day, 할부 종료 임박, 예산 여유) ──────
   const chipsEl = document.getElementById('home-chips');
   if (chipsEl) {
@@ -298,16 +206,15 @@ export function renderHome() {
     fillEl.style.background = pct >= 100 ? 'var(--red2)' : pct >= 80 ? 'var(--orange)' : 'var(--green2)';
   }
 
-  renderWeekStrip();
+  renderDash();
   renderHomeBudgetBars();
   _renderMonthlyRecap();
+  try { renderHomeReviewEntry(); } catch { /* 결산 카드는 없어도 홈은 그린다 */ }
 
   // ── 하우스 레벨 & 스트릭 ───────────────────────────────
   renderStreak();
 
   const fc = buildForecast(365);
-  _renderCardBillChip(fc);
-  _renderLoanChip();
   const hasPlan = (state.entries || []).length > 0 && !_isFreshStart();
   const o = hasPlan ? getCashOutlook() : null;
 
@@ -480,10 +387,10 @@ function _renderMonthlyRecap() {
         <div><span>저축률</span><b>${savRate}%</b></div>
       </div>
       ${topCat ? `<p class="recap-note">가장 많이 쓴 곳은 <b>${escapeHtml(topCat[0])}</b>, ${fmtShort(topCat[1])}이에요</p>` : ''}
-      <button type="button" class="recap-share" id="btn-share-recap">${icon('upload', 16)}이미지로 공유하기</button>
+      <button type="button" class="recap-share" id="btn-share-recap">${icon('chart', 16)}결산 자세히 보기</button>
     </div>`;
   document.getElementById('btn-share-recap')?.addEventListener('click', () => {
-    void import('./monthShare').then((m) => m.openMonthShare(prevY, prevM));
+    void import('./review').then((m) => m.openReview({ kind: 'month', year: prevY, month: prevM }));
   });
   document.getElementById('btn-close-recap')?.addEventListener('click', () => {
     markSeen();
@@ -555,51 +462,6 @@ function _renderOnboard() {
   return true;
 }
 
-// 카드 결제가 3일 안에 있으면 칩으로 알려 준다. 그날 잔고가 모자라면 경고색.
-function _renderCardBillChip(fc) {
-  const chipsEl = document.getElementById('home-chips');
-  if (!chipsEl) return;
-  chipsEl.querySelector('[data-chip="card"]')?.remove();
-  const bills = upcomingCardBills(fc, 3);
-  if (!bills.length) return;
-  const first = bills[0];
-  const sameDay = bills.filter((b) => b.daysUntil === first.daysUntil);
-  const total = sameDay.reduce((s, b) => s + b.amt, 0);
-  const short = first.balanceAfter < 0 || (state.dangerLine > 0 && first.balanceAfter < state.dangerLine);
-  const who = sameDay.length > 1 ? `카드 ${sameDay.length}장` : escapeHtml(first.name);
-  const amt = `${sameDay.some((b) => b.estimate) ? '약 ' : ''}${fmtShort(total)}`;
-  const chip = document.createElement('span');
-  chip.className = `info-chip${short ? ' warning' : ''}`;
-  chip.dataset.chip = 'card';
-  chip.style.cursor = 'pointer';
-  chip.innerHTML = `${icon('card', 15)} ${ddayText(first.daysUntil)} ${who} ${amt}`;
-  const streak = chipsEl.querySelector('#streak-chip-home');
-  streak ? streak.after(chip) : chipsEl.prepend(chip);
-  chipsEl.style.display = 'flex';
-}
-
-// 대출 상환이 3일 안에 있으면 칩으로 알려 준다. 누르면 대출 화면으로 간다.
-function _renderLoanChip() {
-  const chipsEl = document.getElementById('home-chips');
-  if (!chipsEl) return;
-  chipsEl.querySelector('[data-chip="loan"]')?.remove();
-  let ups = [];
-  try { ups = upcomingLoanPayments(state.loans, state.ledgerData, today(), 3); } catch { ups = []; }
-  if (!ups.length) return;
-  const first = ups[0];
-  const sameDay = ups.filter((u) => u.dk === first.dk);
-  const total = sameDay.reduce((s, u) => s + u.payment, 0);
-  const who = sameDay.length > 1 ? `대출 ${sameDay.length}건` : `${escapeHtml(first.name)} 상환`;
-  const chip = document.createElement('span');
-  chip.className = 'info-chip';
-  chip.dataset.chip = 'loan';
-  chip.style.cursor = 'pointer';
-  chip.innerHTML = `${icon('bank', 15)} ${ddayText(first.daysUntil)} ${who} ${fmtShort(total)}`;
-  const after = chipsEl.querySelector('[data-chip="card"]') || chipsEl.querySelector('#streak-chip-home');
-  after ? after.after(chip) : chipsEl.prepend(chip);
-  chipsEl.style.display = 'flex';
-}
-
 // ════════════════════════════════════════════════════════
 // 홈 예산 진행 바 위젯
 // ════════════════════════════════════════════════════════
@@ -612,7 +474,7 @@ export function renderHomeBudgetBars() {
   const actual = getMonthActual(state.ledgerData, now.getFullYear(), now.getMonth());
 
   const cats = Object.keys(budget).filter(c => budget[c] > 0);
-  const pace = _paceHtml(now) + _unusualHtml(now);
+  const pace = _unusualHtml(now); // 예산 페이스 경고는 맨 위 '오늘 할 일'로 옮겼다
   if (!cats.length) {
     el.innerHTML = pace + `
       <button type="button" class="card empty-cta" id="home-budget-widget-card">
@@ -672,25 +534,6 @@ export function renderHomeBudgetBars() {
 }
 
 
-
-/** 평소보다 빨리 쓰고 있는 카테고리 경고 (지난 3개월 같은 날짜 기준) */
-function _paceHtml(now) {
-  let alerts = [];
-  try { alerts = paceAlerts(state.ledgerData, now); } catch { alerts = []; }
-  if (!alerts.length) return '';
-  const top = alerts.slice(0, 2);
-  const rows = top.map(a => {
-    const why = a.usual > 0
-      ? `평소 이맘때 ${fmtShort(a.usual)}, 지금 ${fmtShort(a.spent)} (${Math.round(a.ratio * 10) / 10}배)`
-      : `평소엔 거의 안 쓰는데 이번 달 ${fmtShort(a.spent)}`;
-    return `<li>${catIcon(a.category, '', 'expense', 18)}<span class="pace-txt"><b>${escapeHtml(a.category)}</b><span>${why}</span></span></li>`;
-  }).join('');
-  return `<div class="card pace-card" role="status">
-    <div class="pace-head">${icon('alert', 16)}<span>평소보다 빨리 쓰고 있어요</span></div>
-    <ul>${rows}</ul>
-    ${alerts.length > 2 ? `<div class="pace-more">외 ${alerts.length - 2}개 카테고리</div>` : ''}
-  </div>`;
-}
 
 /** 최근 7일 중 그 카테고리 평소 금액보다 훨씬 큰 결제 */
 function _unusualHtml(now) {

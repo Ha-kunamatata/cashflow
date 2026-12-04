@@ -203,10 +203,21 @@ function render() {
   syncTick();
 }
 
+/** 자금 홈 대시보드(money/dash.ts)에 성장 기록이 바뀌었다고 알린다 */
 function renderHomeWidget() {
-  const el = $('home-growth-widget');
-  if (!el) return;
-  el.innerHTML = loggedIn ? V.homeWidget(g()) : '';
+  document.dispatchEvent(new Event('dash:refresh'));
+}
+
+/** 홈 대시보드에서: 성장 공간의 한 탭으로, 또는 오늘 복습을 바로 시작 */
+export function openGrowth(tab: V.Tab | 'review') {
+  if (!loggedIn) return;
+  setSpace('growth');
+  if (tab !== 'review') { setTab(tab); return; }
+  setTab('today');
+  const ids = C.reviewQueue(g(), D.today()).map((c) => c.id);
+  if (!ids.length) return;
+  ui.review = { ids, i: 0, shown: false, counts: { again: 0, hard: 0, good: 0 }, graded: [] };
+  render();
 }
 
 function setTab(tab: V.Tab) {
@@ -870,7 +881,7 @@ export function initGrowth() {
   registerSpace('growth', { page: 'page-growth', nav: 'growth-nav', enter: () => setTab(ui.tab) });
   document.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
-    if (t.closest('#page-growth, #growth-nav, #home-growth-widget')) onClick(e);
+    if (t.closest('#page-growth, #growth-nav')) onClick(e);
   });
   const page = $('page-growth');
   page?.addEventListener('change', onChange);

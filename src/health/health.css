@@ -49,22 +49,6 @@ body.light-theme .space-switch { background: rgba(15,23,42,.05); border-color: r
 .space-switch button[data-space="health"].on { background: var(--hl-good); box-shadow: 0 4px 14px rgba(47,191,79,.3); }
 @media (max-width: 380px) { .space-switch button { padding: 6px 8px; font-size: 12px; } }
 
-/* ── 자금 홈 위젯 ── */
-#home-health-widget:empty { display: none; }
-#home-health-widget { margin-bottom: 10px; }
-.hl-home-widget {
-  width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;
-  padding: 12px 14px; border-radius: var(--card-r, 20px); cursor: pointer; font: inherit; color: var(--text);
-  background: var(--bg2); border: 1px solid var(--border);
-  transition: transform .15s var(--hl-ease), border-color .2s;
-}
-.hl-home-widget:hover { border-color: var(--hl-good); }
-.hl-home-widget:active { transform: scale(.985); }
-.hl-home-widget .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.hl-home-widget .ttl { font-weight: 900; font-size: 14px; }
-.hl-home-widget .row { font-size: 12.5px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hl-home-widget .go { color: var(--text3); }
-
 /* ── 페이지 ── */
 :is(#page-health, #page-growth) { max-width: 720px; }
 #health-root { padding-bottom: 12px; }
