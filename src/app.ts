@@ -60,6 +60,7 @@ import {
   resetState,
   validateState,
 } from './state';
+import { migrateCategoryNames } from './categoryNames';
 
 import {
   renderAll,
@@ -849,9 +850,12 @@ if (!isDemo()) initAuth(
     // 폐기한다 (다른 계정 세션에 잘못 섞여 들어가는 것을 방지).
     if (myGeneration !== authGeneration) return;
 
+    // 클라우드에 예전 분류 이름(가운데 점)이 남아 있으면 고친 뒤 다시 올린다
+    let renamedCats = false;
     if (cloud) {
       if (validateState(cloud)) {
         Object.assign(state, cloud);
+        renamedCats = migrateCategoryNames(state);
         localStorage.setItem('cashflow_v21', JSON.stringify(state));
       } else {
         console.warn('클라우드 데이터 검증 실패 — 병합을 건너뜁니다.', cloud);
@@ -863,6 +867,7 @@ if (!isDemo()) initAuth(
     ensureStateFields();
     migrateLedger();
     syncLedgerToBalance();
+    if (renamedCats) save();
 
     // 첫 실행 안내: 클라우드에 아무것도 없던 새 계정만. 불러오기에 실패했을 수도 있는 오프라인은 다음에 정한다.
     if (cloud || navigator.onLine) {
@@ -906,8 +911,9 @@ if (!isDemo()) initAuth(
       const localTheme = state.theme; // 테마는 기기별 설정 유지
       Object.assign(state, cloudData);
       state.theme = localTheme;
-      ensureStateFields();
-      localStorage.setItem('cashflow_v21', JSON.stringify(state));
+      // 예전 버전이 예전 분류 이름으로 저장했으면 고쳐서 다시 올린다
+      if (ensureStateFields()) save();
+      else localStorage.setItem('cashflow_v21', JSON.stringify(state));
       applyTheme();
       renderAll();
       showBadge('다른 기기에서 업데이트됨');

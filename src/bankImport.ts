@@ -7,6 +7,7 @@
 // 브라우저와 Node(테스트) 양쪽에서 돌도록 DOM 없이 작성했다.
 // ════════════════════════════════════════════════════════
 import type { EntryType, LedgerData, Entry } from './types';
+import { normalizeCategoryName } from './categoryNames';
 
 export interface BankTx {
   date: string; // YYYY-MM-DD
@@ -489,29 +490,29 @@ const KEYWORDS: [RegExp, string][] = [
   [/주점|호프|포차|이자카야|와인|맥주|BAR|펍|PUB/, '술'],
   [/맥도날드|버거킹|롯데리아|KFC|맘스터치|서브웨이|김밥|치킨|피자|국밥|분식|도미노|BHC|BBQ|교촌|굽네|아웃백|빕스|식당|한식|중식|일식|양식|고기|횟집|족발|보쌈|떡볶이|본죽|냉면|칼국수|짬뽕|반점|스시|초밥|라멘|쌀국수|샐러드|버거|돈까스|갈비|삼겹|푸드|FOOD|레스토랑|뷔페|도시락|한솥/, '외식'],
   [/택시|카카오T|카카오모빌리티|우티|UTAXI|타다|아이엠택시/, '택시'],
-  [/대한항공|아시아나|제주항공|진에어|티웨이|에어부산|에어서울|코레일|KTX|SRT|에스알|고속버스|시외버스|항공/, '항공·기차'],
+  [/대한항공|아시아나|제주항공|진에어|티웨이|에어부산|에어서울|코레일|KTX|SRT|에스알|고속버스|시외버스|항공/, '항공, 기차'],
   [/교통|티머니|T-MONEY|캐시비|지하철|버스|따릉이|킥보드|씽씽|지쿠/, '대중교통'],
   [/주유|SK에너지|GS칼텍스|S-OIL|에쓰오일|오일뱅크|알뜰주유|충전소|OIL/, '주유'],
   [/주차|파킹|PARKING|하이패스|도로공사|통행료/, '주차'],
   [/넷플릭스|NETFLIX|유튜브|YOUTUBE|웨이브|티빙|TVING|디즈니|쿠팡플레이|왓챠|멜론|지니뮤직|스포티파이|SPOTIFY|애플뮤직|APPLE\.COM|ICLOUD|CHATGPT|OPENAI|NOTION|네이버플러스|와우멤버십|구독|멤버십/, '구독'],
   [/교보문고|영풍문고|알라딘|YES24|예스24|리디|밀리의서재|서점|문고/, '도서'],
-  [/하이마트|전자랜드|삼성전자|LG전자|애플스토어|APPLE STORE|이케아|IKEA|한샘|오늘의집|가구/, '가전·가구'],
+  [/하이마트|전자랜드|삼성전자|LG전자|애플스토어|APPLE STORE|이케아|IKEA|한샘|오늘의집|가구/, '가전, 가구'],
   [/다이소|생활용품|모던하우스|자주|JAJU/, '생활용품'],
-  [/유니클로|UNIQLO|자라|ZARA|H&M|탑텐|스파오|나이키|NIKE|아디다스|ADIDAS|무신사|29CM|에이블리|지그재그|신발|의류/, '의류·잡화'],
-  [/올리브영|아리따움|시코르|미용실|헤어|HAIR|네일|바버|왁싱|피부관리/, '미용·뷰티'],
+  [/유니클로|UNIQLO|자라|ZARA|H&M|탑텐|스파오|나이키|NIKE|아디다스|ADIDAS|무신사|29CM|에이블리|지그재그|신발|의류/, '의류, 잡화'],
+  [/올리브영|아리따움|시코르|미용실|헤어|HAIR|네일|바버|왁싱|피부관리/, '미용, 뷰티'],
   [/동물병원|펫|PET|애견|고양이|반려/, '반려동물'],
   [/약국/, '약국'],
   [/병원|의원|치과|한의원|클리닉|정형외과|내과|피부과|안과|소아과|이비인후과|산부인과|의료|검진/, '병원'],
-  [/헬스|피트니스|FITNESS|필라테스|요가|크로스핏|클라이밍|수영|GYM|체육관|골프/, '운동·헬스'],
+  [/헬스|피트니스|FITNESS|필라테스|요가|크로스핏|클라이밍|수영|GYM|체육관|골프/, '운동, 헬스'],
   [/한국전력|한전|전기요금|도시가스|가스공사|가스요금|수도|상하수도|지역난방|난방공사/, '공과금'],
   [/관리비|아파트/, '관리비'],
-  [/SKT|SK텔레콤|KT\b|케이티|LGU|LG유플러스|유플러스|알뜰폰|헬로모바일|통신|인터넷|SK브로드밴드|브로드밴드|모바일/, '인터넷·통신'],
+  [/SKT|SK텔레콤|KT\b|케이티|LGU|LG유플러스|유플러스|알뜰폰|헬로모바일|통신|인터넷|SK브로드밴드|브로드밴드|모바일/, '인터넷, 통신'],
   [/국세|지방세|세무서|자동차세|재산세|과태료|범칙금|홈택스|위택스|세금/, '세금'],
   [/보험|생명|화재|손해|메리츠|라이나|AIA|처브/, '보험'],
-  [/적금|예금|증권|투자|청약|ISA|연금|펀드|키움|미래에셋|토스증권|저축/, '저축·투자'],
+  [/적금|예금|증권|투자|청약|ISA|연금|펀드|키움|미래에셋|토스증권|저축/, '저축, 투자'],
   [/호텔|HOTEL|모텔|숙박|에어비앤비|AIRBNB|야놀자|여기어때|아고다|AGODA|부킹닷컴|BOOKING|트립닷컴|리조트|펜션|면세/, '여행'],
-  [/CGV|메가박스|롯데시네마|영화|인터파크|티켓|공연|전시|미술관|박물관|노래방|코인노래|볼링|PC방|피씨방/, '문화·공연'],
-  [/스팀|STEAM|넥슨|넷마블|엔씨|NCSOFT|GOOGLE ?PLAY|구글플레이|앱스토어|APP ?STORE|닌텐도|NINTENDO|PLAYSTATION|게임/, '게임·앱'],
+  [/CGV|메가박스|롯데시네마|영화|인터파크|티켓|공연|전시|미술관|박물관|노래방|코인노래|볼링|PC방|피씨방/, '문화, 공연'],
+  [/스팀|STEAM|넥슨|넷마블|엔씨|NCSOFT|GOOGLE ?PLAY|구글플레이|앱스토어|APP ?STORE|닌텐도|NINTENDO|PLAYSTATION|게임/, '게임, 앱'],
   [/축의|조의|부의|경조/, '경조사'],
   [/선물하기|기프티콘|기프트|GIFT|꽃집|플라워/, '선물'],
   [/쿠팡|COUPANG|네이버페이|NAVERPAY|11번가|G마켓|지마켓|옥션|SSG|위메프|티몬|알리익스프레스|ALIEXPRESS|테무|TEMU|롯데온|AMAZON|아마존|백화점|아울렛|쇼핑|SHOP|스토어/, '쇼핑'],
@@ -543,7 +544,8 @@ export function learnHistory(ledger: LedgerData): Map<string, string> {
       const k = `${it.type}:${key}`;
       if (!counts.has(k)) counts.set(k, new Map());
       const m = counts.get(k)!;
-      m.set(it.category, (m.get(it.category) || 0) + 1);
+      const cat = normalizeCategoryName(it.category);
+      m.set(cat, (m.get(cat) || 0) + 1);
     }
   }
   const out = new Map<string, string>();
@@ -558,7 +560,7 @@ export function classify(
 ): { category: string; source: ImportRow['catSource']; note: string } {
   const key = merchantKey(desc);
   const ruleKey = `${type}:${key}`;
-  if (ctx.rules[ruleKey]) return { category: ctx.rules[ruleKey], source: 'rule', note: '' };
+  if (ctx.rules[ruleKey]) return { category: normalizeCategoryName(ctx.rules[ruleKey]), source: 'rule', note: '' };
   // 가맹점 키가 규칙 키를 포함하는 경우 (스타벅스 → 스타벅스강남)
   let best = '';
   for (const k of Object.keys(ctx.rules)) {
@@ -566,9 +568,9 @@ export function classify(
     const rk = k.slice(type.length + 1);
     if (rk.length >= 2 && key.includes(rk) && rk.length > best.length) best = rk;
   }
-  if (best) return { category: ctx.rules[`${type}:${best}`], source: 'rule', note: '' };
+  if (best) return { category: normalizeCategoryName(ctx.rules[`${type}:${best}`]), source: 'rule', note: '' };
   const hist = ctx.history.get(ruleKey);
-  if (hist) return { category: hist, source: 'history', note: '' };
+  if (hist) return { category: normalizeCategoryName(hist), source: 'history', note: '' };
 
   const upper = String(desc || '').toUpperCase();
   if (type === 'income') {
@@ -684,7 +686,7 @@ export function findRecurring(rows: ImportRow[], entries: Entry[]): RecurringSug
 export function entryCategoryFor(ledgerCat: string, type: EntryType): string {
   if (type === 'income') return ledgerCat === '월급' ? '월급' : '기타수입';
   if (ledgerCat === '보험') return '보험';
-  if (ledgerCat === '공과금' || ledgerCat === '관리비' || ledgerCat === '인터넷·통신') return '공과금';
+  if (ledgerCat === '공과금' || ledgerCat === '관리비' || ledgerCat === '인터넷, 통신') return '공과금';
   if (ledgerCat === '이체') return '카드';
   return '기타지출';
 }

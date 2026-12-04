@@ -154,7 +154,7 @@ describe('분류', () => {
     expect(classify('스타벅스 강남', 'expense', ctx).category).toBe('카페');
     expect(classify('배달의민족', 'expense', ctx).category).toBe('배달');
     expect(classify('GS25 역삼점', 'expense', ctx).category).toBe('식료품');
-    expect(classify('KT 통신요금', 'expense', ctx).category).toBe('인터넷·통신');
+    expect(classify('KT 통신요금', 'expense', ctx).category).toBe('인터넷, 통신');
     expect(classify('NETFLIX.COM', 'expense', ctx).category).toBe('구독');
     expect(classify('삼성카드 결제대금', 'expense', ctx)).toMatchObject({ category: '이체', note: '카드 대금' });
     expect(classify('홍길동', 'expense', ctx).category).toBe('이체');
@@ -163,10 +163,10 @@ describe('분류', () => {
     expect(classify('알수없는가게', 'expense', ctx)).toMatchObject({ category: '기타', source: 'default' });
   });
   it('사용자 규칙과 예전 기록이 먼저다', () => {
-    const ledger: LedgerData = { '2026-10-01': [{ id: '1', type: 'expense', category: '운동·헬스', amount: 1, memo: '동네가게' }] };
+    const ledger: LedgerData = { '2026-10-01': [{ id: '1', type: 'expense', category: '운동, 헬스', amount: 1, memo: '동네가게' }] };
     const c2 = { rules: { 'expense:스타벅스': '모임' }, history: learnHistory(ledger) };
     expect(classify('스타벅스 역삼점', 'expense', c2)).toMatchObject({ category: '모임', source: 'rule' });
-    expect(classify('동네가게', 'expense', c2)).toMatchObject({ category: '운동·헬스', source: 'history' });
+    expect(classify('동네가게', 'expense', c2)).toMatchObject({ category: '운동, 헬스', source: 'history' });
   });
 });
 

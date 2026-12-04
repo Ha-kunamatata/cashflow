@@ -69,12 +69,12 @@ export function icon(name, size = 18, stroke = 1.8) {
 // 세부 항목 → 아이콘
 const SUB_ICON = {
   '식료품': 'basket', '외식': 'fork', '배달': 'box', '카페': 'cup', '술': 'cup', '담배': 'dots',
-  '대중교통': 'bus', '주유': 'car', '주차': 'car', '택시': 'car', '항공·기차': 'plane',
-  '쇼핑': 'bag', '의류·잡화': 'bag', '생활용품': 'basket', '가전·가구': 'box', '도서': 'book', '구독': 'ticket',
-  '병원': 'pulse', '약국': 'pill', '운동·헬스': 'heart', '미용·뷰티': 'heart',
-  '공과금': 'bolt', '관리비': 'home', '인터넷·통신': 'wifi', '수리·인테리어': 'home',
-  '세금': 'bank', '보험': 'shield', '저축·투자': 'trend', '이체': 'swap',
-  '취미': 'palette', '여행': 'plane', '문화·공연': 'ticket', '게임·앱': 'game', '반려동물': 'paw',
+  '대중교통': 'bus', '주유': 'car', '주차': 'car', '택시': 'car', '항공, 기차': 'plane',
+  '쇼핑': 'bag', '의류, 잡화': 'bag', '생활용품': 'basket', '가전, 가구': 'box', '도서': 'book', '구독': 'ticket',
+  '병원': 'pulse', '약국': 'pill', '운동, 헬스': 'heart', '미용, 뷰티': 'heart',
+  '공과금': 'bolt', '관리비': 'home', '인터넷, 통신': 'wifi', '수리, 인테리어': 'home',
+  '세금': 'bank', '보험': 'shield', '저축, 투자': 'trend', '이체': 'swap',
+  '취미': 'palette', '여행': 'plane', '문화, 공연': 'ticket', '게임, 앱': 'game', '반려동물': 'paw',
   '모임': 'users', '경조사': 'gift', '선물': 'gift', '데이트': 'heart',
   // 수입
   '월급': 'wallet', '부수입': 'coin', '용돈': 'gift', '환급': 'swap', '이자': 'bank', '투자수익': 'trend', '기타수입': 'income',

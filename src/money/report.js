@@ -12,6 +12,7 @@ import { hasGeminiKey, renderMarkdown, getWeeklyCoachingInsight } from '../ai';
 import { getMonthCashflow } from './ledgerData';
 import { monthSpendLines, monthCategoryTotals } from '../monthSpend';
 import { icon } from './icons';
+import { replaceOldCategoryNames } from '../categoryNames';
 
 let _annualReviewYear = null;
 let _annualReviewListenerReady = false;
@@ -284,7 +285,7 @@ export async function renderWeeklyCoachingCard(force = false) {
   const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
   const TTL = 7 * 24 * 3600 * 1000;
   if (!force && cached && Date.now() - cached.ts < TTL) {
-    el.innerHTML = `<div class="ai-coaching-body">${cached.html}</div>
+    el.innerHTML = `<div class="ai-coaching-body">${replaceOldCategoryNames(cached.html)}</div>
       <div style="font-size:11px;color:var(--text3);margin-top:8px">마지막 업데이트: ${new Date(cached.ts).toLocaleDateString('ko-KR')}</div>`;
     return;
   }

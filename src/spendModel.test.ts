@@ -50,7 +50,7 @@ describe('buildSpendModel', () => {
     const l = ledgerFor(new Date(2026, 6, 1), new Date(2026, 11, 2), (d) => {
       const out: { amount: number; category?: string; memo?: string }[] = [{ amount: 10000 }];
       if (d.getDate() === 12) out.push({ amount: 17000, category: '구독', memo: '넷플릭스' });
-      if (d.getDate() === 25) out.push({ amount: 500000, category: '저축·투자', memo: '적금' });
+      if (d.getDate() === 25) out.push({ amount: 500000, category: '저축, 투자', memo: '적금' });
       return out;
     });
     const m = buildSpendModel(l, entries, cards, today);
