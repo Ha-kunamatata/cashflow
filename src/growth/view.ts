@@ -48,6 +48,8 @@ export interface Review {
   i: number;
   shown: boolean;
   counts: { again: number; hard: number; good: number };
+  /** 이번에 한 번 이상 채점한 카드. 다시 누른 카드는 맨 뒤에 한 번 더 나오고, 그때는 일정을 바꾸지 않는다 */
+  graded?: string[];
 }
 
 const G: Record<string, string> = {
@@ -648,9 +650,10 @@ function scoreChart(x: Goal, sum: S.ScoreSummary) {
   const pass = x.passScore != null ? `<line class="goal-line" x1="${L}" x2="${W - R}" y1="${f(Y(x.passScore))}" y2="${f(Y(x.passScore))}"/><text class="axis gr-pass-l" x="${L + 4}" y="${f(Y(x.passScore) - 4)}" text-anchor="start">합격선 ${pts(x.passScore)}</text>` : '';
   let proj = '';
   if (t) {
-    const at = (d: string) => t.a + t.b * D.diff(t.start, d);
+    const at = (d: string) => S.trendAt(t, d);
     const px = X(t.at);
-    proj = `<line class="gr-trend" x1="${f(X(d0))}" y1="${f(Y(at(d0)))}" x2="${f(px)}" y2="${f(Y(at(t.at)))}"/>`
+    const knee = t.last < t.at ? `${f(X(t.last))},${f(Y(at(t.last)))} ` : '';
+    proj = `<polyline class="gr-trend" fill="none" points="${f(X(d0))},${f(Y(at(d0)))} ${knee}${f(px)},${f(Y(at(t.at)))}"/>`
       + (sum.atExam ? `<line class="gr-band" x1="${f(px)}" x2="${f(px)}" y1="${f(Y(t.band[0]))}" y2="${f(Y(t.band[1]))}"/><circle class="gr-proj" cx="${f(px)}" cy="${f(Y(t.projected))}" r="5"><title>${D.label(t.at)} 예상 ${pts(t.projected)}점 (${pts(t.band[0])}~${pts(t.band[1])})</title></circle>` : '');
   }
   const line = list.length > 1 ? `<polyline class="line s1" points="${list.map((s) => `${f(X(s.date))},${f(Y(S.scaled(x, s)))}`).join(' ')}"/>` : '';
@@ -685,7 +688,7 @@ function scoreSection(g: GrowthData, x: Goal, today: string, open: boolean) {
       ${sum.n && !t ? `<p class="hl-hint">점수 3번 이상 넣으면 예측해요.</p>` : ''}
       ${!sum.n ? `<p class="hl-hint">모의고사나 기출 점수를 넣으면 추세와 시험일 ${x.passScore != null ? '예상 점수, 합격 확률을' : '예상 점수를'} 알려 드려요.</p>` : ''}
       ${t && sum.atExam && x.passScore == null ? `<p class="hl-hint">목표를 수정해서 합격선을 넣으면 합격 확률도 알려 드려요.</p>` : ''}
-      ${t && sum.atExam ? `<p class="hl-hint">최근 점수에 무게를 더 둔 추세선으로 본 값이에요. 범위는 10번 중 8번쯤 들어갈 구간이에요.</p>` : ''}
+      ${t && sum.atExam ? `<p class="hl-hint">최근 점수에 무게를 더 둔 추세선으로 본 값이에요. 실력은 갈수록 천천히 오르니 마지막 점수 뒤로는 추세를 조금 줄여 이었어요. 범위는 10번 중 8번쯤 들어갈 구간이에요.</p>` : ''}
       ${link ? `<p class="hl-hint">${link.r > 0 ? '점수 사이에 공부를 많이 한 구간일수록 점수가 더 올랐어요' : '공부 시간과 점수 변화가 거꾸로 움직였어요'} (상관 ${link.r.toFixed(2)}, ${link.pairs}번 비교). 함께 움직였다는 뜻이지 원인이라고 단정할 순 없어요.</p>` : ''}
       <form class="gr-score-form" data-gform="score" data-goal="${x.id}">
         <div class="row">
@@ -733,22 +736,26 @@ export function viewReview(g: GrowthData, r: Review, today: string) {
     const c = r.counts;
     return `
       <section class="hl-card gr-review done">
-        <div class="hl-empty-state">${icon('check', 'big')}<p><b>복습 끝!</b><br>${total}장을 넘겼어요.</p></div>
+        <div class="hl-empty-state">${icon('check', 'big')}<p><b>복습 끝!</b><br>${(r.graded || r.ids).length}장을 넘겼어요.</p></div>
         <div class="gr-rv-counts"><span class="good"><b>${c.good}</b>알아</span><span class="warn"><b>${c.hard}</b>애매</span><span class="bad"><b>${c.again}</b>다시</span></div>
-        <p class="hl-hint">${c.again ? `다시 누른 ${c.again}장은 내일 또 나와요. ` : ''}${next ? `다음 복습은 ${D.short(next.date)}, ${next.count}장이에요.` : ''}</p>
+        <p class="hl-hint">${c.again ? `다시 누른 ${c.again}장은 방금 한 번 더 봤고, 내일 또 나와요. ` : ''}${next ? `다음 복습은 ${D.short(next.date)}, ${next.count}장이에요.` : ''}</p>
         <button class="hl-btn primary block" data-gact="review-end">돌아가기</button>
       </section>`;
   }
   const card = g.cards.find((c) => c.id === r.ids[r.i]);
   if (!card) return '';
-  const opts = (['again', 'hard', 'good'] as const).map((k) => {
-    const n = C.nextInterval(card, k);
-    return `<button class="gr-grade ${k}" data-gact="review-grade" data-v="${k}"><b>${{ again: '다시', hard: '애매', good: '알아' }[k]}</b><small>${n === 1 ? '내일' : `${n}일 뒤`}</small></button>`;
-  }).join('');
+  // 이번에 다시 누른 카드가 한 번 더 나온 경우: 일정은 이미 내일로 잡혀 있으니 확인만 한다
+  const retry = !!r.graded?.includes(card.id);
+  const opts = retry
+    ? `<button class="gr-grade again" data-gact="review-grade" data-v="again"><b>다시</b><small>한 번 더</small></button><button class="gr-grade good" data-gact="review-grade" data-v="good"><b>이제 알아</b><small>내일 확인</small></button>`
+    : (['again', 'hard', 'good'] as const).map((k) => {
+      const n = C.nextInterval(card, k);
+      return `<button class="gr-grade ${k}" data-gact="review-grade" data-v="${k}"><b>${{ again: '다시', hard: '애매', good: '알아' }[k]}</b><small>${k === 'again' ? '잠시 뒤 또' : n === 1 ? '내일' : `${n}일 뒤`}</small></button>`;
+    }).join('');
   return `
     <section class="hl-card gr-review">
       <div class="gr-rv-top">
-        <span class="gr-rv-n">${r.i + 1} / ${total}</span>
+        <span class="gr-rv-n">${r.i + 1} / ${total}${retry ? ' <span class="hl-muted">다시 보기</span>' : ''}</span>
         <span class="gr-rv-s">${dot(g, card.subjectId)}${esc(cardSubj(g, card.subjectId))}</span>
         <button class="hl-link" data-gact="review-end">그만하기</button>
       </div>
@@ -757,7 +764,7 @@ export function viewReview(g: GrowthData, r: Review, today: string) {
         <span class="front">${esc(card.front)}</span>
         ${r.shown ? `<span class="back">${card.back ? esc(card.back) : '<span class="hl-muted">적어 둔 답이 없어요</span>'}</span>` : `<span class="tap">눌러서 답 보기</span>`}
       </button>
-      ${r.shown ? `<div class="gr-grades">${opts}</div>` : `<button class="hl-btn primary block" data-gact="review-flip">답 보기</button>`}
+      ${r.shown ? `<div class="gr-grades${retry ? ' two' : ''}">${opts}</div>` : `<button class="hl-btn primary block" data-gact="review-flip">답 보기</button>`}
       ${card.lapses ? `<p class="hl-hint">지금까지 ${card.lapses}번 다시 봤어요.</p>` : ''}
     </section>`;
 }

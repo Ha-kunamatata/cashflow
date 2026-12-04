@@ -501,7 +501,7 @@ function onClick(e: Event) {
         .filter((c) => sub == null || (sub === '-' ? c.subjectId == null : c.subjectId === sub))
         .map((c) => c.id);
       if (!ids.length) { toast('오늘 복습할 카드가 없어요'); break; }
-      ui.review = { ids, i: 0, shown: false, counts: { again: 0, hard: 0, good: 0 } };
+      ui.review = { ids, i: 0, shown: false, counts: { again: 0, hard: 0, good: 0 }, graded: [] };
       render();
       window.scrollTo({ top: 0 });
       break;
@@ -524,8 +524,15 @@ function gradeCurrent(v: Grade) {
   const data = g();
   const k = data.cards.findIndex((c) => c.id === r.ids[r.i]);
   if (k < 0) return;
-  data.cards[k] = C.grade(data.cards[k], v, D.today());
-  r.counts[v]++;
+  const id = r.ids[r.i];
+  const graded = (r.graded ||= []);
+  // 처음 채점할 때만 일정을 바꾼다. 다시 누른 카드는 이번 복습 끝에 한 번 더 보여 준다.
+  if (!graded.includes(id)) {
+    data.cards[k] = C.grade(data.cards[k], v, D.today());
+    r.counts[v]++;
+    graded.push(id);
+  }
+  if (v === 'again') r.ids.push(id);
   r.i++;
   r.shown = false;
   vibrate(r.i >= r.ids.length ? [20, 40, 20] : 6);

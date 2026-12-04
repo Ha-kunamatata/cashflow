@@ -29,14 +29,18 @@ describe('scoreTrend', () => {
     // 2주에 약 5점: 하루 0.37점쯤
     expect(t.perDay).toBeGreaterThan(0.3);
     expect(t.perDay).toBeLessThan(0.45);
-    expect(t.projected).toBeGreaterThan(70);
-    expect(t.projected).toBeLessThan(78);
+    // 마지막 점수(약 61점) 뒤 35일은 추세의 60%만: 약 69점 (곧은 선이면 74점)
+    expect(t.projected).toBeGreaterThan(67);
+    expect(t.projected).toBeLessThan(72);
+    expect(t.projected).toBeLessThan(t.a + t.b * 91);
     expect(t.band[0]).toBeLessThan(t.projected);
     expect(t.band[1]).toBeGreaterThan(t.projected);
     const near = S.scoreTrend(x, '2026-11-26')!;
     expect(near.band[1] - near.band[0]).toBeLessThan(t.band[1] - t.band[0]);
+    // 방금 합격선을 넘긴 정도라 꽤 높지만 확실하진 않다
     const p = S.passProbability(x, t)!;
-    expect(p).toBeGreaterThan(0.9);
+    expect(p).toBeGreaterThan(0.7);
+    expect(p).toBeLessThan(0.95);
     expect(S.passProbability(goal({ ...x, passScore: 90 }), t)!).toBeLessThan(0.1);
   });
 
@@ -53,7 +57,8 @@ describe('scoreTrend', () => {
   it('does not become certain when scores sit on a straight line', () => {
     const x = goal({ passScore: 66, scores: [sc('2026-11-01', 60), sc('2026-11-08', 61), sc('2026-11-15', 62), sc('2026-11-22', 63)] });
     const t = S.scoreTrend(x, '2026-12-31')!;
-    expect(t.projected).toBeCloseTo(68.9, 0);
+    // 63점에서 39일 동안 주 1점의 60%: 약 66.3점
+    expect(t.projected).toBeCloseTo(66.3, 0);
     expect(t.band[1] - t.band[0]).toBeGreaterThan(8);
     const p = S.passProbability(x, t)!;
     expect(p).toBeGreaterThan(0.5);

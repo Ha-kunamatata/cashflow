@@ -12,8 +12,8 @@ const byDate = (x: Goal) => (x.scores || []).slice().sort((p, q) => (p.date < q.
 
 /** 최근 점수를 더 크게 본다: 반감기 (일) */
 const HALF_LIFE = 45;
-/** 시험마다 생기는 흔들림의 최소치 (만점 대비 %p). 점수가 일직선으로 놓여도 지나치게 확신하지 않게 */
-const MIN_SD_PCT = 3;
+/** 시험마다 생기는 흔들림의 최소치 (만점 대비 %p). 같은 실력이어도 시험 날마다 5점쯤은 오르내린다 */
+const MIN_SD_PCT = 5;
 /** 80% 구간의 정규 분위수 */
 const Z80 = 1.2816;
 /** 자유도별 t분포 90% 분위수 (80% 양쪽 구간) */
@@ -44,6 +44,18 @@ export interface ScoreTrend {
   a: number;
   b: number;
   start: string;
+  /** 마지막 점수 날. 이 뒤로는 추세를 DAMP만큼만 잇는다 */
+  last: string;
+}
+
+/** 공부 효과는 갈수록 줄어드는 편이라, 마지막 점수 뒤로는 추세의 이만큼만 이어 간다 */
+export const DAMP = 0.6;
+
+/** 추세선 위의 점수 (만점 기준). 마지막 점수 날 뒤로는 기울기를 DAMP만큼 줄인다 */
+export function trendAt(t: Pick<ScoreTrend, 'a' | 'b' | 'start' | 'last'>, d: string): number {
+  const xl = D.diff(t.start, t.last);
+  const x = D.diff(t.start, d);
+  return x <= xl ? t.a + t.b * x : t.a + t.b * xl + DAMP * t.b * (x - xl);
 }
 
 /**
@@ -78,7 +90,8 @@ export function scoreTrend(x: Goal, target: string): ScoreTrend | null {
   const half = t90(n - 2) * se;
   const clamp = (v: number) => Math.max(0, Math.min(100, v));
   const toM = (v: number) => (v / 100) * M;
-  const proj = a + b * x0;
+  const xl = D.diff(start, last);
+  const proj = x0 <= xl ? a + b * x0 : a + b * xl + DAMP * b * (x0 - xl);
   return {
     n,
     perDay: toM(b),
@@ -89,13 +102,14 @@ export function scoreTrend(x: Goal, target: string): ScoreTrend | null {
     a: toM(a),
     b: toM(b),
     start,
+    last,
   };
 }
 
 /** 예측한 날 합격선을 넘을 확률 (80% 구간에 맞춘 정규 근사). 합격선이 없으면 null */
 export function passProbability(x: Goal, t: ScoreTrend | null): number | null {
   if (!t || x.passScore == null) return null;
-  const mean = t.a + t.b * D.diff(t.start, t.at);
+  const mean = trendAt(t, t.at);
   const p = 1 - normCdf((x.passScore - mean) / Math.max(1e-9, t.sd));
   return Math.max(0, Math.min(1, p));
 }
