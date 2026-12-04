@@ -5,6 +5,7 @@ import { STORAGE_KEY } from './config';
 import { uid, isPastOrToday, showBadge } from './utils';
 import type { Entry, Card, LedgerData, LedgerItem, Goal, Asset, BudgetMap, WishItem, WatchlistItem, LedgerTemplate } from './types';
 import { normalizeLoans, type Loan } from './loans';
+import { normalizeNoSpendDays } from './rings';
 
 declare global {
   interface Window {
@@ -61,6 +62,8 @@ export interface StateShape {
   forecastEstimate: boolean;
   /** 여윳돈 비교에 쓰는 세후 예금 금리 (연 %, 예전 데이터엔 없다) */
   depositRate: number;
+  /** 오늘의 잘살자 링: "오늘 지출 없음"으로 표시한 날 (예전 데이터엔 없다, rings.ts) */
+  noSpendDays: string[];
 }
 
 /** 세후 예금 금리 기본값 (연 %) */
@@ -101,6 +104,7 @@ export const state: StateShape = {
   subsIgnored: [],
   forecastEstimate: true,
   depositRate: DEFAULT_DEPOSIT_RATE,
+  noSpendDays: [],
 };
 
 // ── 상태 완전 초기화 (계정 전환 시 메모리 상태 리셋) ──
@@ -132,6 +136,7 @@ export function resetState(): void {
   state.subsIgnored = [];
   state.forecastEstimate = true;
   state.depositRate = DEFAULT_DEPOSIT_RATE;
+  state.noSpendDays = [];
 }
 
 // ── 저장 ──────────────────────────────────────────────
@@ -196,6 +201,7 @@ export function load(): void {
   if (!state.catRules || typeof state.catRules !== 'object') state.catRules = {};
   if (!Array.isArray(state.subsIgnored)) state.subsIgnored = [];
   if (typeof state.forecastEstimate !== 'boolean') state.forecastEstimate = true;
+  state.noSpendDays = normalizeNoSpendDays(state.noSpendDays);
 }
 
 // ── checkData → ledgerData 마이그레이션 ───────────────
@@ -270,6 +276,7 @@ export function ensureStateFields(): void {
   if (!state.catRules || typeof state.catRules !== 'object') state.catRules = {};
   if (!Array.isArray(state.subsIgnored)) state.subsIgnored = [];
   if (typeof state.forecastEstimate !== 'boolean') state.forecastEstimate = true;
+  state.noSpendDays = normalizeNoSpendDays(state.noSpendDays);
 }
 
 export function initDefaultData(): void {

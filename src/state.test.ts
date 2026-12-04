@@ -199,3 +199,19 @@ describe('loan fields from old data', () => {
     expect(normalizeDepositRate('abc')).toBe(3);
   });
 });
+
+describe('noSpendDays (오늘 지출 없음)', () => {
+  it('old data without the field gets an empty list, broken values are cleaned', () => {
+    resetState();
+    expect(state.noSpendDays).toEqual([]);
+    (state as unknown as Record<string, unknown>).noSpendDays = undefined;
+    ensureStateFields();
+    expect(state.noSpendDays).toEqual([]);
+    (state as unknown as Record<string, unknown>).noSpendDays = ['2026-12-04', 'bad', 7, '2026-12-01', '2026-12-04'];
+    ensureStateFields();
+    expect(state.noSpendDays).toEqual(['2026-12-01', '2026-12-04']);
+    state.noSpendDays = ['2026-12-04'];
+    resetState();
+    expect(state.noSpendDays).toEqual([]);
+  });
+});
