@@ -1,6 +1,8 @@
 // ════════════════════════════════════════════════════════
 // money/home.js — 오늘(홈) 화면
 // ════════════════════════════════════════════════════════
+import { settledThisMonth, nextDue } from '../fixedSync';
+import { fixedTips } from './fixedReview';
 import { icon, catIcon } from './icons';
 import { DAYS_KR } from '../config';
 import { getMonthBudget, getMonthActual } from '../budget';
@@ -218,10 +220,18 @@ export function renderHome() {
     let chips = '';
     if (salaryEntry) {
       const t = today();
-      let next = new Date(t.getFullYear(), t.getMonth(), salaryEntry.day);
-      if (next <= t) next = new Date(t.getFullYear(), t.getMonth() + 1, salaryEntry.day);
+      // 이번 달 월급이 벌써 들어왔으면 다음 달을, 31일 월급은 짧은 달엔 말일을 센다
+      const settled = settledThisMonth(state.ledgerData || {}, state.entries, t).has(salaryEntry.id);
+      const next = nextDue(salaryEntry, t, settled);
       const diff = Math.round((next - t) / 86400000);
       chips += `<span class="info-chip ${diff === 0 ? 'success' : ''}" data-chip="salary" style="cursor:pointer">${icon('calendar', 15)} ${diff === 0 ? '오늘 월급날!' : `월급까지 D-${diff}`}</span>`;
+    }
+    // 고정 항목이 실제 기록과 어긋나면 알려 준다 (바뀐 월급 등)
+    const { fix, fresh } = fixedTips();
+    const nFix = fix.length + fresh.length;
+    if (nFix) {
+      const salaryUpd = fix.find((t) => t.kind === 'update' && t.type === 'income');
+      chips += `<span class="info-chip warning" data-chip="fixed" style="cursor:pointer">${icon('swap', 15)} ${salaryUpd ? `${escapeHtml(salaryUpd.name)} ${salaryUpd.from.amount !== salaryUpd.to.amount ? '금액이' : '입금일이'} 바뀌었어요` : `고정 항목 점검 ${nFix}건`}</span>`;
     }
     const nextYm = yyyymm(new Date(today().getFullYear(), today().getMonth() + 1, 1));
     const endingHalbu = state.entries.filter(

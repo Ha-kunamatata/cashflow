@@ -3,6 +3,7 @@
 // ════════════════════════════════════════════════════════
 import { today, addDays, dateKey, yyyymm } from './utils';
 import { buildSpendModel, type SpendModel } from './spendModel';
+import { effectiveDay, settledThisMonth } from './fixedSync';
 import { state, DEFAULT_CARDS } from './state';
 import type {
   Card,
@@ -59,6 +60,9 @@ export function buildForecast(
     }
   }
 
+  // 이번 달 몫이 이미 가계부에 들어온 고정 항목 (일찍 들어온 월급 등): 예정일에 또 더하지 않는다
+  const settled = settledThisMonth(state.ledgerData || {}, state.entries as Entry[], base);
+
   const extraMap: Record<string, ExtraExpense[]> = {};
   for (const ex of extraExpenses) {
     if (!extraMap[ex.date]) extraMap[ex.date] = [];
@@ -81,7 +85,9 @@ export function buildForecast(
       if (e.endMonth && ym > parseInt(e.endMonth, 10)) continue;
       const amt = Number(e.amount || 0);
 
-      if (e.repeat === '매월' && Number(e.day) === dom) {
+      // 31일 항목은 30일까지인 달엔 30일에 (2월은 말일에)
+      if (e.repeat === '매월' && effectiveDay(Number(e.day), d.getFullYear(), d.getMonth()) === dom) {
+        if (ym === curYm && settled.has(e.id)) continue;
         pushEvent(e, amt, events, (v) => {
           if (e.type === 'income') income += v;
           else expense += v;

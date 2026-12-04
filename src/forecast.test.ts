@@ -28,6 +28,25 @@ describe('buildForecast', () => {
     expect(fc.every((d) => d.balance === 100000)).toBe(true);
   });
 
+  it('puts a day-31 entry on the last day of shorter months', () => {
+    state.balance = 0;
+    state.forecastEstimate = false;
+    state.entries = [{ id: 'r', type: 'expense', name: '적금', category: '기타지출', amount: 100000, repeat: '매월', day: 31 } as Entry];
+    const fc = buildForecast(90); // 1/1 ~ 3/31
+    const hits = fc.filter((d) => d.expense > 0).map((d) => d.dk);
+    expect(hits).toEqual(['2026-01-31', '2026-02-28', '2026-03-31']);
+  });
+
+  it('does not add this month\'s salary again when it already came in early', () => {
+    state.balance = 3_000_000; // 1/1에 들어온 월급이 이미 잔고에 있다
+    state.forecastEstimate = false;
+    state.entries = [{ id: 's', type: 'income', name: '월급', category: '월급', amount: 3_000_000, repeat: '매월', day: 2 } as Entry];
+    state.ledgerData = { '2026-01-01': [{ id: 'l', type: 'income', category: '월급', amount: 3_000_000, memo: '급여' }] };
+    const fc = buildForecast(40);
+    expect(fc.find((d) => d.dk === '2026-01-02')!.income).toBe(0);
+    expect(fc.find((d) => d.dk === '2026-02-02')!.income).toBe(3_000_000);
+  });
+
   it('applies a monthly (매월) recurring entry only on its day, cumulatively', () => {
     state.balance = 0;
     state.entries = [

@@ -1150,3 +1150,33 @@ body.bal-hidden #balance-hidden-mask { display: flex !important; }
 .fca-how b { display: block; color: var(--c-text); }
 .fc-shift { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--c-surface2); font-size: 13px; color: var(--c-text2); line-height: 1.5; }
 .fc-shift b { color: var(--c-text); }
+
+/* 25. 고정 항목을 실제 기록에 맞추기 */
+.fx-card { margin-bottom: 12px; }
+.fx-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+.fx-title { font-size: 15px; font-weight: 800; color: var(--c-text); }
+.fx-sub { font-size: 12.5px; color: var(--text3); margin-top: 2px; line-height: 1.45; }
+.fx-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.fx-h { font-size: 12.5px; font-weight: 800; color: var(--text2); margin: 12px 0 2px; }
+.fx-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.fx-row:last-child { border-bottom: 0; }
+.fx-main { flex: 1; min-width: 0; }
+.fx-name { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--c-text); min-width: 0; }
+.fx-amt { margin-left: auto; font-weight: 800; white-space: nowrap; }
+.fx-type { flex: none; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--bg3); color: var(--text2); }
+.fx-type.income { background: color-mix(in srgb, var(--green2) 16%, transparent); color: var(--green2); }
+.fx-change { font-size: 13px; color: var(--text2); margin-top: 3px; }
+.fx-change b { color: var(--c-text); }
+.fx-basis { font-size: 12px; color: var(--text3); margin-top: 2px; line-height: 1.45; }
+.fx-btns { flex: none; display: flex; flex-direction: column; gap: 4px; }
+.fx-btn { border: 0; border-radius: 9px; padding: 7px 12px; font: inherit; font-size: 12.5px; font-weight: 700; background: transparent; color: var(--text3); cursor: pointer; min-height: 32px; }
+.fx-btn.primary { background: var(--accent3); color: var(--accent2); }
+.fx-btn small { display: block; font-size: 11px; font-weight: 600; opacity: .8; }
+.fx-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.fx-foot:empty { display: none; }
+.fx-foot .fx-btn.primary { margin-left: auto; }
+.fx-more { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--accent2); padding: 6px 0; cursor: pointer; }
+.fx-toast { position: fixed; left: 50%; bottom: calc(136px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); width: min(440px, calc(100% - 32px)); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 10px 10px 16px; border-radius: 14px; background: var(--c-text); color: var(--c-bg); font-size: 13.5px; box-shadow: 0 8px 24px rgba(0,0,0,.2); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 2001; }
+.fx-toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.fx-toast button { border: 0; background: none; color: inherit; font: inherit; font-weight: 800; padding: 6px 8px; cursor: pointer; white-space: nowrap; text-decoration: underline; }
+.entry-got { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; background: color-mix(in srgb, var(--green2) 13%, transparent); color: var(--green2); white-space: nowrap; }

@@ -3,6 +3,8 @@
 // ════════════════════════════════════════════════════════
 // @ts-nocheck
 import './balanceMask';
+import { effectiveDay, settledThisMonth, matchEntries, nextDue } from './fixedSync';
+import type { Entry } from './types';
 import './styles/style.css';
 import { isBalanceHidden, setBalanceHidden } from './balanceMask';
 import { initHealth, onHealthLogin, onHealthLogout, quickWater, openWeightEntry } from './health';
@@ -524,7 +526,8 @@ async function _checkNotifications() {
 
   // 1. 월급 D-1
   const salaryEntry = state.entries.find(e => e.type === 'income' && e.repeat === '매월' && e.day);
-  if (salaryEntry && tomorrow.getDate() === salaryEntry.day) {
+  if (salaryEntry && tomorrow.getDate() === effectiveDay(Number(salaryEntry.day), tomorrow.getFullYear(), tomorrow.getMonth())
+    && !settledThisMonth(state.ledgerData || {}, state.entries, new Date()).has(salaryEntry.id)) {
     send('salary', '내일은 월급날이에요', `${salaryEntry.name} ${fmtShort(salaryEntry.amount)} 입금 예정`);
   }
 
@@ -1409,36 +1412,9 @@ document.querySelector('#page-home .summary-grid')?.addEventListener('click', (e
 });
 
 // ══════════════════════════════════════════════════════════════
-// 구독·정기지출 감지 카드 — 등록/무시 액션
-// ══════════════════════════════════════════════════════════════
-document.getElementById('page-home')?.addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-recur-action]');
-  if (!btn) return;
-  e.stopPropagation();
-
-  const memo = btn.dataset.recurMemo;
-  if (btn.dataset.recurAction === 'register') {
-    showForm({
-      type: 'expense',
-      name: memo,
-      amount: Number(btn.dataset.recurAmount) || 0,
-      category: '기타지출',
-      repeat: '매월',
-      day: Number(btn.dataset.recurDay) || 1,
-    });
-  } else if (btn.dataset.recurAction === 'dismiss') {
-    if (!state.dismissedRecurringMemos.includes(memo)) {
-      state.dismissedRecurringMemos.push(memo);
-      save();
-    }
-    renderAll();
-  }
-});
-
-// ══════════════════════════════════════════════════════════════
 // 인포 칩 클릭 — 상세 시트 오픈
 // ══════════════════════════════════════════════════════════════
-document.getElementById('balance-chips-row')?.addEventListener('click', (e) => {
+document.getElementById('home-chips')?.addEventListener('click', (e) => {
   const chip = e.target.closest('.info-chip[data-chip]');
   if (!chip) return;
   const type = chip.dataset.chip;
@@ -1446,6 +1422,10 @@ document.getElementById('balance-chips-row')?.addEventListener('click', (e) => {
   else if (type === 'salary') _showSalaryDetailSheet();
   else if (type === 'halbu') { navigate('entries'); setTimeout(() => document.querySelector('.filter-tab[data-entry-filter="할부"]')?.click(), 100); }
   else if (type === 'space') _showSpaceDetailSheet();
+  else if (type === 'fixed') {
+    navigate('entries');
+    setTimeout(() => document.getElementById('fixed-review-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+  }
 });
 
 function _showTodayDetailSheet() {
@@ -1483,38 +1463,48 @@ function _showTodayDetailSheet() {
 }
 
 function _showSalaryDetailSheet() {
-  import('./state').then(({ state: s }) => {
-    import('./utils').then(({ fmtShort }) => {
-      const now = new Date();
-      const incomeEntries = (s.entries||[]).filter(e=>e.type==='income'&&e.repeat==='매월');
-      const totalMonthly = incomeEntries.reduce((a,e)=>a+e.amount,0);
-      let nextSalary = '', daysLeft = 0;
-      if (incomeEntries.length > 0) {
-        const days = incomeEntries.map(e=>e.day).filter(Boolean).sort((a,b)=>a-b);
-        const todayDay = now.getDate();
-        const nextDay = days.find(d=>d>todayDay) || days[0];
-        if (nextDay > todayDay) { daysLeft = nextDay - todayDay; nextSalary = `이번달 ${nextDay}일`; }
-        else { const nm = new Date(now.getFullYear(),now.getMonth()+1,nextDay); daysLeft=Math.ceil((nm-now)/86400000); nextSalary=`다음달 ${nextDay}일`; }
-      }
-      const rows = incomeEntries.map(e=>`
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
-          <div><div style="font-size:13px;font-weight:700;color:var(--text)">${escapeHtml(e.name)}</div>
-          <div style="font-size:11px;color:var(--text3)">매월 ${e.day}일, ${e.category||'수입'}</div></div>
-          <div style="font-family:var(--mono);font-size:14px;font-weight:800;color:var(--green2)">+${fmtShort(e.amount)}</div>
-        </div>`).join('');
-      const el = document.getElementById('salary-detail-content');
-      if (!el) return;
-      el.innerHTML = `
-        <div style="text-align:center;padding:12px 0 16px">
-          <div style="font-size:22px;font-weight:900;color:var(--green2);margin-top:6px">${fmtShort(totalMonthly)}</div>
-          <div style="font-size:12px;color:var(--text3)">월 총 수입</div>
-          ${nextSalary?`<div style="margin-top:10px;padding:8px 14px;border-radius:10px;background:color-mix(in srgb, var(--green2) 10%, transparent);border:1px solid color-mix(in srgb, var(--green2) 25%, transparent);display:inline-block"><div style="font-size:11px;color:var(--text3)">다음 수입일</div><div style="font-size:15px;font-weight:900;color:var(--green2)">${nextSalary}, D-${daysLeft}</div></div>`:''}
-        </div>
-        ${rows||'<div style="text-align:center;padding:20px;color:var(--text3)">등록된 수입 항목이 없습니다</div>'}
-        <button class="btn btn-ghost" data-nav="entries" style="width:100%;margin-top:12px;border-radius:10px;font-weight:700">고정 항목 관리</button>`;
-      openSheet('salary-detail-sheet');
-    });
-  });
+  // 고정 수입마다 이번 달 실제로 들어왔는지(언제, 얼마) 가계부와 맞춰 보여 준다
+  const now = new Date();
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const incomes = (state.entries || []).filter((e) => e.type === 'income' && e.repeat === '매월');
+  const totalMonthly = incomes.reduce((a, e) => a + e.amount, 0);
+  const matches = matchEntries(state.ledgerData || {}, state.entries || [], t0, 2);
+  const mk = `${t0.getFullYear()}-${String(t0.getMonth() + 1).padStart(2, '0')}`;
+  const md = (dk: string) => `${+dk.slice(5, 7)}/${+dk.slice(8, 10)}`;
+  let soonest: { e: Entry; d: Date } | null = null;
+  const rows = incomes.map((e) => {
+    const got = (matches.get(e.id) || []).find((o) => o.month === mk);
+    const next = nextDue(e, t0, !!got);
+    if (!soonest || next < soonest.d) soonest = { e, d: next };
+    const dLeft = Math.round((next.getTime() - t0.getTime()) / 86400000);
+    const diff = got ? got.amount - e.amount : 0;
+    const status = got
+      ? `${md(got.dk)} 들어옴 ${fmtShort(got.amount)}${Math.abs(diff) >= Math.max(1000, e.amount * 0.02) ? ` (등록보다 ${diff > 0 ? '+' : '-'}${fmtShort(Math.abs(diff))})` : ''}`
+      : `${dLeft === 0 ? '오늘' : `D-${dLeft}`}, ${next.getMonth() + 1}/${next.getDate()} 예정${(() => {
+        const prev = (matches.get(e.id) || []).filter((o) => o.month < mk).pop();
+        return prev ? ` (지난번 ${md(prev.dk)} ${fmtShort(prev.amount)})` : '';
+      })()}`;
+    return `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+        <div style="min-width:0"><div style="font-size:13px;font-weight:700;color:var(--text)">${escapeHtml(e.name)}</div>
+        <div style="font-size:11.5px;color:${got ? 'var(--green2)' : 'var(--text3)'}">매월 ${e.day}일, ${escapeHtml(status)}</div></div>
+        <div style="font-family:var(--mono);font-size:14px;font-weight:800;color:var(--green2);white-space:nowrap">+${fmtShort(e.amount)}</div>
+      </div>`;
+  }).join('');
+  const s0 = soonest as { e: Entry; d: Date } | null;
+  const daysLeft = s0 ? Math.round((s0.d.getTime() - t0.getTime()) / 86400000) : 0;
+  const nextLabel = s0 ? `${s0.d.getMonth() === t0.getMonth() ? '이번 달' : '다음 달'} ${s0.d.getDate()}일 ${escapeHtml(s0.e.name)}, ${daysLeft === 0 ? '오늘' : `D-${daysLeft}`}` : '';
+  const el = document.getElementById('salary-detail-content');
+  if (!el) return;
+  el.innerHTML = `
+    <div style="text-align:center;padding:12px 0 16px">
+      <div style="font-size:22px;font-weight:900;color:var(--green2);margin-top:6px">${fmtShort(totalMonthly)}</div>
+      <div style="font-size:12px;color:var(--text3)">월 고정 수입</div>
+      ${nextLabel ? `<div style="margin-top:10px;padding:8px 14px;border-radius:10px;background:color-mix(in srgb, var(--green2) 10%, transparent);border:1px solid color-mix(in srgb, var(--green2) 25%, transparent);display:inline-block"><div style="font-size:11px;color:var(--text3)">다음 수입</div><div style="font-size:15px;font-weight:900;color:var(--green2)">${nextLabel}</div></div>` : ''}
+    </div>
+    ${rows || '<div style="text-align:center;padding:20px;color:var(--text3)">등록된 수입 항목이 없어요</div>'}
+    <button class="btn btn-ghost" data-nav="entries" style="width:100%;margin-top:12px;border-radius:10px;font-weight:700">고정 항목 관리</button>`;
+  openSheet('salary-detail-sheet');
 }
 
 function _showSpaceDetailSheet() {
