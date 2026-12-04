@@ -147,6 +147,105 @@ export async function drawRingsImage(o) {
   return c;
 }
 
+/**
+ * 주간 잘살자 (스토리 1080 x 1920): 한 문장, 아래 줄들, 이번 주 작은 링 일곱 개
+ * @param {{ title: string, range: string, headline: string, marks: string[], footer: string,
+ *           lines: { mark: string, text: string }[],
+ *           days: { label: string, rings: { mark: string, progress: number }[] | null, all: boolean }[] }} o
+ */
+export async function drawWeeklyImage(o) {
+  const W = 1080, H = 1920;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  try { await document.fonts?.load(`800 40px ${FF}`); } catch { /* 글꼴 없으면 기본 글꼴 */ }
+  const fg = '#F6F3EE', soft = 'rgba(246,243,238,0.72)', gold = '#E9C46A';
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#2F5D50'); grad.addColorStop(1, '#1F3B33');
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(246,243,238,0.05)';
+  g.beginPath(); g.arc(W - 60, 240, 400, 0, Math.PI * 2); g.fill();
+
+  const text = (s, x, y, size, weight = 700, color = fg, align = 'left', family = FF) => {
+    g.font = `${weight} ${size}px ${family}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic';
+    g.fillText(s, x, y);
+  };
+  const fit = (s, max, size, weight) => {
+    g.font = `${weight} ${size}px ${FF}`;
+    let out = s;
+    while (g.measureText(out).width > max && out.length > 1) out = out.slice(0, -1);
+    return out === s ? s : `${out.slice(0, -1)}…`;
+  };
+  /** 띄어쓰기 기준으로 줄을 접는다 (max줄까지) */
+  const wrap = (s, max, size, weight, maxLines) => {
+    g.font = `${weight} ${size}px ${FF}`;
+    const lines = [];
+    let cur = '';
+    for (const w of s.split(' ')) {
+      const t = cur ? `${cur} ${w}` : w;
+      if (g.measureText(t).width <= max || !cur) cur = t;
+      else { lines.push(cur); cur = w; }
+    }
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) {
+      const keep = lines.slice(0, maxLines);
+      keep[maxLines - 1] = fit(`${keep[maxLines - 1]} ${lines.slice(maxLines).join(' ')}`, max, size, weight);
+      return keep;
+    }
+    return lines;
+  };
+
+  text('잘살자', 90, 150, 44, 800, soft);
+  text(o.title, 90, 280, 92, 800, fg);
+  text(o.range, 90, 345, 40, 500, soft);
+
+  // 한 문장
+  let y = 520;
+  if (o.marks.length) {
+    o.marks.forEach((m, i) => text(m, 90 + i * 64, y - 70, 48, 900, MARK_COLOR[m] || soft, 'left', SERIF));
+  }
+  for (const l of wrap(o.headline, W - 180, 72, 800, 4)) { text(l, 90, y + 30, 72, 800, gold); y += 96; }
+
+  // 작은 링 일곱 개
+  y += 60;
+  const cell = (W - 180) / 7;
+  o.days.forEach((d, i) => {
+    const cx = 90 + cell * i + cell / 2, cy = y + 52;
+    if (d.rings) {
+      d.rings.forEach((r, k) => {
+        const rad = 50 - k * 15;
+        const col = MARK_COLOR[r.mark] || fg;
+        g.lineWidth = 11; g.lineCap = 'round';
+        g.strokeStyle = col; g.globalAlpha = 0.2;
+        g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.stroke();
+        g.globalAlpha = 1;
+        const p = Math.max(0, Math.min(1, r.progress || 0));
+        if (p > 0) { g.beginPath(); g.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(p, 0.01)); g.stroke(); }
+      });
+    } else {
+      g.lineWidth = 34; g.strokeStyle = 'rgba(246,243,238,0.08)';
+      g.beginPath(); g.arc(cx, cy, 34, 0, Math.PI * 2); g.stroke();
+    }
+    text(d.label, cx, cy + 104, 32, d.all ? 800 : 600, d.all ? fg : soft, 'center');
+  });
+  y += 210;
+
+  // 아래 줄들
+  const rows = o.lines.slice(0, 5);
+  rows.forEach((l) => {
+    const ls = wrap(l.text, W - 180 - 160, 36, 700, 2);
+    const h = ls.length > 1 ? 152 : 104;
+    g.fillStyle = 'rgba(246,243,238,0.08)';
+    g.beginPath(); g.roundRect ? g.roundRect(90, y, W - 180, h, 28) : g.rect(90, y, W - 180, h); g.fill();
+    if (l.mark === '링') text('링', 140, y + 66, 34, 800, gold);
+    else text(l.mark, 140, y + 68, 42, 900, MARK_COLOR[l.mark] || soft, 'left', SERIF);
+    ls.forEach((t, i) => text(t, 216, y + 65 + i * 48, 36, 700, fg));
+    y += h + 20;
+  });
+  text(o.footer, W / 2, H - 110, 40, 700, soft, 'center');
+  return c;
+}
+
 /** 휴대폰이면 공유 창, 아니면 파일로 내려받기 */
 export async function shareCanvas(canvas, filename, title) {
   const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));

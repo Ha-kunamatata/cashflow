@@ -43,9 +43,13 @@ export interface Finding {
   p: number;
   /** 큰 쪽 대비 차이 비율 */
   rel: number;
+  /** 두 묶음의 하루 평균 (앞 묶음, 뒤 묶음). 주간 한 문장이 금액이나 분으로 다시 말할 때 쓴다 */
+  ma: number;
+  mb: number;
 }
 
-interface Day {
+/** 하루를 두 묶음으로 나눌 때 쓰는 그날의 사실 */
+export interface FindingDay {
   workout: boolean;
   /** 이 날 가계부나 건강 기록이 하나라도 있나 */
   any: boolean;
@@ -59,7 +63,8 @@ interface Day {
 const won = (n: number) => `${(Math.round(n / 100) * 100).toLocaleString('ko-KR')}원`;
 const mean = (x: number[]) => x.reduce((s, v) => s + v, 0) / x.length;
 
-function collect(ledger: LedgerData | null, health: HealthForReview | null, growth: GrowthData | null, days: string[]): Day[] {
+/** 날마다 운동했는지, 배달과 술, 지출, 수면, 공부를 모은다 */
+export function findingDays(ledger: LedgerData | null, health: HealthForReview | null, growth: GrowthData | null, days: string[]): FindingDay[] {
   return days.map((d) => {
     const items = ledger?.[d] || [];
     let treat = 0, spend = 0;
@@ -112,7 +117,7 @@ export function crossFindings(
 ): Finding[] {
   const R = FINDING_RULES;
   const w = findingWindow(end);
-  const days = collect(ledger, health, growth, rangeDays(w.first, w.last));
+  const days = findingDays(ledger, health, growth, rangeDays(w.first, w.last));
   const out: Finding[] = [];
 
   const active = days.filter((x) => x.any);
@@ -134,7 +139,7 @@ export function crossFindings(
         id: 'workout-treat', marks: ['體', '金'],
         text: `운동한 날은 배달과 술에 평균 ${pct}% ${r.ma < r.mb ? '덜' : '더'} 썼어요`,
         amountDetail: `하루 평균 ${won(r.ma)}, 안 한 날은 ${won(r.mb)}`,
-        basis: basisW, p: r.p, rel: r.rel,
+        basis: basisW, p: r.p, rel: r.rel, ma: r.ma, mb: r.mb,
       });
     }
   }
@@ -147,7 +152,7 @@ export function crossFindings(
         id: 'workout-spend', marks: ['體', '金'],
         text: `운동한 날은 하루 지출이 평균 ${pct}% ${r.ma < r.mb ? '적었어요' : '많았어요'}`,
         amountDetail: `하루 평균 ${won(r.ma)}, 안 한 날은 ${won(r.mb)} (운동비 빼고)`,
-        basis: basisW, p: r.p, rel: r.rel,
+        basis: basisW, p: r.p, rel: r.rel, ma: r.ma, mb: r.mb,
       });
     }
   }
@@ -158,7 +163,7 @@ export function crossFindings(
       out.push({
         id: 'sleep-study', marks: ['體', '智'],
         text: `${R.sleepCut}시간 이상 잔 날은 공부를 평균 ${Math.round(Math.abs(r.ma - r.mb))}분 ${r.ma > r.mb ? '더' : '덜'} 했어요`,
-        basis: basisS, p: r.p, rel: r.rel,
+        basis: basisS, p: r.p, rel: r.rel, ma: r.ma, mb: r.mb,
       });
     }
   }
@@ -169,7 +174,7 @@ export function crossFindings(
       out.push({
         id: 'workout-study', marks: ['體', '智'],
         text: r.ma > r.mb ? `운동한 날은 공부도 평균 ${Math.round(r.ma - r.mb)}분 더 했어요` : `운동한 날은 공부를 평균 ${Math.round(r.mb - r.ma)}분 덜 했어요`,
-        basis: basisW, p: r.p, rel: r.rel,
+        basis: basisW, p: r.p, rel: r.rel, ma: r.ma, mb: r.mb,
       });
     }
   }
@@ -183,7 +188,7 @@ export function crossFindings(
         id: 'sleep-treat', marks: ['體', '金'],
         text: `${R.sleepCut}시간 이상 잔 날은 배달과 술에 평균 ${pct}% ${r.ma < r.mb ? '덜' : '더'} 썼어요`,
         amountDetail: `하루 평균 ${won(r.ma)}, 덜 잔 날은 ${won(r.mb)}`,
-        basis: `${R.sleepCut}시간 이상 잔 날 ${g2.length}일, 덜 잔 날 ${s2.length}일`, p: r.p, rel: r.rel,
+        basis: `${R.sleepCut}시간 이상 잔 날 ${g2.length}일, 덜 잔 날 ${s2.length}일`, p: r.p, rel: r.rel, ma: r.ma, mb: r.mb,
       });
     }
   }

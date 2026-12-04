@@ -111,6 +111,8 @@
   <p class="hub-summary" id="hub-summary" role="status"></p>
   <!-- 오늘 할 일과 세 공간의 문 -->
   <div id="hub-dash"></div>
+  <!-- 주간 잘살자 한 문장: 일요일 저녁부터 월요일까지 (weeklyView.ts) -->
+  <div id="hub-weekly"></div>
   <!-- 주간, 월간 결산 진입점 (결산 화면이 채운다) -->
   <div id="hub-review-entry"></div>
   <div id="hub-yr-banner"></div>
@@ -631,6 +633,19 @@
         <div class="setting-row">
           <div><div class="setting-label">카드값, 잔고, 예산, 월급 알림</div><div class="setting-sub" id="notif-status-sub">카드 결제일 하루 전, 잔고가 위험선에 가까울 때, 예산을 넘었을 때, 월급날 하루 전에 알려 드려요</div></div>
           <button class="btn btn-ghost" id="btn-enable-notifications" style="white-space:nowrap;flex:none"><div class="ripple-container"></div>알림 켜기</button>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-label">주간 잘살자 한 문장</div><div class="setting-sub" id="weekly-note-sub">일요일 밤 9시에 지난 한 주를 한 문장으로 알려 드려요</div></div>
+          <button type="button" class="lock-switch" id="weekly-note-toggle" role="switch" aria-checked="false" aria-label="주간 잘살자 한 문장" disabled></button>
+        </div>
+        <div class="setting-row" id="weekly-note-when" hidden>
+          <div><div class="setting-label">보내는 때</div></div>
+          <div class="weekly-when">
+            <select class="setting-input" id="weekly-note-dow" aria-label="보내는 요일">
+              <option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option>
+            </select>
+            <input class="setting-input" type="time" id="weekly-note-time" value="21:00" aria-label="보내는 시각">
+          </div>
         </div>
       </div>
       <div class="card" id="household-card">

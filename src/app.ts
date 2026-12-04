@@ -216,6 +216,14 @@ import {
   parseAmountInput,
 } from './utils';
 import { paintDangerInput } from './settingsPage';
+import { openWeekly, refreshWeeklyNote, initWeeklySettings, paintWeeklySettings } from './weeklyView';
+
+/** 알림 주소(/?action=weekly&w=…)에서 주를 읽어 주간 잘살자 시트를 연다 */
+function openWeeklyFromUrl(url: string) {
+  let w: string | null = null;
+  try { w = new URL(url, location.origin).searchParams.get('w'); } catch { /* 무시 */ }
+  openWeekly(w);
+}
 
 
 // ── 리플 초기화 ────────────────────────────────────────
@@ -490,6 +498,8 @@ function _markNotifSent(key: string) {
 
 // 설정 탭 알림 카드 상태 갱신 (버튼 라벨 + 상태 문구)
 function _updateNotificationSettingsUI() {
+  initWeeklySettings();
+  paintWeeklySettings();
   const btn = document.getElementById('btn-enable-notifications');
   const sub = document.getElementById('notif-status-sub');
   if (!btn || !sub) return;
@@ -582,6 +592,8 @@ async function _checkNotifications() {
   }
   plan.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   void saveSchedule(plan);
+  // 주간 잘살자 한 문장: 다음 보낼 날 몫을 적고, 때가 지났는데 못 보냈으면 지금 보낸다
+  void refreshWeeklyNote();
 
   // 2. 예산 초과 경고 (80% 이상 소진 카테고리)
   const budget = getMonthBudget(state.budgets || {}, now.getFullYear(), now.getMonth());
@@ -685,10 +697,16 @@ let _launchActionDone = false;
 let _launchActionName: string | null | undefined;
 /** 다른 앱에서 공유한 글 (manifest share_target). 결제 문자면 미리보기로 연다 */
 let _sharedText: string | null = null;
+/** 주간 잘살자 알림이 연 주 (?action=weekly&w=YYYY-MM-DD) */
+let _launchWeek: string | null = null;
 function _launchAction(): string | null {
   if (_launchActionName !== undefined) return _launchActionName;
   _launchActionName = null;
-  try { _launchActionName = new URLSearchParams(location.search).get('action'); } catch { /* 무시 */ }
+  try {
+    const q = new URLSearchParams(location.search);
+    _launchActionName = q.get('action');
+    _launchWeek = q.get('w');
+  } catch { /* 무시 */ }
   try { _sharedText = sharedTextFrom(location.search); } catch { _sharedText = null; }
   if (_sharedText) _launchActionName = 'share';
   if (_launchActionName) {
@@ -709,6 +727,7 @@ function _runLaunchAction() {
     else if (action === 'forecast') navigate('forecast');
     else if (action === 'loans') navigate('loans');
     else if (action === 'share') openRecordSheet(_sharedText || '');
+    else if (action === 'weekly') openWeekly(_launchWeek);
   }, 350);
 }
 
@@ -2063,6 +2082,7 @@ if ('serviceWorker' in navigator) {
     if (d?.type !== 'notif-open' || !d.url) return;
     if (d.url.includes('action=forecast')) navigate('forecast');
     else if (d.url.includes('action=loans')) navigate('loans');
+    else if (d.url.includes('action=weekly')) openWeeklyFromUrl(d.url);
   });
 }
 
