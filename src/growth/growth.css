@@ -35,6 +35,9 @@ body.light-theme {
 #page-growth .hl-btn.primary { background: var(--gr); }
 #page-growth input:focus, #page-growth select:focus, #page-growth textarea:focus { border-color: var(--gr); }
 #page-growth .hl-link { color: var(--gr-text); }
+/* 목록에 더하는 점선 칸도 성장 색 */
+body[data-theme] #page-growth .btn-add-entry { color: var(--gr-text); }
+body[data-theme] #page-growth .btn-add-entry:hover { background: var(--gr-soft); border-color: var(--gr); color: var(--gr-text); }
 #page-growth .hl-link.danger { color: var(--hl-danger); }
 #page-growth .hl-badge { background: var(--gr-soft); color: var(--gr-text); }
 #page-growth .hl-empty-state .big { width: 40px; height: 40px; color: var(--gr-text); }

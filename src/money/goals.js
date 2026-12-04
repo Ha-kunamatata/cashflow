@@ -7,6 +7,7 @@ import { state } from '../state';
 import { NON_SPENDING } from '../insights';
 import { goalOdds } from '../goalMath';
 import { fixedMatcher } from '../spendModel';
+import { emptyState } from '../emptyState';
 
 /**
  * 지난 n개월 동안 달마다 모은 돈 (가계부 기록이 있는 달만, 오래된 달부터).
@@ -68,15 +69,9 @@ export function renderGoals() {
 
   const goals = state.goals || [];
   if (!goals.length) {
-    container.innerHTML = `<div class="empty-state">
-      <div class="empty-state-illu">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    container.innerHTML = `${emptyState({ icon: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
-        </svg>
-      </div>
-      <div class="empty-state-title">아직 목표가 없어요</div>
-      <div class="empty-state-desc">저축 목표를 설정하면 달성률과<br>예상 완료일을 자동으로 계산해 드려요</div>
-    </div>`;
+        </svg>`, title: '아직 목표가 없어요', body: '저축 목표를 정하면 달성률과 예상 완료일을 계산해 드려요' })}`;
     return;
   }
 

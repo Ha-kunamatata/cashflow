@@ -7,6 +7,7 @@ import { loanStatus } from '../loans';
 import { getSpendModel } from '../forecast';
 import { today, fmtShort, escapeHtml } from '../utils';
 import { state } from '../state';
+import { emptyState } from '../emptyState';
 
 // 자산 탭
 // ════════════════════════════════════════════════════════
@@ -164,15 +165,9 @@ export function renderAssets() {
 
     <div class="card" style="margin-bottom:12px">
       <div class="card-title">자산 목록</div>
-      ${assets.length === 0 ? `<div class="empty-state">
-        <div class="empty-state-illu">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      ${assets.length === 0 ? `${emptyState({ icon: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
-          </svg>
-        </div>
-        <div class="empty-state-title">아직 등록한 자산이 없어요</div>
-        <div class="empty-state-desc">예금, 투자, 부동산 같은 자산을 등록하면<br>순자산을 추적할 수 있어요</div>
-      </div>` : `<div class="assets-list">${assetItems}</div>`}
+          </svg>`, title: '아직 등록한 자산이 없어요', body: '예금, 투자, 부동산 같은 자산을 등록하면 순자산을 추적할 수 있어요' })}` : `<div class="assets-list">${assetItems}</div>`}
     </div>
 
   `;

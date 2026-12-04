@@ -1409,3 +1409,20 @@ body[data-theme] .app-loading-spinner { border-color: var(--c-line2); border-top
 /* ── 시작이 느릴 때 (app.ts) ── */
 .lg-slow { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 14px; line-height: 1.5; color: var(--c-text2); animation: lgIn .4s var(--ease) both; }
 .lg-slow button { min-height: 44px; padding: 0 16px; border: 1px solid var(--c-line2); border-radius: 12px; background: var(--c-surface); color: var(--c-text); font: inherit; font-weight: 700; cursor: pointer; }
+
+/* ── 빈 화면 (emptyState.ts): 세 공간이 같은 모양 ── */
+body[data-theme] .empty-state { padding: 36px 16px; gap: 10px; color: var(--c-text3); }
+body[data-theme] .empty-state.compact { padding: 12px 8px 6px; }
+body[data-theme] .empty-state-illu {
+  width: 64px; height: 64px; border-radius: 20px; margin-bottom: 2px; opacity: 1;
+  background: var(--c-surface2); border: 0; color: var(--c-text3);
+}
+body[data-theme] .empty-state.compact .empty-state-illu { width: 52px; height: 52px; border-radius: 16px; }
+body[data-theme] .empty-state-illu svg { width: 28px; height: 28px; opacity: 1; }
+body[data-theme] .empty-state-title { font-size: 15px; font-weight: 700; color: var(--c-text); letter-spacing: -.2px; }
+body[data-theme] .empty-state-desc { font-size: 13px; color: var(--c-text3); line-height: 1.6; max-width: 280px; word-break: keep-all; }
+body[data-theme] .empty-state > :is(button, .hl-btn, .empty-state-action) { margin-top: 6px; min-height: 44px; }
+
+/* ── 목록에 하나 더 넣는 버튼은 어디서나 점선 칸 (화면의 주된 할 일 하나만 꽉 찬 버튼) ── */
+body[data-theme] .btn-add-entry { min-height: 48px; }
+body[data-theme] .btn-add-entry .hl-i { width: 16px; height: 16px; stroke-width: 2.5; }

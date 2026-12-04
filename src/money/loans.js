@@ -15,6 +15,7 @@ import {
   currentRate, upcomingRates, rateSensitivity, normalizeRateChanges, spareCashAdvice,
 } from '../loans';
 import { normalizeDepositRate } from '../state';
+import { emptyState } from '../emptyState';
 
 let _detailId = null;
 let _editId = null;
@@ -54,11 +55,7 @@ function _listHtml() {
   const list = loans();
   const add = `<button class="btn btn-add-entry" id="btn-add-loan" type="button"><div class="ripple-container"></div>${icon('bank', 16, 2.2)} 대출 추가</button>`;
   if (!list.length) {
-    return `${add}<div class="card"><div class="empty-state">
-      <div class="empty-state-illu">${icon('bank', 34, 1.5)}</div>
-      <div class="empty-state-title">등록한 대출이 없어요</div>
-      <div class="empty-state-desc">전세대출이나 신용대출을 넣으면 남은 원금과 이자,<br>미리 갚으면 얼마나 아끼는지 계산해 드려요</div>
-    </div></div>`;
+    return `${add}<div class="card">${emptyState({ icon: `${icon('bank', 34, 1.5)}`, title: '등록한 대출이 없어요', body: '전세대출이나 신용대출을 넣으면 남은 원금과 이자, 미리 갚으면 얼마나 아끼는지 계산해 드려요' })}</div>`;
   }
   const now = today();
   const rows = list.map((l) => ({ l, st: loanStatus(l, now) }));
@@ -320,7 +317,7 @@ function _paintSim(l) {
   const mh = document.getElementById('loan-sim-monthly-h');
   if (mh) mh.textContent = monthly ? fmtShort(monthly) : '';
   if (!st.balance || !st.remainingMonths) { box.innerHTML = '<div class="loan-fine">남은 원금이 없어요.</div>'; return; }
-  if (!lump && !monthly) { box.innerHTML = '<div class="loan-fine">금액을 넣으면 아끼는 이자와 줄어드는 기간을 바로 보여드려요.</div>'; return; }
+  if (!lump && !monthly) { box.innerHTML = '<div class="loan-fine">금액을 넣으면 아끼는 이자와 줄어드는 기간을 바로 보여 드려요.</div>'; return; }
   const rates = upcomingRates(l, now);
   const r = simulatePrepay({
     balance: st.balance, rate: rates?.[0] ?? currentRate(l, now), method: l.method, n: st.remainingMonths,

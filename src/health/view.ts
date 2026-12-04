@@ -7,6 +7,7 @@ import * as L from './lifts';
 import * as T from './training';
 import * as Today from './today';
 import { MUSCLE_GROUPS, ROUTINE_LIMITS, type Exercise, type HealthData, type MuscleGroup, type Routine } from './model';
+import { emptyState } from '../emptyState';
 
 export type Tab = 'today' | 'records' | 'stats' | 'goals' | 'exercise';
 
@@ -242,7 +243,7 @@ function weightCard(h: HealthData, ui: UIState) {
     </span>`;
   let hint: string;
   if (w != null && goal != null) hint = Math.abs(w - goal) < 0.05 ? '목표 체중에 도달했어요' : `목표 ${kg(goal)}kg까지 <b>${kg(Math.abs(w - goal))}kg</b>`;
-  else if (w != null) hint = '목표 탭에서 목표 체중을 정하면 남은 양을 알려드려요.';
+  else if (w != null) hint = '목표 탭에서 목표 체중을 정하면 남은 양을 알려 드려요.';
   else if (prev) hint = `마지막 기록 ${D.short(prev.date)}, ${kg(prev.w)}kg`;
   else hint = '매일 같은 시간(아침 공복 등)에 재면 추세를 보기 좋아요.';
 
@@ -290,10 +291,12 @@ function exerciseCard(h: HealthData, ui: UIState) {
     return `
       <section class="hl-card" id="hl-c-exercise">
         <div class="hl-head"><h2>${icon('dumbbell')}운동</h2></div>
-        <div class="hl-empty-state">
-          <p>${hasAny ? '이 날은 쉬는 날이에요. 푹 쉬어요' : '매일 할 운동을 정하고 체크해 보세요.'}</p>
-          <button class="hl-btn" data-hact="tab" data-tab="exercise">${icon('plus')}${hasAny ? '운동 관리' : '운동 추가하기'}</button>
-        </div>
+        ${emptyState({
+          compact: true, icon: icon(hasAny ? 'moon' : 'dumbbell'),
+          title: hasAny ? '이 날은 쉬는 날이에요' : '아직 정한 운동이 없어요',
+          body: hasAny ? '푹 쉬고 내일 다시 해요.' : '매일 할 운동을 정하고 체크해 보세요.',
+          action: `<button class="hl-btn" data-hact="tab" data-tab="exercise">${icon('plus')}${hasAny ? '운동 관리' : '운동 추가하기'}</button>`,
+        })}
       </section>`;
   }
   const rate = done / list.length;
@@ -538,7 +541,7 @@ function recordList(h: HealthData, ui: UIState) {
   ]);
   const sorted = [...dates].filter((d) => d <= D.today()).sort().reverse();
   if (!sorted.length) {
-    return `<section class="hl-card"><div class="hl-empty-state"><p>아직 기록이 없어요.<br>오늘 탭에서 체중을 기록해 보세요.</p><button class="hl-btn primary" data-hact="tab" data-tab="today">기록하러 가기</button></div></section>`;
+    return `<section class="hl-card">${emptyState({ icon: icon('calendar'), title: '아직 기록이 없어요', body: '오늘 탭에서 체중을 기록해 보세요.', action: '<button class="hl-btn primary" data-hact="tab" data-tab="today">기록하러 가기</button>' })}</section>`;
   }
   const lifts = T.liftDaySummaries(h);
   const rows = sorted.slice(0, ui.recordLimit).map((date) => {
@@ -664,7 +667,7 @@ export function viewStats(h: HealthData, ui: UIState, link: LinkInsight[] = []) 
     .map(([v, l]) => `<button class="hl-seg-btn ${ui.range === v ? 'on' : ''}" data-hact="range" data-v="${v}" aria-pressed="${ui.range === v}">${l}</button>`).join('');
 
   if (!series.length && !h.exercises.length && !Object.keys(h.lifts || {}).length) {
-    return `<div class="hl-seg">${seg}</div><section class="hl-card"><div class="hl-empty-state"><p>체중이나 운동을 기록하면<br>여기에 통계와 인사이트가 표시돼요.</p><button class="hl-btn primary" data-hact="tab" data-tab="today">기록하러 가기</button></div></section>`;
+    return `<div class="hl-seg">${seg}</div><section class="hl-card">${emptyState({ icon: icon('chart'), title: '아직 볼 통계가 없어요', body: '체중이나 운동을 기록하면 통계와 인사이트를 보여 드려요.', action: '<button class="hl-btn primary" data-hact="tab" data-tab="today">기록하러 가기</button>' })}</section>`;
   }
 
   const perRows = per.map((r) => `
@@ -777,7 +780,7 @@ export function viewGoals(h: HealthData, ui: UIState, syncText: string) {
         <div><span class="hl-muted">목표</span><b>${kg(prog.goal)}kg</b></div>
         <div class="remain">${Math.abs(prog.remain) < 0.05 ? '목표 달성' : `<b>${kg(Math.abs(prog.remain))}kg</b> 남았어요`}</div>
       </div>
-    </div>` : `<div class="hl-empty-state"><p>${p.goalWeight == null ? '아래에서 목표 체중을 정해 보세요.' : '체중을 기록하면 진행률이 표시돼요.'}</p></div>`;
+    </div>` : emptyState({ compact: true, icon: icon('target'), title: p.goalWeight == null ? '아직 목표 체중이 없어요' : '체중 기록을 기다려요', body: p.goalWeight == null ? '아래에서 목표 체중을 정해 보세요.' : '체중을 기록하면 진행률을 보여 드려요.' });
 
   const nextMs = ms.find((m) => !m.reached);
   const msHtml = ms.length ? `
@@ -877,7 +880,7 @@ export function viewExercise(h: HealthData, ui: UIState) {
     ${tipsCard(h)}
     <section class="hl-card">
       <div class="hl-head"><h2>${icon('dumbbell')}내 운동</h2><span class="hl-muted">${active.length}개</span></div>
-      ${active.length ? `<ul class="hl-ex-rows">${list}</ul><p class="hl-hint">운동을 삭제해도 지난 기록과 통계는 남아요.</p>` : '<div class="hl-empty-state"><p>아직 등록된 운동이 없어요.<br>아래에서 추가해 보세요.</p></div>'}
+      ${active.length ? `<ul class="hl-ex-rows">${list}</ul><p class="hl-hint">운동을 삭제해도 지난 기록과 통계는 남아요.</p>` : emptyState({ compact: true, icon: icon('dumbbell'), title: '아직 등록한 운동이 없어요', body: '아래에서 추가해 보세요.' })}
     </section>
     <section class="hl-card ${editing ? 'editing' : ''}" id="hl-ex-form-card">
       <h2>${editing ? `${icon('edit')}운동 수정` : `${icon('plus')}운동 추가`}</h2>
@@ -1206,7 +1209,7 @@ function routineEditor(d: RoutineDraft) {
   return `<form class="hl-form hl-rt-form" data-hform="routine" novalidate>
     <label>루틴 이름<input name="name" value="${esc(d.name)}" maxlength="${ROUTINE_LIMITS.name}" placeholder="예: 상체 A" autocomplete="off"></label>
     <ol class="hl-rt-items">${rows}</ol>
-    ${d.items.length < ROUTINE_LIMITS.items ? `<button type="button" class="hl-btn sm" data-hact="rt-add-item">${icon('plus')}종목 추가</button>` : `<p class="hl-hint">종목은 ${ROUTINE_LIMITS.items}개까지 넣을 수 있어요.</p>`}
+    ${d.items.length < ROUTINE_LIMITS.items ? `<button type="button" class="btn-add-entry" data-hact="rt-add-item">${icon('plus')}종목 추가</button>` : `<p class="hl-hint">종목은 ${ROUTINE_LIMITS.items}개까지 넣을 수 있어요.</p>`}
     <div class="hl-btn-row">
       <button class="hl-btn primary grow" type="submit">${d.id ? '수정 저장' : '루틴 저장'}</button>
       <button class="hl-btn" type="button" data-hact="rt-cancel">취소</button>
@@ -1238,10 +1241,10 @@ function routinesCard(h: HealthData, ui: UIState) {
   return `<section class="hl-card hl-routines ${d ? 'editing' : ''}" id="hl-routines">
     <div class="hl-head">
       <div><h2>${icon('flag')}운동 루틴</h2><p class="sub">순서대로 따라 하면 무게를 미리 채워 드려요</p></div>
-      ${!d && h.routines.length < ROUTINE_LIMITS.routines ? `<button type="button" class="hl-btn sm" data-hact="rt-new">${icon('plus')}새 루틴</button>` : ''}
     </div>
     ${d ? routineEditor(d) : `
-      ${list ? `<ul class="hl-rt-list">${list}</ul>` : '<p class="hl-hint">아직 루틴이 없어요. 추천 루틴을 넣거나 직접 만들어 보세요.</p>'}
+      ${list ? `<ul class="hl-rt-list">${list}</ul>` : emptyState({ compact: true, icon: icon('flag'), title: '아직 루틴이 없어요', body: '추천 루틴을 넣거나 직접 만들어 보세요.' })}
+      ${h.routines.length < ROUTINE_LIMITS.routines ? `<button type="button" class="btn-add-entry" data-hact="rt-new">${icon('plus')}새 루틴 만들기</button>` : ''}
       ${tpl && h.routines.length < ROUTINE_LIMITS.routines ? `<div class="hl-chips-wrap hl-rt-tpl"><span class="lbl">추천 루틴 추가</span><div class="hl-chips">${tpl}</div></div>` : ''}`}
   </section>`;
 }

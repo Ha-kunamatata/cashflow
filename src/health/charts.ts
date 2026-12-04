@@ -1,6 +1,9 @@
 // 건강 모듈 SVG 차트 (의존성 없음). 색은 CSS 변수 --hl-s1, --hl-s2 를 따른다.
 import * as D from './date';
 import type { WPoint } from './analytics';
+import { emptyState } from '../emptyState';
+
+const chartIcon = '<svg class="hl-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg>';
 
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
@@ -40,7 +43,7 @@ function tooltip(el: HTMLElement) {
 export function weightChart(el: HTMLElement, pts: WPoint[], goal: number | null) {
   el.innerHTML = '';
   if (pts.length < 2) {
-    el.innerHTML = '<p class="hl-empty">체중 기록이 2개 이상이면 그래프가 표시돼요.</p>';
+    el.innerHTML = emptyState({ compact: true, icon: chartIcon, title: '체중을 두 번 이상 기록하면 그래프가 보여요' });
     return;
   }
   const W = Math.max(280, el.clientWidth);
@@ -135,7 +138,7 @@ export interface Bar { label: string; title: string; rate: number | null; done: 
 export function completionChart(el: HTMLElement, bars: Bar[]) {
   el.innerHTML = '';
   if (!bars.some((b) => b.rate != null)) {
-    el.innerHTML = '<p class="hl-empty">이 기간에 예정된 운동이 없어요.</p>';
+    el.innerHTML = emptyState({ compact: true, icon: chartIcon, title: '이 기간에 예정된 운동이 없어요' });
     return;
   }
   const W = Math.max(280, el.clientWidth);
@@ -186,7 +189,7 @@ export interface LiftPoint { date: string; e1rm: number; best: number }
 export function liftChart(el: HTMLElement, pts: LiftPoint[]) {
   el.innerHTML = '';
   if (pts.length < 2) {
-    el.innerHTML = '<p class="hl-empty">2번 이상 기록하면 추정 1RM 그래프가 보여요.</p>';
+    el.innerHTML = emptyState({ compact: true, icon: chartIcon, title: '2번 이상 기록하면 추정 1RM 그래프가 보여요' });
     return;
   }
   const W = Math.max(260, el.clientWidth);
@@ -243,7 +246,7 @@ export function volumeChart(el: HTMLElement, bars: VolBar[]) {
   el.innerHTML = '';
   const max = Math.max(0, ...bars.map((b) => b.volume));
   if (max <= 0) {
-    el.innerHTML = '<p class="hl-empty">최근 8주 동안 무게를 든 기록이 없어요.</p>';
+    el.innerHTML = emptyState({ compact: true, icon: chartIcon, title: '최근 8주 동안 무게를 든 기록이 없어요' });
     return;
   }
   const W = Math.max(260, el.clientWidth);

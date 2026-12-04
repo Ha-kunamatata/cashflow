@@ -8,6 +8,7 @@ import { today, yyyymm, p2, fmtFull, fmtShort, fmtSigned, escapeHtml } from '../
 import { subsSummaryCard } from './subsSheet';
 import { state } from '../state';
 import { getCards } from '../forecast';
+import { emptyState } from '../emptyState';
 
 let _entryFilter = '전체';
 
@@ -77,15 +78,9 @@ export function renderEntries() {
   }
 
   if (!entries.length) {
-    container.innerHTML = `<div class="empty-state">
-      <div class="empty-state-illu">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    container.innerHTML = `${emptyState({ icon: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/>
-        </svg>
-      </div>
-      <div class="empty-state-title">아직 고정 항목이 없어요</div>
-      <div class="empty-state-desc">월급, 구독, 보험처럼 매달 반복되는<br>수입/지출을 여기에 등록하세요</div>
-    </div>`;
+        </svg>`, title: '아직 고정 항목이 없어요', body: '월급, 구독, 보험처럼 매달 반복되는 수입과 지출을 여기에 등록하세요' })}`;
     return;
   }
 

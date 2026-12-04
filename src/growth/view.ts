@@ -7,6 +7,7 @@ import * as C from './cards';
 import * as P from './pace';
 import type { Book, Card, Goal, GrowthData, PlanItem, Subject } from './model';
 import { timerMs, clockText, focusProgress, type Timer } from './timer';
+import { emptyState } from '../emptyState';
 
 export type Tab = 'today' | 'records' | 'stats' | 'goals' | 'books';
 
@@ -379,7 +380,7 @@ function viewStudy(g: GrowthData, ui: UIState, t: string) {
       <div class="hl-cal">${['월', '화', '수', '목', '금', '토', '일'].map((x, i) => `<span class="cal-dow ${i === 6 ? 'sun' : i === 5 ? 'sat' : ''}">${x}</span>`).join('')}${cells.join('')}</div>
       <div class="hl-cal-legend"><span>적게</span>${[0, 1, 2, 3, 4].map((l) => `<i class="sw l${l}"></i>`).join('')}<span>목표 이상</span></div>
     </section>
-    ${sel ? sessionsList(g, sel, `${D.label(sel)} 기록`) || `<section class="hl-card"><p class="hl-empty">${D.label(sel)}에는 기록이 없어요.</p></section>` : ''}
+    ${sel ? sessionsList(g, sel, `${D.label(sel)} 기록`) || `<section class="hl-card">${emptyState({ compact: true, icon: icon('timer'), title: `${D.label(sel)}에는 기록이 없어요` })}</section>` : ''}
     <section class="hl-card">
       <div class="hl-head"><h2>${icon('list')}최근 기록</h2></div>
       ${recent.length ? `<ul class="hl-rec-list">${recent.map((d) => `
@@ -388,7 +389,7 @@ function viewStudy(g: GrowthData, ui: UIState, t: string) {
           <span class="subs">${[...new Set(g.sessions[d].map((s) => s.subjectId))].map((id) => `${dot(g, id)}${esc(subjName(g, id))}`).join(' ')}</span>
           <span class="w">${fm(A.minutesOn(g, d))}</span></button></li>`).join('')}</ul>
         ${Object.keys(g.sessions).length > recent.length ? `<button class="hl-btn block" data-gact="more-records">더 보기</button>` : ''}`
-        : `<p class="hl-empty">아직 기록이 없어요. 오늘 탭의 타이머로 시작해 보세요.</p>`}
+        : emptyState({ compact: true, icon: icon('list'), title: '아직 기록이 없어요', body: '오늘 탭의 타이머로 시작해 보세요.' })}
     </section>`;
 }
 
@@ -606,9 +607,9 @@ export function viewGoals(g: GrowthData, ui: UIState, sync: string) {
   const editing = ui.editingGoal ? g.goals.find((x) => x.id === ui.editingGoal) || null : null;
   const certs = closed.filter((x) => x.status === 'passed');
   return `
-    ${ui.goalForm || editing ? goalForm(g, editing) : `<button class="hl-btn ${active.length ? 'tonal' : 'primary'} block gr-add" data-gact="goal-new">${icon('plus')}시험, 자격증, 공부 목표 추가</button>`}
+    ${ui.goalForm || editing ? goalForm(g, editing) : `<button class="btn-add-entry gr-add" data-gact="goal-new">${icon('plus')}시험, 자격증, 공부 목표 추가</button>`}
     ${active.map((x) => (x.id === ui.editingGoal ? '' : goalCard(g, x, t, ui))).join('')}
-    ${!active.length && !ui.goalForm ? `<section class="hl-card"><div class="hl-empty-state">${icon('cap', 'big')}<p>준비 중인 시험이나 자격증을 넣어 보세요.<br>D-day, 하루에 필요한 공부 시간, 합격선까지 채울 확률을 알려 드려요.</p></div></section>` : ''}
+    ${!active.length && !ui.goalForm ? `<section class="hl-card">${emptyState({ icon: icon('cap'), title: '아직 목표가 없어요', body: '시험이나 자격증을 넣으면 D-day, 하루에 필요한 공부 시간, 합격선까지 채울 확률을 알려 드려요.' })}</section>` : ''}
     ${certs.length ? `
     <section class="hl-card">
       <div class="hl-head"><h2>${icon('medal')}취득한 자격증</h2><span class="hl-muted">${certs.length}개</span></div>
@@ -673,10 +674,10 @@ export function viewBooks(g: GrowthData, ui: UIState) {
         <label>상태<select name="status"><option value="reading">지금 읽는 중</option><option value="want">읽을 책</option><option value="done">다 읽음</option></select></label>
         <div class="hl-btn-row"><button class="hl-btn primary grow">추가</button><button type="button" class="hl-btn" data-gact="book-cancel">취소</button></div>
       </form>
-    </section>` : `<button class="hl-btn ${lists.reading.length ? 'tonal' : 'primary'} block gr-add" data-gact="book-new">${icon('plus')}책 추가</button>`}
+    </section>` : `<button class="btn-add-entry gr-add" data-gact="book-new">${icon('plus')}책 추가</button>`}
     <div class="hl-seg" role="group" aria-label="책 목록">${seg}</div>
     <section class="hl-card">
-      ${cur.length ? `<ul class="gr-books">${cur.map((b) => bookRow(b, t)).join('')}</ul>` : `<p class="hl-empty">${{ reading: '지금 읽는 책이 없어요.', want: '읽고 싶은 책을 모아 두세요.', done: '다 읽은 책이 여기에 쌓여요.' }[ui.bookFilter]}</p>`}
+      ${cur.length ? `<ul class="gr-books">${cur.map((b) => bookRow(b, t)).join('')}</ul>` : emptyState({ compact: true, icon: icon('book'), ...{ reading: { title: '지금 읽는 책이 없어요', body: '읽기 시작한 책을 넣어 보세요.' }, want: { title: '읽고 싶은 책이 없어요', body: '읽고 싶은 책을 모아 두세요.' }, done: { title: '아직 다 읽은 책이 없어요', body: '다 읽은 책이 여기에 쌓여요.' } }[ui.bookFilter] })}
     </section>`;
 }
 
@@ -876,7 +877,9 @@ export function cardList(g: GrowthData, ui: UIState, today: string) {
   let list = all.slice(0, lim);
   const ed = ui.editingCard ? all.find((c) => c.id === ui.editingCard) : null;
   if (ed && !list.includes(ed)) list = [ed, ...list.slice(0, lim - 1)];
-  if (!all.length) return `<p class="hl-empty">${g.cards.length ? '맞는 카드가 없어요.' : '틀린 문제나 헷갈리는 개념을 카드로 만들어 두세요. 잊을 때쯤 다시 보여 드려요.'}</p>`;
+  if (!all.length) return g.cards.length
+    ? emptyState({ compact: true, icon: icon('search'), title: '맞는 카드가 없어요' })
+    : emptyState({ compact: true, icon: icon('cards'), title: '아직 카드가 없어요', body: '틀린 문제나 헷갈리는 개념을 카드로 만들어 두세요. 잊을 때쯤 다시 보여 드려요.' });
   return `<ul class="gr-cards">${list.map((c) => {
     if (c.id === ui.editingCard) return cardEditRow(g, c);
     const n = D.diff(today, c.due);
