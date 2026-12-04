@@ -141,7 +141,7 @@ function _paintSpare() {
   else if (a.best === 'wait') verdict = `${waitAt}까지 예금에 두었다가 수수료 없이 ${name}에 갚는 게 ${fmtShort(a.diff)} 더 남아요.`;
   else if (a.best === 'deposit') verdict = `지금은 예금에 두는 게 ${yrs} 동안 ${fmtShort(a.diff)} 더 남아요.`;
   else verdict = '두 쪽 차이가 거의 없어요. 급할 때 꺼내 쓸 수 있게 예금에 두는 것도 괜찮아요.';
-  const signed = (v) => (v < 0 ? `-${fmtShort(-v)}` : fmtShort(v));
+  const signed = (v) => (v < 0 ? `\u2212${fmtShort(-v)}` : fmtShort(v));
   box.innerHTML = `<div class="loan-res ${a.best === 'deposit' ? 'soft' : ''}">
       <div class="loan-res-main">${verdict}</div>
     </div>

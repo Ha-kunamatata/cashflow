@@ -117,7 +117,7 @@ export function renderFixedReview() {
     <ul class="fx-list">${shown.join('')}</ul>
     <div class="fx-foot">
       ${many ? `<button type="button" class="fx-more" data-fx="more">${total - 3}개 더 보기</button>` : ''}
-      ${total > 1 ? `<button type="button" class="fx-btn primary" data-fx="all">모두 반영${fresh.length ? `<small>${netNew >= 0 ? '+' : '-'}${fmtShort(Math.abs(netNew))}/월</small>` : ''}</button>` : ''}
+      ${total > 1 ? `<button type="button" class="fx-btn primary" data-fx="all">모두 반영${fresh.length ? `<small>${netNew >= 0 ? '+' : '\u2212'}${fmtShort(Math.abs(netNew))}/월</small>` : ''}</button>` : ''}
     </div>`;
 }
 

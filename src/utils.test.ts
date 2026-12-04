@@ -62,6 +62,7 @@ describe('fmtFull', () => {
   it('handles zero', () => expect(fmtFull(0)).toBe('0원'));
   it('handles null', () => expect(fmtFull(null)).toBe('0원'));
   it('handles string number', () => expect(fmtFull('1000')).toBe('1,000원'));
+  it('shows a real minus sign for negative', () => expect(fmtFull(-1500)).toBe('\u22121,500원'));
 });
 
 describe('fmtShort', () => {
@@ -69,12 +70,12 @@ describe('fmtShort', () => {
   it('formats 10,000 as 1만원', () => expect(fmtShort(10000)).toBe('1만원'));
   it('formats 50,000 as 5만원', () => expect(fmtShort(50000)).toBe('5만원'));
   it('formats 100,000,000 as 1억원', () => expect(fmtShort(100_000_000)).toBe('1억원'));
-  it('handles negative', () => expect(fmtShort(-50000)).toBe('-5만원'));
+  it('handles negative', () => expect(fmtShort(-50000)).toBe('\u22125만원'));
 });
 
 describe('fmtSigned', () => {
   it('adds + for positive', () => expect(fmtSigned(10000)).toBe('+1만원'));
-  it('adds - for negative', () => expect(fmtSigned(-10000)).toBe('-1만원'));
+  it('adds a real minus sign for negative', () => expect(fmtSigned(-10000)).toBe('\u22121만원'));
   it('adds + for zero', () => expect(fmtSigned(0)).toBe('+0원'));
 });
 

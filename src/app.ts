@@ -1144,7 +1144,7 @@ function _renderInlinePanel(dk) {
 
   const itemsHtml = items.length ? items.map(item => {
     const col  = LEDGER_CAT_COLORS[item.category] || 'var(--k5t)';
-    const sign = item.type === 'expense' ? '-' : '+';
+    const sign = item.type === 'expense' ? '\u2212' : '+';
     const amtCls = item.type === 'expense' ? 'red' : 'green';
     return `<div class="lday-card-wrap" data-id="${item.id}">
       <div class="lday-card-swipe-bg">삭제</div>
@@ -1168,7 +1168,7 @@ function _renderInlinePanel(dk) {
     </div>`;
   }).join('') : `<div class="lday-empty-state">
     <div style="margin-bottom:8px;color:var(--text3)">${icon('inbox', 32, 1.5)}</div>
-    <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:4px">기록이 없어요</div>
+    <div style="font-size:var(--fs-label);font-weight:600;color:var(--text2);margin-bottom:4px">기록이 없어요</div>
     <div style="font-size:11px;color:var(--text3)">+ 버튼으로 추가해 보세요</div>
   </div>`;
 
@@ -1185,7 +1185,7 @@ function _renderInlinePanel(dk) {
         const pct = Math.round((amt / expense) * 100);
         return `<div style="display:flex;align-items:center;gap:4px;background:color-mix(in srgb, ${col} 12%, transparent);border-radius:8px;padding:3px 8px">
           <span style="width:6px;height:6px;border-radius:50%;background:${col};flex-shrink:0"></span>
-          <span style="font-size:10px;font-weight:700;color:${col}">${escapeHtml(cat)}</span>
+          <span style="font-size:var(--fs-micro);font-weight:700;color:${col}">${escapeHtml(cat)}</span>
           <span style="font-size:10px;color:var(--text3)">${pct}%</span>
         </div>`;
       }).join('')}
@@ -1193,9 +1193,9 @@ function _renderInlinePanel(dk) {
 
   panel.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0 8px;border-top:1px solid var(--border2);margin-top:10px">
-      <div style="font-size:13px;font-weight:800;color:var(--text)">${d.getMonth() + 1}월 ${d.getDate()}일</div>
+      <div style="font-size:var(--fs-label);font-weight:800;color:var(--text)">${d.getMonth() + 1}월 ${d.getDate()}일</div>
       <div style="display:flex;gap:12px;align-items:center">
-        ${expense > 0 ? `<span style="font-size:11px;color:var(--red2);font-family:var(--mono)">-${fmtShort(expense)}</span>` : ''}
+        ${expense > 0 ? `<span style="font-size:11px;color:var(--red2);font-family:var(--mono)">\u2212${fmtShort(expense)}</span>` : ''}
         ${income  > 0 ? `<span style="font-size:11px;color:var(--green2);font-family:var(--mono)">+${fmtShort(income)}</span>` : ''}
         <button class="icon-btn" id="btn-inline-add-item" data-dk="${dk}" style="width:28px;height:28px;background:var(--accent);border-radius:8px">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -1626,9 +1626,9 @@ function _showTodayDetailSheet() {
       const totalInc = items.filter(i=>i.type==='income').reduce((a,i)=>a+i.amount,0);
       const rows = items.length ? items.map(i=>`
         <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
-          <div><div style="font-size:13px;font-weight:700;color:var(--text)">${i.memo||'(메모 없음)'}</div>
+          <div><div style="font-size:var(--fs-label);font-weight:700;color:var(--text)">${i.memo||'(메모 없음)'}</div>
           <div style="font-size:11px;color:var(--text3)">${i.category||''}</div></div>
-          <div style="font-family:var(--mono);font-size:14px;font-weight:800;color:${i.type==='income'?'var(--green2)':'var(--red2)'}">${i.type==='income'?'+':'-'}${fmtShort(i.amount)}</div>
+          <div style="font-family:var(--mono);font-size:var(--fs-body-sm);font-weight:800;color:${i.type==='income'?'var(--green2)':'var(--red2)'}">${i.type==='income'?'+':'-'}${fmtShort(i.amount)}</div>
         </div>`).join('')
         : '<div style="text-align:center;padding:24px;color:var(--text3);font-size:13px">오늘 기록된 항목이 없습니다</div>';
       const el = document.getElementById('today-detail-content');
@@ -1636,12 +1636,12 @@ function _showTodayDetailSheet() {
       el.innerHTML = `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
           <div style="padding:10px;border-radius:10px;background:color-mix(in srgb, var(--red2) 8%, transparent);border:1px solid color-mix(in srgb, var(--red2) 20%, transparent);text-align:center">
-            <div style="font-size:10px;color:var(--red2);font-weight:700">오늘 지출</div>
-            <div style="font-family:var(--mono);font-size:18px;font-weight:900;color:var(--text);margin-top:4px">${fmtShort(totalExp)}</div>
+            <div style="font-size:var(--fs-micro);color:var(--red2);font-weight:700">오늘 지출</div>
+            <div style="font-family:var(--mono);font-size:var(--fs-heading);font-weight:800;color:var(--text);margin-top:4px">${fmtShort(totalExp)}</div>
           </div>
           <div style="padding:10px;border-radius:10px;background:color-mix(in srgb, var(--green2) 8%, transparent);border:1px solid color-mix(in srgb, var(--green2) 20%, transparent);text-align:center">
-            <div style="font-size:10px;color:var(--green2);font-weight:700">오늘 수입</div>
-            <div style="font-family:var(--mono);font-size:18px;font-weight:900;color:var(--text);margin-top:4px">${fmtShort(totalInc)}</div>
+            <div style="font-size:var(--fs-micro);color:var(--green2);font-weight:700">오늘 수입</div>
+            <div style="font-family:var(--mono);font-size:var(--fs-heading);font-weight:800;color:var(--text);margin-top:4px">${fmtShort(totalInc)}</div>
           </div>
         </div>
         ${rows}
@@ -1668,16 +1668,16 @@ function _showSalaryDetailSheet() {
     const dLeft = Math.round((next.getTime() - t0.getTime()) / 86400000);
     const diff = got ? got.amount - e.amount : 0;
     const status = got
-      ? `${md(got.dk)} 들어옴 ${fmtShort(got.amount)}${Math.abs(diff) >= Math.max(1000, e.amount * 0.02) ? ` (등록보다 ${diff > 0 ? '+' : '-'}${fmtShort(Math.abs(diff))})` : ''}`
+      ? `${md(got.dk)} 들어옴 ${fmtShort(got.amount)}${Math.abs(diff) >= Math.max(1000, e.amount * 0.02) ? ` (등록보다 ${diff > 0 ? '+' : '\u2212'}${fmtShort(Math.abs(diff))})` : ''}`
       : `${dLeft === 0 ? '오늘' : `D-${dLeft}`}, ${next.getMonth() + 1}/${next.getDate()} 예정${(() => {
         const prev = (matches.get(e.id) || []).filter((o) => o.month < mk).pop();
         return prev ? ` (지난번 ${md(prev.dk)} ${fmtShort(prev.amount)})` : '';
       })()}`;
     return `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
-        <div style="min-width:0"><div style="font-size:13px;font-weight:700;color:var(--text)">${escapeHtml(e.name)}</div>
+        <div style="min-width:0"><div style="font-size:var(--fs-label);font-weight:700;color:var(--text)">${escapeHtml(e.name)}</div>
         <div style="font-size:11.5px;color:${got ? 'var(--green2)' : 'var(--text3)'}">매월 ${e.day}일, ${escapeHtml(status)}</div></div>
-        <div style="font-family:var(--mono);font-size:14px;font-weight:800;color:var(--green2);white-space:nowrap">+${fmtShort(e.amount)}</div>
+        <div style="font-family:var(--mono);font-size:var(--fs-body-sm);font-weight:800;color:var(--green2);white-space:nowrap">+${fmtShort(e.amount)}</div>
       </div>`;
   }).join('');
   const s0 = soonest as { e: Entry; d: Date } | null;
@@ -1687,9 +1687,9 @@ function _showSalaryDetailSheet() {
   if (!el) return;
   el.innerHTML = `
     <div style="text-align:center;padding:12px 0 16px">
-      <div style="font-size:22px;font-weight:900;color:var(--green2);margin-top:6px">${fmtShort(totalMonthly)}</div>
+      <div style="font-size:var(--fs-title);font-weight:800;color:var(--green2);margin-top:6px">${fmtShort(totalMonthly)}</div>
       <div style="font-size:12px;color:var(--text3)">월 고정 수입</div>
-      ${nextLabel ? `<div style="margin-top:10px;padding:8px 14px;border-radius:10px;background:color-mix(in srgb, var(--green2) 10%, transparent);border:1px solid color-mix(in srgb, var(--green2) 25%, transparent);display:inline-block"><div style="font-size:11px;color:var(--text3)">다음 수입</div><div style="font-size:15px;font-weight:900;color:var(--green2)">${nextLabel}</div></div>` : ''}
+      ${nextLabel ? `<div style="margin-top:10px;padding:8px 14px;border-radius:10px;background:color-mix(in srgb, var(--green2) 10%, transparent);border:1px solid color-mix(in srgb, var(--green2) 25%, transparent);display:inline-block"><div style="font-size:11px;color:var(--text3)">다음 수입</div><div style="font-size:var(--fs-body);font-weight:800;color:var(--green2)">${nextLabel}</div></div>` : ''}
     </div>
     ${rows || '<div style="text-align:center;padding:20px;color:var(--text3)">등록된 수입 항목이 없어요</div>'}
     <button class="btn btn-ghost" data-nav="entries" style="width:100%;margin-top:12px;border-radius:10px;font-weight:700">고정 항목 관리</button>`;
@@ -1715,20 +1715,20 @@ function _showSpaceDetailSheet() {
         el.innerHTML=`
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
             <div style="padding:10px;border-radius:10px;background:color-mix(in srgb, var(--accent) 8%, transparent);border:1px solid color-mix(in srgb, var(--accent) 20%, transparent);text-align:center">
-              <div style="font-size:10px;color:var(--accent2);font-weight:700">월 순이익</div>
-              <div style="font-family:var(--mono);font-size:16px;font-weight:900;color:${remaining>=0?'var(--green2)':'var(--red2)'};margin-top:4px">${remaining>=0?'+':''}${fmtShort(remaining)}</div>
+              <div style="font-size:var(--fs-micro);color:var(--accent2);font-weight:700">월 순이익</div>
+              <div style="font-family:var(--mono);font-size:var(--fs-body-lg);font-weight:800;color:${remaining>=0?'var(--green2)':'var(--red2)'};margin-top:4px">${remaining>=0?'+':''}${fmtShort(remaining)}</div>
             </div>
             <div style="padding:10px;border-radius:10px;background:color-mix(in srgb, var(--red2) 8%, transparent);border:1px solid color-mix(in srgb, var(--red2) 20%, transparent);text-align:center">
-              <div style="font-size:10px;color:var(--red2);font-weight:700">위험 예측일</div>
-              <div style="font-family:var(--mono);font-size:16px;font-weight:900;color:var(--text);margin-top:4px">${dangerDays}일</div>
+              <div style="font-size:var(--fs-micro);color:var(--red2);font-weight:700">위험 예측일</div>
+              <div style="font-family:var(--mono);font-size:var(--fs-body-lg);font-weight:800;color:var(--text);margin-top:4px">${dangerDays}일</div>
             </div>
             <div style="padding:10px;border-radius:10px;background:color-mix(in srgb, var(--green2) 8%, transparent);border:1px solid color-mix(in srgb, var(--green2) 20%, transparent);text-align:center">
-              <div style="font-size:10px;color:var(--green2);font-weight:700">이달말 잔고</div>
-              <div style="font-family:var(--mono);font-size:16px;font-weight:900;color:var(--text);margin-top:4px">${fcEnd?fmtShort(fcEnd.balance):'-'}</div>
+              <div style="font-size:var(--fs-micro);color:var(--green2);font-weight:700">이달말 잔고</div>
+              <div style="font-family:var(--mono);font-size:var(--fs-body-lg);font-weight:800;color:var(--text);margin-top:4px">${fcEnd?fmtShort(fcEnd.balance):'-'}</div>
             </div>
             <div style="padding:10px;border-radius:10px;background:color-mix(in srgb, var(--yellow) 8%, transparent);border:1px solid color-mix(in srgb, var(--yellow) 20%, transparent);text-align:center">
-              <div style="font-size:10px;color:var(--yellow);font-weight:700">최저 예측</div>
-              <div style="font-family:var(--mono);font-size:16px;font-weight:900;color:${minBalance<s.dangerLine?'var(--red2)':'var(--text)'};margin-top:4px">${fmtShort(minBalance)}</div>
+              <div style="font-size:var(--fs-micro);color:var(--yellow);font-weight:700">최저 예측</div>
+              <div style="font-family:var(--mono);font-size:var(--fs-body-lg);font-weight:800;color:${minBalance<s.dangerLine?'var(--red2)':'var(--text)'};margin-top:4px">${fmtShort(minBalance)}</div>
             </div>
           </div>
           <div style="padding:10px 12px;border-radius:10px;background:var(--bg3);border:1px solid var(--border);margin-bottom:10px;font-size:11px;color:var(--text2);line-height:1.8">
@@ -1766,7 +1766,7 @@ function _showUpcomingDetail(row) {
           `<div class="detail-item-row">
             <div class="detail-item-label">${escapeHtml(ev.name)}</div>
             <div class="detail-item-value" style="color:${ev.type === 'income' ? 'var(--green2)' : 'var(--red2)'}">
-              ${ev.type === 'income' ? '+' : '-'}${fmtFull(Math.abs(ev.amount || 0))}
+              ${ev.type === 'income' ? '+' : '\u2212'}${fmtFull(Math.abs(ev.amount || 0))}
             </div>
           </div>`
         ).join('');
@@ -1774,10 +1774,10 @@ function _showUpcomingDetail(row) {
         el.innerHTML = `
           <div class="detail-sheet-header">${dateStr}</div>
           ${f.income > 0 ? `<div class="detail-item-row"><div class="detail-item-label">총 수입</div><div class="detail-item-value" style="color:var(--green2)">+${fmtFull(f.income)}</div></div>` : ''}
-          ${f.est ? `<div class="detail-item-row"><div class="detail-item-label">평소 생활비 (예상)</div><div class="detail-item-value" style="color:var(--text3)">-${fmtFull(f.est)}</div></div>` : ''}
-          ${f.expense > 0 ? `<div class="detail-item-row"><div class="detail-item-label">총 지출</div><div class="detail-item-value" style="color:var(--red2)">-${fmtFull(f.expense)}</div></div>` : ''}
+          ${f.est ? `<div class="detail-item-row"><div class="detail-item-label">평소 생활비 (예상)</div><div class="detail-item-value" style="color:var(--text3)">\u2212${fmtFull(f.est)}</div></div>` : ''}
+          ${f.expense > 0 ? `<div class="detail-item-row"><div class="detail-item-label">총 지출</div><div class="detail-item-value" style="color:var(--red2)">\u2212${fmtFull(f.expense)}</div></div>` : ''}
           <div class="detail-item-row"><div class="detail-item-label">예상 잔고</div><div class="detail-item-value">${fmtFull(f.balance)}</div></div>
-          ${eventRows ? `<div style="font-size:12px;font-weight:700;color:var(--text2);margin:12px 0 4px">항목 상세</div>${eventRows}` : ''}
+          ${eventRows ? `<div style="font-size:var(--fs-caption);font-weight:700;color:var(--text2);margin:12px 0 4px">항목 상세</div>${eventRows}` : ''}
         `;
         openSheet('upcoming-detail-sheet');
       });
@@ -1984,28 +1984,28 @@ document.getElementById('btn-wish-multianalyze')?.addEventListener('click', asyn
     content.innerHTML = `
       <div style="text-align:center;padding:16px 0;margin-bottom:16px;border-bottom:1px solid var(--border)">
         <div style="font-size:13px;color:var(--text3);margin-bottom:6px">선택한 ${items.length}개 항목 합계</div>
-        <div style="font-size:30px;font-weight:900;font-family:var(--mono);color:var(--red2)">-${fmtShort(totalPrice)}</div>
+        <div style="font-size:var(--fs-display);font-weight:800;font-family:var(--mono);color:var(--red2)">\u2212${fmtShort(totalPrice)}</div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
         <div style="background:var(--bg3);border-radius:12px;padding:12px;text-align:center">
           <div style="font-size:10px;color:var(--text3);margin-bottom:4px">현재 잔고</div>
-          <div style="font-size:16px;font-weight:800;color:var(--text);font-family:var(--mono)">${fmtShort(state.balance)}</div>
+          <div style="font-size:var(--fs-body-lg);font-weight:800;color:var(--text);font-family:var(--mono)">${fmtShort(state.balance)}</div>
         </div>
         <div style="background:var(--bg3);border-radius:12px;padding:12px;text-align:center">
           <div style="font-size:10px;color:var(--text3);margin-bottom:4px">구매 후 잔고</div>
-          <div style="font-size:16px;font-weight:800;color:${balAfter >= 0 ? 'var(--green2)' : 'var(--red2)'};font-family:var(--mono)">${balAfter >= 0 ? fmtShort(balAfter) : `-${fmtShort(Math.abs(balAfter))}`}</div>
+          <div style="font-size:var(--fs-body-lg);font-weight:800;color:${balAfter >= 0 ? 'var(--green2)' : 'var(--red2)'};font-family:var(--mono)">${balAfter >= 0 ? fmtShort(balAfter) : `\u2212${fmtShort(Math.abs(balAfter))}`}</div>
         </div>
       </div>
       <div style="background:${canAffordAll ? 'color-mix(in srgb, var(--green2) 10%, transparent)' : 'color-mix(in srgb, var(--yellow) 10%, transparent)'};border:1px solid ${canAffordAll ? 'color-mix(in srgb, var(--green2) 30%, transparent)' : 'color-mix(in srgb, var(--yellow) 30%, transparent)'};border-radius:12px;padding:14px;margin-bottom:16px;text-align:center">
-        <div style="font-size:17px;font-weight:900;color:${canAffordAll ? 'var(--green2)' : 'var(--orange)'}">
+        <div style="font-size:var(--fs-heading);font-weight:800;color:${canAffordAll ? 'var(--green2)' : 'var(--orange)'}">
           ${canAffordAll ? '지금 모두 살 수 있어요' : '잔고가 부족해요'}
         </div>
         <div style="font-size:12px;color:var(--text2);margin-top:4px">${safeDateStr}</div>
       </div>
-      <div style="font-size:12px;font-weight:700;color:var(--text3);margin-bottom:8px">선택 항목 목록</div>
+      <div style="font-size:var(--fs-caption);font-weight:700;color:var(--text3);margin-bottom:8px">선택 항목 목록</div>
       ${items.map(w => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
         <span style="font-size:13px;color:var(--text);flex:1">${escapeHtml(w.name)}</span>
-        <span style="font-size:13px;font-weight:700;color:var(--red2);font-family:var(--mono)">${w.price ? fmtShort(Number(w.price)) : '-'}</span>
+        <span style="font-size:var(--fs-label);font-weight:700;color:var(--red2);font-family:var(--mono)">${w.price ? fmtShort(Number(w.price)) : '-'}</span>
       </div>`).join('')}
     `;
   }
@@ -2330,7 +2330,7 @@ document.getElementById('report-cat-trend-chips')?.addEventListener('click', (e)
 
       const cardsHtml = dayItems.map(item => {
         const col = LEDGER_CAT_COLORS[item.category] || 'var(--k5t)';
-        const sign = item.type === 'expense' ? '-' : '+';
+        const sign = item.type === 'expense' ? '\u2212' : '+';
         const amtColor = item.type === 'expense' ? 'var(--red2)' : 'var(--green2)';
         return `<div class="search-result-card" data-dk="${dk}">
           ${catIcon(item.category, item.memo, item.type)}
@@ -2344,7 +2344,7 @@ document.getElementById('report-cat-trend-chips')?.addEventListener('click', (e)
 
       return `<div class="search-date-header">
           <span class="search-date-label">${dateLabel}</span>
-          <span class="search-date-total">${dayExp > 0 ? `<span style="color:var(--red2)">-${fmtShort(dayExp)}</span>` : ''}${dayInc > 0 ? `<span style="color:var(--green2)"> +${fmtShort(dayInc)}</span>` : ''}</span>
+          <span class="search-date-total">${dayExp > 0 ? `<span style="color:var(--red2)">\u2212${fmtShort(dayExp)}</span>` : ''}${dayInc > 0 ? `<span style="color:var(--green2)"> +${fmtShort(dayInc)}</span>` : ''}</span>
         </div>${cardsHtml}`;
     }).join('');
   }

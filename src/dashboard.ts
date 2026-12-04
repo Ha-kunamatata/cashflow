@@ -383,7 +383,7 @@ export function moneyCard(m: MoneyCardInput): SpaceCard {
     const net = m.income - m.expense;
     return {
       ...base, label: '이달 남은 돈',
-      value: m.hidden ? '●●●' : `${net < 0 ? '-' : ''}${fmtShort(Math.abs(net)).replace(/원$/, '')}`,
+      value: m.hidden ? '●●●' : `${net < 0 ? '\u2212' : ''}${fmtShort(Math.abs(net)).replace(/원$/, '')}`,
       unit: m.hidden ? '' : '원',
       sub: m.savingsRate == null ? '이번 달 기록 중' : `저축률 ${m.savingsRate}%`,
       tone: net < 0 ? 'warn' : undefined,

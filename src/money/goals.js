@@ -59,7 +59,7 @@ function _goalRing(pct, color, size) {
         style="transition:stroke-dasharray 0.8s cubic-bezier(0.4,0,0.2,1)"/>
     </svg>
     <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
-      <span style="font-size:11px;font-weight:900;color:${color};font-family:var(--mono);line-height:1">${pct}%</span>
+      <span style="font-size:var(--fs-micro);font-weight:800;color:${color};font-family:var(--mono);line-height:1">${pct}%</span>
     </div>`;
 }
 
@@ -88,12 +88,12 @@ export function renderGoals() {
     <div class="card goals-summary" style="margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
         <div>
-          <div style="font-size:13px;color:var(--text3);font-weight:600;margin-bottom:3px">전체 달성률</div>
-          <div style="font-size:28px;font-weight:800;letter-spacing:-.8px;color:var(--text)">${overallPct}%</div>
+          <div style="font-size:var(--fs-label);color:var(--text3);font-weight:600;margin-bottom:3px">전체 달성률</div>
+          <div style="font-size:var(--fs-display);font-weight:800;letter-spacing:-.8px;color:var(--text)">${overallPct}%</div>
         </div>
         <div style="text-align:right">
           <div style="font-size:12.5px;color:var(--text3);margin-bottom:3px">목표 ${goals.length}개 중 ${completedCount}개 달성</div>
-          <div style="font-size:13px;font-weight:700;color:var(--text)">${fmtShort(totalSaved)} / ${fmtShort(totalTarget)}</div>
+          <div style="font-size:var(--fs-label);font-weight:700;color:var(--text)">${fmtShort(totalSaved)} / ${fmtShort(totalTarget)}</div>
         </div>
       </div>
       <div class="goal-progress-track" style="height:8px">
@@ -179,12 +179,12 @@ export function renderGoals() {
             ${_goalRing(pct, barColor, 64)}
           </div>
           <div style="flex:1;min-width:0">
-            <div style="font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.5px;margin-bottom:4px">저축 현황</div>
+            <div style="font-size:var(--fs-micro);color:var(--text3);font-weight:700;letter-spacing:0.5px;margin-bottom:4px">저축 현황</div>
             <div style="display:flex;align-items:baseline;gap:5px;flex-wrap:wrap">
-              <span style="font-family:var(--mono);font-size:20px;font-weight:900;color:var(--accent2)">${fmtFull(saved)}</span>
+              <span style="font-family:var(--mono);font-size:var(--fs-title-sm);font-weight:800;color:var(--accent2)">${fmtFull(saved)}</span>
               <span style="font-size:11px;color:var(--text3)">/ ${fmtShort(target)}</span>
             </div>
-            ${pct < 100 ? `<div style="font-size:11px;color:var(--text3);margin-top:3px">${fmtShort(remaining)} 남음</div>` : '<div style="font-size:12px;font-weight:700;color:var(--green2);margin-top:3px">달성 완료!</div>'}
+            ${pct < 100 ? `<div style="font-size:11px;color:var(--text3);margin-top:3px">${fmtShort(remaining)} 남음</div>` : '<div style="font-size:var(--fs-caption);font-weight:700;color:var(--green2);margin-top:3px">달성 완료!</div>'}
           </div>
         </div>
 
@@ -192,12 +192,12 @@ export function renderGoals() {
         ${pct < 100 && monthsLeft > 0 ? `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
           <div style="padding:8px 10px;border-radius:10px;background:var(--bg3);border:1px solid var(--border)">
-            <div style="font-size:11px;color:var(--text3);font-weight:700;margin-bottom:3px">월 필요 저축액</div>
-            <div style="font-family:var(--mono);font-size:14px;font-weight:900;color:${urgency === 'urgent' ? 'var(--red2)' : 'var(--text)'}">${fmtShort(monthlyRequired)}</div>
+            <div style="font-size:var(--fs-micro);color:var(--text3);font-weight:700;margin-bottom:3px">월 필요 저축액</div>
+            <div style="font-family:var(--mono);font-size:var(--fs-body-sm);font-weight:800;color:${urgency === 'urgent' ? 'var(--red2)' : 'var(--text)'}">${fmtShort(monthlyRequired)}</div>
           </div>
           <div style="padding:8px 10px;border-radius:10px;background:var(--bg3);border:1px solid var(--border)">
-            <div style="font-size:11px;color:var(--text3);font-weight:700;margin-bottom:3px">남은 기간</div>
-            <div style="font-family:var(--mono);font-size:14px;font-weight:900;color:var(--text)">${monthsLeft}개월</div>
+            <div style="font-size:var(--fs-micro);color:var(--text3);font-weight:700;margin-bottom:3px">남은 기간</div>
+            <div style="font-family:var(--mono);font-size:var(--fs-body-sm);font-weight:800;color:var(--text)">${monthsLeft}개월</div>
           </div>
         </div>
         ${urgency === 'urgent' ? `<div style="font-size:11px;color:var(--red2);padding:8px 10px;border-radius:10px;background:color-mix(in srgb, var(--red2) 8%, transparent);border:1px solid color-mix(in srgb, var(--red2) 20%, transparent);margin-bottom:8px">목표 날짜가 얼마 남지 않았어요</div>` : ''}

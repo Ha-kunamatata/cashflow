@@ -176,7 +176,7 @@ export function renderHome() {
     }
     if (monthlyIncome > 0) {
       const remaining = monthlyIncome - monthlyExpense - checkTotal;
-      chips += `<span class="info-chip ${remaining < 0 ? 'warning' : ''}" data-chip="space" style="cursor:pointer">${icon('wallet', 15)} 여유 ${remaining >= 0 ? fmtShort(remaining) : '-' + fmtShort(-remaining)}</span>`;
+      chips += `<span class="info-chip ${remaining < 0 ? 'warning' : ''}" data-chip="space" style="cursor:pointer">${icon('wallet', 15)} 여유 ${remaining >= 0 ? fmtShort(remaining) : '\u2212' + fmtShort(-remaining)}</span>`;
     }
     // 연속 기록 칩 자리는 유지 (renderStreak가 채움)
     chipsEl.innerHTML = '<span class="streak-chip" id="streak-chip-home" style="display:none"></span>' + chips;
@@ -311,7 +311,7 @@ export function renderHome() {
             <div class="recent-tx-name">${escapeHtml(label)}</div>
             <div class="recent-tx-meta">${dateStr}<span class="meta-gap"></span>${escapeHtml((item.category || '').split('/')[0])}</div>
           </div>
-          <div class="recent-tx-amount ${item.type === 'income' ? 'green' : 'red'}">${item.type === 'income' ? '+' : '-'}${fmtFull(item.amount)}</div>
+          <div class="recent-tx-amount ${item.type === 'income' ? 'green' : 'red'}">${item.type === 'income' ? '+' : '\u2212'}${fmtFull(item.amount)}</div>
         </button>`;
       }).join('');
       recentEl.innerHTML = `
@@ -566,8 +566,8 @@ export function renderHomeBudgetBars() {
     return `
       <div style="margin-bottom:9px">
         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
-          <span style="font-size:11px;color:var(--text2);font-weight:600">${escapeHtml(cat)}</span>
-          <span style="font-size:11px;font-family:var(--mono);font-weight:700;color:${color}">${fmtShort(act)}<span style="color:var(--text3);font-weight:400"> / ${fmtShort(bgt)}</span></span>
+          <span style="font-size:var(--fs-micro);color:var(--text2);font-weight:600">${escapeHtml(cat)}</span>
+          <span style="font-size:var(--fs-micro);font-family:var(--mono);font-weight:700;color:${color}">${fmtShort(act)}<span style="color:var(--text3);font-weight:400"> / ${fmtShort(bgt)}</span></span>
         </div>
         <div style="height:5px;background:var(--bg4);border-radius:6px;overflow:hidden">
           <div style="height:100%;width:${pct}%;background:${color};border-radius:6px;transition:width 0.5s ease"></div>
@@ -578,12 +578,12 @@ export function renderHomeBudgetBars() {
   el.innerHTML = pace + `
     <div class="card" style="padding:14px 16px;cursor:pointer" id="home-budget-widget-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <div style="font-size:12px;font-weight:800;color:var(--text)">이달 예산</div>
+        <div style="font-size:var(--fs-caption);font-weight:800;color:var(--text)">이달 예산</div>
         <div style="display:flex;align-items:center;gap:6px">
           <div style="height:5px;width:52px;background:var(--bg4);border-radius:6px;overflow:hidden">
             <div style="height:100%;width:${Math.min(100, totalPct)}%;background:${totalColor};border-radius:6px"></div>
           </div>
-          <span style="font-size:11px;font-weight:700;color:${totalColor}">${totalPct}%</span>
+          <span style="font-size:var(--fs-micro);font-weight:700;color:${totalColor}">${totalPct}%</span>
         </div>
       </div>
       ${rows}

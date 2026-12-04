@@ -114,8 +114,8 @@ export function renderAssets() {
     historyChart = `
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <span style="font-size:11px;font-weight:700;color:var(--text3)">${history.length}개월 순자산 추이</span>
-          <span style="font-size:11px;font-weight:700;color:${trendColor}">${trend >= 0 ? '▲' : '▼'} ${fmtShort(Math.abs(trend))}</span>
+          <span style="font-size:var(--fs-micro);font-weight:700;color:var(--text3)">${history.length}개월 순자산 추이</span>
+          <span style="font-size:var(--fs-micro);font-weight:700;color:${trendColor}">${trend >= 0 ? '▲' : '▼'} ${fmtShort(Math.abs(trend))}</span>
         </div>
         <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:100%;overflow:visible">
           <defs>
@@ -140,17 +140,17 @@ export function renderAssets() {
     <div class="card" style="margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
         <div>
-          <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:1px">${hasDebt ? '순자산' : '총 자산'}</div>
-          <div style="font-family:var(--mono);font-size:28px;font-weight:900;color:var(--text)">${net < 0 ? '-' : ''}${fmtShort(Math.abs(net))}</div>
+          <div style="font-size:var(--fs-micro);font-weight:700;color:var(--text3);letter-spacing:1px">${hasDebt ? '순자산' : '총 자산'}</div>
+          <div style="font-family:var(--mono);font-size:var(--fs-display);font-weight:800;color:var(--text)">${net < 0 ? '\u2212' : ''}${fmtShort(Math.abs(net))}</div>
         </div>
         <div style="text-align:right">
           <div style="font-size:11px;color:var(--text3)">사용 가능</div>
-          <div class="bal-amt" style="font-family:var(--mono);font-size:18px;font-weight:700;color:var(--accent2)">${fmtShort(usable)}</div>
+          <div class="bal-amt" style="font-family:var(--mono);font-size:var(--fs-heading);font-weight:700;color:var(--accent2)">${fmtShort(usable)}</div>
         </div>
       </div>
       ${hasDebt ? `<div class="nw-lines">
         <div class="nw-line"><span>자산</span><b>${fmtShort(total)}</b></div>
-        <button type="button" class="nw-line nw-debt" data-nw-loans><span>부채 <small>대출 남은 원금</small></span><b>-${fmtShort(debt)}</b></button>
+        <button type="button" class="nw-line nw-debt" data-nw-loans><span>부채 <small>대출 남은 원금</small></span><b>\u2212${fmtShort(debt)}</b></button>
       </div>` : ''}
       ${_doubleDebtHint(assets, hasDebt)}
       ${purposes.length > 0 ? `

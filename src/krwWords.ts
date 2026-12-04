@@ -6,7 +6,7 @@
 export function krwWords(v: number | string | null | undefined): string {
   const n = Math.floor(Math.abs(Number(String(v ?? '').replace(/[^\d.-]/g, '')) || 0));
   if (!n) return '';
-  const sign = Number(String(v).replace(/[^\d.-]/g, '')) < 0 ? '-' : '';
+  const sign = Number(String(v).replace(/[^\d.-]/g, '')) < 0 ? '\u2212' : '';
   const jo = Math.floor(n / 1e12);
   const eok = Math.floor((n % 1e12) / 1e8);
   const man = Math.floor((n % 1e8) / 1e4);

@@ -47,9 +47,13 @@ export function isPastOrToday(dk: string): boolean {
 }
 
 // ── 금액 포맷 ──────────────────────────────────────────
+/** 화면에 보이는 음수 기호: 하이픈(-) 대신 숫자 폭에 맞는 진짜 빼기 기호.
+ *  화면 표시에만 쓴다 (저장, 입력칸, 내보내기 파일에는 쓰지 않는다) */
+export const MINUS = '\u2212';
+
 export function fmtFull(v: number | string | null | undefined): string {
   const num = Number(v || 0);
-  return `${num.toLocaleString('ko-KR')}원`;
+  return `${num < 0 ? MINUS : ''}${Math.abs(num).toLocaleString('ko-KR')}원`;
 }
 
 function _compact(abs: number): string {
@@ -66,13 +70,13 @@ function _compact(abs: number): string {
 
 export function fmtShort(v: number | string | null | undefined): string {
   const num = Number(v || 0);
-  const sign = num < 0 ? '-' : '';
+  const sign = num < 0 ? MINUS : '';
   return `${sign}${_compact(Math.abs(num))}원`;
 }
 
 export function fmtSigned(v: number | string | null | undefined): string {
   const num = Number(v || 0);
-  const sign = num >= 0 ? '+' : '-';
+  const sign = num >= 0 ? '+' : MINUS;
   return `${sign}${_compact(Math.abs(num))}원`;
 }
 

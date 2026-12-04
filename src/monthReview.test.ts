@@ -30,7 +30,7 @@ describe('monthReview', () => {
     expect(r.health).toMatchObject({ workoutDays: 1, weightStart: 70, weightEnd: 68.5, sleepAvg: 6.5 });
 
     const hidden = monthTiles(r, false, fmt);
-    expect(hidden.map((t) => t.value)).toEqual(['33%', '20% 덜 씀', '식비', '2시간', '1권', '1일', '-1.5kg', '6.5시간']);
+    expect(hidden.map((t) => t.value)).toEqual(['33%', '20% 덜 씀', '식비', '2시간', '1권', '1일', '\u22121.5kg', '6.5시간']);
     expect(hidden.some((t) => /만원/.test(t.value + t.sub))).toBe(false);
     const shown = monthTiles(r, true, fmt);
     expect(shown[1]).toMatchObject({ label: '쓴 돈', value: '200만원', sub: '지난달보다 20% 덜 썼어요' });
