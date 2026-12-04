@@ -220,7 +220,7 @@ body[data-theme] .hero-stat-lbl { color: var(--c-hero-sub); font-size: 12.5px; f
 body[data-theme] .hero-stat-val { font-size: 16px; font-weight: 700; letter-spacing: -.3px; color: var(--c-hero-text); }
 body[data-theme] .hero-stat-val.green, body[data-theme] .hero-stat-val.pos { color: var(--c-hero-pos); }
 body[data-theme] .hero-stat-divider, body[data-theme] .hero-stat + .hero-stat { border-color: var(--c-hero-line); }
-body[data-theme] .balance-warning { background: transparent; color: var(--c-hero-pos); border: 0; padding: 8px 0 0; }
+body[data-theme] .balance-warning { background: transparent; color: var(--c-warn); border: 0; padding: 8px 0 0; }
 body[data-theme] .balance-card .btn, body[data-theme] .balance-edit-btn, body[data-theme] #btn-open-balance-edit {
   background: transparent; color: var(--c-hero-sub); border: 1px solid var(--c-hero-line); box-shadow: none;
 }
@@ -1060,3 +1060,72 @@ body[data-theme] .ar-open { width: 100%; margin-top: 10px; min-height: 46px; fon
 .go-bar i { display: block; height: 100%; border-radius: 99px; background: var(--c-accent); }
 .goal-odds.bad .go-bar i { background: var(--c-warn); }
 .go-sub { margin-top: 6px; font-size: 11.5px; line-height: 1.45; color: var(--c-text3); }
+
+/* ── 잔고 진단 (예측 화면 맨 위) ── */
+.fc-outlook { --lv: var(--c-pos); padding: 18px 18px 14px; margin-bottom: 12px; border-color: color-mix(in srgb, var(--lv) 28%, var(--c-line)); }
+.fc-outlook:empty { display: none; }
+.fc-outlook.lv-warn { --lv: var(--c-warn); background: color-mix(in srgb, var(--c-warn) 6%, var(--c-surface)); }
+.fc-outlook.lv-danger { --lv: var(--c-neg); background: color-mix(in srgb, var(--c-neg) 6%, var(--c-surface)); }
+.fco-head h2 { font-size: 19px; font-weight: 800; line-height: 1.35; margin: 8px 0 4px; color: var(--c-text); letter-spacing: -.01em; }
+.fco-head p { font-size: 13.5px; color: var(--c-text2); margin: 0; }
+.fco-badge { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--lv); background: color-mix(in srgb, var(--lv) 14%, transparent); }
+.fco-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 14px; }
+.fco-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; background: var(--c-surface2); min-width: 0; }
+.fco-tile span { font-size: 12px; color: var(--c-text3); }
+.fco-tile b { font-size: 18px; font-weight: 800; color: var(--c-text); font-variant-numeric: tabular-nums; }
+.fco-tile.neg b { color: var(--c-neg); }
+.fco-tile em { font-style: normal; font-size: 12px; color: var(--c-text2); line-height: 1.4; }
+.fco-drivers { margin: 12px 0 0; font-size: 13px; color: var(--c-text2); line-height: 1.55; }
+.fco-drivers b { color: var(--c-text); font-weight: 600; }
+.fco-note { margin: 10px 0 0; font-size: 12.5px; color: var(--c-text3); }
+.fco-whatif { margin-top: 12px; border-top: 1px solid var(--c-line); padding-top: 10px; }
+.fco-whatif summary { cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; color: var(--c-accent-text); padding: 4px 0; display: flex; align-items: center; gap: 6px; }
+.fco-whatif summary::-webkit-details-marker { display: none; }
+.fco-whatif summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
+.fco-whatif[open] summary::after { transform: rotate(-135deg) translateY(-2px); }
+.fco-wi-row { display: flex; gap: 8px; margin-top: 8px; }
+.fco-wi-row .setting-input-wrap { flex: 1; min-width: 0; }
+.fco-wi-row .setting-input { width: 100%; }
+.fco-wi-row .btn { flex: none; padding: 0 18px; }
+.fco-verdict { margin: 12px 0 6px; font-weight: 700; font-size: 14.5px; color: var(--c-pos); }
+.fco-verdict.lv-warn { color: var(--c-warn); }
+.fco-verdict.lv-danger { color: var(--c-neg); }
+.fco-wi-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fco-wi-list li { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 10px 12px; border-radius: 12px; background: var(--c-surface2); font-size: 13px; color: var(--c-text2); }
+.fco-wi-list em { font-style: normal; font-weight: 600; color: var(--c-text); width: 100%; }
+.fco-wi-list b { color: var(--c-text); font-variant-numeric: tabular-nums; }
+.fco-wi-list b.neg { color: var(--c-neg); }
+
+/* 1년 일별 잔고: 휴대폰 폭에 맞는 3열 */
+.forecast-table { min-width: 0; table-layout: fixed; }
+.forecast-table th.col-date { text-align: left; width: 46%; }
+.forecast-table th.col-chg, .forecast-table th.col-bal { text-align: right; }
+.forecast-table td { font-family: inherit; font-variant-numeric: tabular-nums; vertical-align: top; }
+.forecast-table td.col-date b { font-size: 12.5px; font-weight: 600; color: var(--c-text); }
+.forecast-table td.col-date .dw { font-weight: 500; color: var(--c-text3); margin-left: 2px; }
+.forecast-table td.col-date .dw.sun { color: var(--c-neg); }
+.forecast-table td.col-date .dw.sat { color: var(--c-info); }
+.forecast-table td small { display: block; font-size: 11px; color: var(--c-text3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.forecast-table td.col-chg { text-align: right; font-size: 12.5px; }
+.forecast-table td.col-chg span { display: block; }
+.forecast-table td.col-chg .in { color: var(--c-pos); font-weight: 600; }
+.forecast-table td.col-chg .out { color: var(--c-neg); }
+.forecast-table td.col-chg .out.est { color: var(--c-text3); }
+.forecast-table td.col-chg .zero { color: var(--c-text3); }
+.forecast-table td.col-bal { font-size: 12.5px; font-weight: 600; color: var(--c-text); }
+.forecast-table td.col-bal.danger { color: var(--c-neg); }
+.forecast-table td.col-bal small { color: var(--c-neg); }
+
+/* 홈: 잔고 진단 한 줄 */
+body[data-theme] .home-outlook { --lv: var(--c-pos); display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 12px; border-radius: 18px; cursor: pointer;
+  background: var(--c-surface); border: 1px solid color-mix(in srgb, var(--lv) 26%, var(--c-line)); color: var(--c-text); }
+body[data-theme] .home-outlook.lv-warn { --lv: var(--c-warn); background: color-mix(in srgb, var(--c-warn) 7%, var(--c-surface)); }
+body[data-theme] .home-outlook.lv-danger { --lv: var(--c-neg); background: color-mix(in srgb, var(--c-neg) 7%, var(--c-surface)); }
+.home-outlook .hoc-ic { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; color: var(--lv); background: color-mix(in srgb, var(--lv) 14%, transparent); }
+.home-outlook .hoc-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.home-outlook .hoc-txt b { font-size: 15px; font-weight: 700; line-height: 1.35; }
+.home-outlook .hoc-txt small { font-size: 12.5px; color: var(--c-text2); }
+.home-outlook .hoc-safe { font-size: 12.5px; color: var(--c-text2); margin-top: 2px; }
+.home-outlook .hoc-safe b { font-size: 12.5px; color: var(--c-text); }
+.home-outlook .hoc-chev { flex: none; color: var(--c-text3); }
+.home-outlook:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }

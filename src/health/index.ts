@@ -404,6 +404,15 @@ function onClick(e: Event) {
       $('hl-ex-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       break;
     case 'cancel-edit': ui.editingEx = null; render(); break;
+    case 'tip-dismiss': V.hideTip(t.dataset.id!); render(); break;
+    case 'tip-apply': {
+      const [exId, to] = t.dataset.id!.split(':');
+      const ex = data.exercises.find((x) => x.id === exId);
+      if (!ex || !(Number(to) > 0)) break;
+      V.hideTip(t.dataset.id!);
+      undoable(() => { ex.target = Number(to); }, `${ex.name} 목표를 ${to}${ex.unit}로 바꿨어요`);
+      break;
+    }
     case 'del-ex': {
       const ex = data.exercises.find((x) => x.id === t.dataset.id);
       if (!ex) break;

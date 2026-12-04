@@ -2,6 +2,7 @@
 import type { LinkInsight } from '../insights';
 import * as D from './date';
 import * as A from './analytics';
+import * as Coach from './coach';
 import type { Exercise, HealthData } from './model';
 
 export type Tab = 'today' | 'records' | 'stats' | 'goals' | 'exercise';
@@ -411,7 +412,44 @@ function journalCard(h: HealthData, ui: UIState) {
 }
 
 export function viewToday(h: HealthData, ui: UIState) {
-  return weekStrip(h, ui) + onboarding(h) + ringsCard(h, ui) + weekSummary(h, ui) + weightCard(h, ui) + exerciseCard(h, ui) + waterCard(h, ui) + sleepCard(h, ui) + journalCard(h, ui);
+  return weekStrip(h, ui) + onboarding(h) + ringsCard(h, ui) + weekSummary(h, ui) + weightCard(h, ui) + exerciseCard(h, ui)
+    + (ui.date === D.today() ? tipsCard(h) : '') + waterCard(h, ui) + sleepCard(h, ui) + journalCard(h, ui);
+}
+
+// ---------- 운동 목표 조정 제안 ----------
+const TIP_KEY = 'hl_tips_hidden';
+export function hiddenTips(): Set<string> {
+  try { return new Set(JSON.parse(localStorage.getItem(TIP_KEY) || '[]')); } catch { return new Set(); }
+}
+export function hideTip(id: string) {
+  try {
+    const s = hiddenTips(); s.add(id);
+    localStorage.setItem(TIP_KEY, JSON.stringify([...s].slice(-50)));
+  } catch { /* 저장 못 해도 이번 화면에서만 숨긴다 */ }
+}
+
+function tipsCard(h: HealthData) {
+  const hidden = hiddenTips();
+  const tips = Coach.targetTips(h).filter((t) => !hidden.has(t.id));
+  if (!tips.length) return '';
+  return `<section class="hl-card hl-tips">
+    <h2>${icon('bulb')}목표 조정 제안</h2>
+    <ul>${tips.map((t) => `<li class="${t.kind}">
+      <div class="tx"><b>${esc(t.name)} ${num(t.from)} → ${num(t.to)}${esc(t.unit)}</b><span>${esc(t.reason)}</span></div>
+      <div class="acts">
+        <button class="hl-btn sm" data-hact="tip-dismiss" data-id="${esc(t.id)}">괜찮아요</button>
+        <button class="hl-btn sm primary" data-hact="tip-apply" data-id="${esc(t.id)}">${t.kind === 'up' ? '올리기' : '낮추기'}</button>
+      </div></li>`).join('')}</ul>
+  </section>`;
+}
+
+// ---------- 나의 패턴 ----------
+function patternsCard(h: HealthData) {
+  const ps = Coach.patterns(h).slice(0, 4);
+  if (!ps.length) return '';
+  return `<section class="hl-card hl-insights hl-patterns"><h2>${icon('link')}나의 패턴</h2>
+    <ul>${ps.map((p) => `<li class="${p.tone || ''}"><span class="ic">${icon(p.icon)}</span><span><b>${esc(p.title)}</b>${esc(p.text)}<em class="hl-conf">${p.strength === '뚜렷' ? '차이가 뚜렷해요' : '그런 경향이 있어요'}, ${p.n}일 기록</em></span></li>`).join('')}</ul>
+    <p class="hl-hint">최근 90일 기록에서 두 묶음을 비교하고, 무작위로 섞어도 나올 만한 차이는 뺐어요. 함께 나타난다는 뜻이지 원인이라는 뜻은 아니에요.</p></section>`;
 }
 
 // ---------- 기록 ----------
@@ -594,6 +632,7 @@ export function viewStats(h: HealthData, ui: UIState, link: LinkInsight[] = []) 
   return `
     <div class="hl-seg" role="group" aria-label="기간">${seg}</div>
     ${ins.length ? `<section class="hl-card hl-insights"><h2>${icon('bulb')}인사이트</h2><ul>${ins.map((i) => `<li class="${i.tone || ''}"><span class="ic">${icon(i.icon)}</span><span>${esc(i.text)}</span></li>`).join('')}</ul></section>` : ''}
+    ${patternsCard(h)}
     ${link.length ? `<section class="hl-card hl-insights hl-link"><h2>${icon('link')}돈과 건강</h2><ul>${link.map((i) => `<li class="${i.tone || ''}"><span class="ic">${icon(i.icon)}</span><span><b>${esc(i.title)}</b>${esc(i.text)}</span></li>`).join('')}</ul><p class="hl-hint">가계부 기록과 운동, 체중 기록을 함께 보고 계산했어요. 이 화면에만 보이고 가계 공유 상대에게는 보이지 않아요.</p></section>` : ''}
     <section class="hl-tiles">
       ${tile('추세 체중', latest ? `${kg(latest.trend)}<small>kg</small>` : '—', latest ? `${latest.date === D.today() ? '오늘' : D.short(latest.date)} 측정 ${kg(latest.w)}kg` : '기록 없음')}
@@ -649,6 +688,12 @@ export function viewGoals(h: HealthData, ui: UIState, syncText: string) {
       facts.push(['필요한 속도', `주 ${signed(((p.goalWeight - latest.w) / left) * 7, 2)}kg`]);
     } else if (left === 0) facts.push(['목표일', '오늘이에요']);
     else facts.push(['목표일', `${-left}일 지남 <span class="hl-muted">새 목표일을 정해보세요</span>`]);
+  }
+  const gc = Coach.goalChance(h);
+  if (gc) {
+    const pc = Math.round(gc.p * 100);
+    facts.push(['목표일 달성 확률', `<b class="${pc >= 70 ? 'good-text' : pc < 30 ? 'warn-text' : ''}">${pc < 1 ? '1% 미만' : pc > 99 ? '99% 이상' : pc + '%'}</b> <span class="hl-muted">지금 추세가 이어지면</span>`]);
+    if (gc.p < 0.5 && gc.needPerWeek < -1) facts.push(['속도 점검', '<span class="hl-muted">주 1kg 넘게 빼야 해서 무리예요. 목표일을 미뤄 보세요</span>']);
   }
   if (proj && !proj.insufficient) {
     facts.push(['최근 4주 추세', `주 ${signed(proj.perWeek, 2)}kg${proj.perWeekLo != null ? ` <span class="hl-muted">(${signed(proj.perWeekLo, 1)}~${signed(proj.perWeekHi, 1)})</span>` : ''}`]);
@@ -771,6 +816,7 @@ export function viewExercise(h: HealthData, ui: UIState) {
       </div>
     </li>`).join('');
   return `
+    ${tipsCard(h)}
     <section class="hl-card">
       <div class="hl-head"><h2>${icon('dumbbell')}내 운동</h2><span class="hl-muted">${active.length}개</span></div>
       ${active.length ? `<ul class="hl-ex-rows">${list}</ul><p class="hl-hint">운동을 삭제해도 지난 기록과 통계는 남아요.</p>` : '<div class="hl-empty-state"><p>아직 등록된 운동이 없어요.<br>아래에서 추가해보세요.</p></div>'}

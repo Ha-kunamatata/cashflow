@@ -223,6 +223,8 @@ export interface SimResult {
   /** 기간 안에 마이너스가 될 확률 */
   pNegative: number;
   runs: number;
+  /** 각 시행에서 window 안 가장 낮았던 잔고 (작은 순) */
+  mins: number[];
 }
 
 /**
@@ -234,11 +236,24 @@ export function simulateBalance(
   daysIn: SimDayInput[],
   model: SpendModel,
   line: number,
-  opts: { runs?: number; seed?: number } = {},
+  opts: {
+    runs?: number;
+    seed?: number;
+    /** 생활비 크기 배율 (하루 써도 되는 돈을 찾을 때) */
+    scale?: number;
+    /** 확률과 최저 잔고를 볼 앞쪽 날 수 (기본 전체) */
+    window?: number;
+    /** 경로만 필요 없으면 false (빠르게) */
+    paths?: boolean;
+  } = {},
 ): SimResult {
   const runs = opts.runs ?? 400;
   const rand = rng(opts.seed ?? 12345);
   const n = daysIn.length;
+  const scale = opts.scale ?? 1;
+  const win = Math.min(n, opts.window ?? n);
+  const wantPaths = opts.paths !== false;
+  const mins: number[] = [];
   const out = new Float64Array(runs * n);
   // 요일별 평균으로 나눠, 뽑은 값의 평균이 모델 기대값과 같아지게 맞춘다
   const poolMean = model.pool.map((p) => (p.length ? p.reduce((s, v) => s + v, 0) / p.length : 0));
@@ -247,7 +262,7 @@ export function simulateBalance(
   let below = 0, neg = 0;
   for (let r = 0; r < runs; r++) {
     const level = model.levelPool.length >= 3 ? model.levelPool[Math.floor(rand() * model.levelPool.length)] : 1;
-    let bal = start, hitBelow = false, hitNeg = false;
+    let bal = start, hitBelow = false, hitNeg = false, lo = Infinity;
     for (let i = 0; i < n; i++) {
       const d = daysIn[i];
       bal += d.fixedDelta;
@@ -255,7 +270,7 @@ export function simulateBalance(
         const p = model.pool[d.weekday];
         const pm = poolMean[d.weekday];
         const draw = p.length && pm > 0 ? p[Math.floor(rand() * p.length)] * (d.est / pm) : d.est;
-        bal -= draw * level;
+        bal -= draw * level * scale;
       }
       for (const c of d.bills) {
         const p = model.billPool[c.id];
@@ -263,20 +278,25 @@ export function simulateBalance(
         bal -= p && p.length >= 2 && pm > 0 ? p[Math.floor(rand() * p.length)] * (c.amt / pm) : c.amt;
       }
       out[r * n + i] = bal;
-      if (bal < line) hitBelow = true;
-      if (bal < 0) hitNeg = true;
+      if (i < win) {
+        if (bal < line) hitBelow = true;
+        if (bal < 0) hitNeg = true;
+        if (bal < lo) lo = bal;
+      }
     }
+    mins.push(lo);
     if (hitBelow) below++;
     if (hitNeg) neg++;
   }
   const p10: number[] = [], p50: number[] = [], p90: number[] = [];
   const col = new Float64Array(runs);
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; wantPaths && i < n; i++) {
     for (let r = 0; r < runs; r++) col[r] = out[r * n + i];
     col.sort();
     p10.push(quantile(col, 0.1));
     p50.push(quantile(col, 0.5));
     p90.push(quantile(col, 0.9));
   }
-  return { p10, p50, p90, pBelow: below / runs, pNegative: neg / runs, runs };
+  mins.sort((a, b) => a - b);
+  return { p10, p50, p90, pBelow: below / runs, pNegative: neg / runs, runs, mins };
 }

@@ -217,6 +217,7 @@
 <div class="page" id="page-forecast">
   <div class="forecast-grid">
     <div class="forecast-main">
+      <section class="card fc-outlook" id="fc-outlook" aria-live="polite"></section>
       <div class="chart-container">
         <div class="chart-header">
           <span class="chart-title">잔고 예측</span>
@@ -239,10 +240,6 @@
           <span class="setting-input-wrap"><input type="number" inputmode="numeric" id="danger-line-input" class="setting-input"><span class="unit">원</span></span>
         </label>
       </div>
-      <div class="card" id="forecast-insights-card" style="display:none;margin-bottom:12px">
-        <div class="card-title">예측 인사이트</div>
-        <div id="forecast-insights-content"></div>
-      </div>
       <div class="card">
         <div class="card-title">
           1년 일별 잔고
@@ -254,7 +251,7 @@
         </div>
         <div class="forecast-table-wrap">
           <table class="forecast-table">
-            <thead><tr><th>날짜</th><th>요일</th><th>수입</th><th>지출</th><th>잔고</th><th>상태</th></tr></thead>
+            <thead><tr><th class="col-date">날짜</th><th class="col-chg">들어오고 나간 돈</th><th class="col-bal">잔고</th></tr></thead>
             <tbody id="forecast-tbody"></tbody>
           </table>
         </div>
