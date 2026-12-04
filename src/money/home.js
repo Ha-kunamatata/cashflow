@@ -303,18 +303,22 @@ export function renderHome() {
       const rows = recent.map((item, i) => {
         const label = item.memo || item.category || '기타';
         const dateStr = _relDay(item._dk);
-        return `<div class="recent-tx-row stagger-item" style="${i > 0 ? 'border-top:1px solid var(--border);' : ''}--stagger-idx:${i}">
+        return `<button type="button" class="recent-tx-row stagger-item" data-edit-dk="${item._dk}" data-edit-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(label)} ${fmtFull(item.amount)}, ${dateStr} 고치기" style="${i > 0 ? 'border-top:1px solid var(--border);' : ''}--stagger-idx:${i}">
           ${catIcon(item.category, item.memo, item.type)}
           <div class="recent-tx-info">
             <div class="recent-tx-name">${escapeHtml(label)}</div>
             <div class="recent-tx-meta">${dateStr}<span class="meta-gap"></span>${escapeHtml((item.category || '').split('/')[0])}</div>
           </div>
           <div class="recent-tx-amount ${item.type === 'income' ? 'green' : 'red'}">${item.type === 'income' ? '+' : '-'}${fmtFull(item.amount)}</div>
-        </div>`;
+        </button>`;
       }).join('');
       recentEl.innerHTML = `
-        <div class="home-section-hdr sec-link" data-action="ledger" data-home-act="ledger">최근 지출 <span class="sec-more">가계부 ${icon('chev', 14)}</span></div>
-        <div class="card" style="padding:0;overflow:hidden">${rows}</div>`;
+        <div class="home-section-hdr sec-link" data-action="ledger" data-home-act="ledger" role="link" tabindex="0">최근 기록 <span class="sec-more">가계부 ${icon('chev', 14)}</span></div>
+        <div class="card recent-tx-card" style="padding:0;overflow:hidden">${rows}</div>`;
+      recentEl.onclick = (e) => {
+        const r = e.target.closest('[data-edit-id]');
+        if (r) { e.stopPropagation(); window._openLedgerEdit?.(r.dataset.editDk, r.dataset.editId); }
+      };
     }
   }
 
@@ -324,7 +328,7 @@ export function renderHome() {
   if (!ul) return;
 
   if (!upcoming.length) {
-    ul.innerHTML = '<div class="empty-state">앞 30일 이벤트 없음</div>';
+    ul.innerHTML = '<div class="empty-state">앞으로 30일 동안 잡힌 입출금이 없어요</div>';
     return;
   }
 
@@ -355,7 +359,7 @@ export function renderHome() {
           <div class="event-right">
             ${f.income > 0 ? `<div class="event-delta money-strong" style="color:var(--green2)">${fmtSigned(f.income)}</div>` : ''}
             ${f.expense - (f.est || 0) > 0 ? `<div class="event-delta money-strong" style="color:var(--red2)">${fmtSigned(-(f.expense - (f.est || 0)))}</div>` : ''}
-            <div class="event-bal" style="color:${isDanger ? 'var(--orange)' : 'var(--text3)'}">→ ${fmtShort(f.balance)}</div>
+            <div class="event-bal" style="color:${isDanger ? 'var(--orange)' : 'var(--text3)'}">→ <span class="bal-amt">${fmtShort(f.balance)}</span></div>
           </div>
         </div>
       `;
@@ -523,6 +527,10 @@ export function renderHomeBudgetBars() {
 
   const cats = Object.keys(budget).filter(c => budget[c] > 0);
   const pace = _unusualHtml(now); // 예산 페이스 경고는 맨 위 '오늘 할 일'로 옮겼다
+  el.onclick = (e) => {
+    const r = e.target.closest('[data-edit-id]');
+    if (r) { e.stopPropagation(); window._openLedgerEdit?.(r.dataset.editDk, r.dataset.editId); }
+  };
   if (!cats.length) {
     el.innerHTML = pace + `
       <button type="button" class="card empty-cta" id="home-budget-widget-card">
@@ -591,12 +599,15 @@ function _unusualHtml(now) {
   const rows = list.slice(0, 2).map((u) => {
     const name = u.memo ? escapeHtml(u.memo.slice(0, 18)) : escapeHtml(u.category);
     const r = u.ratio >= 10 ? Math.round(u.ratio) : Math.round(u.ratio * 10) / 10;
-    return `<li>${catIcon(u.category, '', 'expense', 18)}<span class="pace-txt"><b>${name} ${fmtShort(u.amount)}</b><span>${_relDay(u.date)}, ${escapeHtml(u.category)} 한 건은 보통 ${fmtShort(u.usual)}이라 ${r}배예요</span></span></li>`;
+    const txt = `${catIcon(u.category, '', 'expense', 18)}<span class="pace-txt"><b>${name} ${fmtShort(u.amount)}</b><span>${_relDay(u.date)}, ${escapeHtml(u.category)} 한 건은 보통 ${fmtShort(u.usual)}이라 ${r}배예요</span></span>`;
+    return u.id
+      ? `<li><button type="button" class="unusual-row" data-edit-dk="${u.date}" data-edit-id="${escapeHtml(u.id)}" aria-label="${name} 고치기">${txt}${icon('chev', 16)}</button></li>`
+      : `<li>${txt}</li>`;
   }).join('');
   return `<div class="card pace-card unusual-card" role="status">
     <div class="pace-head">${icon('alert', 16)}<span>평소보다 큰 결제가 있었어요</span></div>
     <ul>${rows}</ul>
-    <div class="pace-more">맞게 적었는지 한 번 확인해 보세요${list.length > 2 ? `, 외 ${list.length - 2}건` : ''}</div>
+    <div class="pace-more">잘못 적었으면 눌러서 고칠 수 있어요${list.length > 2 ? `, 외 ${list.length - 2}건` : ''}</div>
   </div>`;
 }
 

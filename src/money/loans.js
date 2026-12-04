@@ -2,6 +2,8 @@
 // money/loans.js — 대출 목록, 상세, 중도상환 시뮬레이터, 상환 순서 비교
 // 계산은 src/loans.ts (순수 함수). 이 파일은 화면과 입력만 다룬다.
 // ════════════════════════════════════════════════════════
+import { removeWhere, restoreRemoved } from '../listUndo';
+import { showUndo } from './undoToast';
 import { icon } from './icons';
 import { renderEntries } from './entries';
 import { renderHome } from './home';
@@ -445,14 +447,19 @@ function saveLoan() {
 }
 
 function _delete(id) {
-  const l = loans().find((x) => x.id === id);
-  if (!l || !confirm(`'${l.name}' 대출을 지울까요?`)) return;
-  state.loans = loans().filter((x) => x.id !== id);
+  const r = removeWhere(loans(), (x) => x.id === id);
+  if (!r.removed.length) return;
+  state.loans = r.list;
   _detailId = null;
   save();
   renderLoans();
   renderHome();
-  showBadge('대출을 지웠어요');
+  showUndo(`${r.removed[0].item.name} 대출을 지웠어요`, () => {
+    state.loans = restoreRemoved(loans(), r.removed, (a, b) => a.id === b.id);
+    save();
+    renderLoans();
+    renderHome();
+  });
 }
 
 function _addRateChange(id) {

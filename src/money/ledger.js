@@ -170,7 +170,7 @@ export function renderLedgerForecast() {
           <div style="width:42px;height:42px;border-radius:50%;background:color-mix(in srgb, var(--green2) 14%, transparent);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0"></div>
           <div>
             <div style="font-size:13px;font-weight:700;color:var(--green2)">365일 전 구간 안전</div>
-            <div style="font-size:11px;color:var(--text3);margin-top:3px">앞으로 1년간 잔고 위험 구간 없음</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:3px">앞으로 1년 동안 잔고가 위험한 날은 없어요</div>
           </div>
         </div>`}
 
@@ -541,7 +541,7 @@ function _renderMonthlyStats() {
 
     <div class="card" style="margin-bottom:12px">
       <div class="card-title">${y}년 ${m + 1}월 요약</div>
-      ${expense === 0 && income === 0 ? '<div class="empty-state" style="padding:20px 0">기록 없음</div>' : `
+      ${expense === 0 && income === 0 ? '<div class="empty-state" style="padding:20px 0">이 달 기록이 아직 없어요</div>' : `
         <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px">
           <svg width="140" height="140" viewBox="0 0 140 140" style="flex-shrink:0">${donutSvg}</svg>
           <div style="flex:1;min-width:140px">

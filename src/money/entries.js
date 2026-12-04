@@ -83,7 +83,7 @@ export function renderEntries() {
           <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/>
         </svg>
       </div>
-      <div class="empty-state-title">고정 항목 없음</div>
+      <div class="empty-state-title">아직 고정 항목이 없어요</div>
       <div class="empty-state-desc">월급, 구독, 보험처럼 매달 반복되는<br>수입/지출을 여기에 등록하세요</div>
     </div>`;
     return;
@@ -145,7 +145,7 @@ export function renderEntries() {
         </div>
         <div class="entry-right">
           <span class="entry-amount ${amtClass}">${e.type === 'income' ? '+' : '-'}${fmtFull(e.amount)}</span>
-          <button class="icon-btn del" data-id="${e.id}">
+          <button type="button" class="icon-btn del" data-id="${e.id}" aria-label="${escapeHtml(e.name)} 지우기">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="3 6 5 6 21 6"/>
               <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
@@ -173,7 +173,7 @@ export function renderCardDefs() {
   if (!el) return;
   const cards = getCards();
   if (!cards.length) {
-    el.innerHTML = '<div class="empty-state" style="padding:10px 0">등록된 카드 없음</div>';
+    el.innerHTML = '<div class="empty-state" style="padding:10px 0">등록한 카드가 없어요</div>';
     return;
   }
   el.innerHTML = cards.map(card => `

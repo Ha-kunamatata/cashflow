@@ -1,0 +1,82 @@
+/* ════════════════════════════════════════════════════════
+   money.css — 자금 공간 사용성 보강 (자금 화면 셀렉터만)
+   ════════════════════════════════════════════════════════ */
+
+/* ── 잔고 숨기기: 잔고를 알 수 있는 금액(예상 잔고, 최저점 등)도 흐리게 ── */
+body.bal-hidden .bal-amt { filter: blur(6px); user-select: none; -webkit-user-select: none; }
+body.bal-hidden text.bal-amt { filter: none; opacity: 0; }
+
+/* ── 시트가 열려 있으면 + 버튼이 입력 칸을 가리지 않게 ── */
+body:has(.sheet-overlay.show) #fab-speed-dial:not(.open),
+body:has(#form-overlay[style*="flex"]) #fab-speed-dial:not(.open) { opacity: 0; pointer-events: none; }
+
+/* ── 자금 오늘: 최근 기록 줄 = 누르면 고치기 ── */
+button.recent-tx-row {
+  width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left;
+  min-height: 56px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+button.recent-tx-row:focus-visible, .unusual-row:focus-visible, .report-top-item.is-tap:focus-visible, .bs-tx-card:focus-visible {
+  outline: 2px solid var(--c-accent); outline-offset: -2px;
+}
+body[data-theme] button.recent-tx-row:active { background: var(--c-surface2); }
+
+.unusual-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 44px;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 4px 0; cursor: pointer;
+}
+.unusual-row > svg:last-child { margin-left: auto; flex-shrink: 0; color: var(--c-text3); }
+.unusual-row .pace-txt { flex: 1; min-width: 0; }
+
+/* ── 잔고 카드 눈 버튼: 보이는 크기는 그대로, 누르는 영역은 44px ── */
+#btn-toggle-balance { min-width: 44px; min-height: 44px; margin: -8px; }
+
+/* ── 가계부 달력 ── */
+.ledger-month-nav-arrow { min-width: 44px; min-height: 44px; }
+/* 요약 4칸: 금액이 잘리지 않게 칸 너비에 맞춰 줄인다 */
+body[data-theme] #page-ledger .ledger-cal-sum-val {
+  overflow: visible; text-overflow: clip; letter-spacing: -0.4px;
+  font-size: clamp(11.5px, 3.2vw, 13.5px);
+}
+#page-ledger .ledger-day-fixed, #page-ledger .ledger-day-income, #page-ledger .ledger-day-expense { letter-spacing: -0.4px; }
+body[data-theme] #page-ledger .ledger-day-fixed { font-size: 9px; gap: 1px; }
+
+/* ── 날짜 시트: 줄을 누르면 고치기, 삭제 버튼은 충분히 크게 ── */
+#ledger-day-items-list .bs-tx-btn { min-height: 36px; min-width: 52px; padding: 6px 12px; font-size: 12px; }
+#ledger-day-items-list .bs-tx-card { position: relative; }
+
+/* ── 입력 시트: 고치기일 때만 보이는 삭제 ── */
+.bs-del-btn {
+  min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c-neg) 30%, transparent);
+  background: color-mix(in srgb, var(--c-neg) 8%, transparent); color: var(--c-neg); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.bs-del-btn[hidden] { display: none; }
+
+/* ── 통계: 이번 달 어디에 썼나요 ── */
+.rpt-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rpt-more { font-size: 12px; font-weight: 600; color: var(--c-text2); white-space: nowrap; }
+.rcl-list { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 4px; }
+#report-cat-donut .report-cat-legend-row { gap: 8px; padding: 3px 0; font-size: 12.5px; }
+.rcl-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.rcl-name { flex: 1; min-width: 0; color: var(--c-text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rcl-amt { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 700; color: var(--c-text); white-space: nowrap; }
+.rcl-pct { width: 34px; text-align: right; font-variant-numeric: tabular-nums; color: var(--c-text2); white-space: nowrap; }
+.rcl-rest .rcl-name { color: var(--c-text2); font-weight: 500; }
+
+.report-top-item.is-tap { cursor: pointer; border-radius: 10px; }
+.report-top-item.is-tap:active { background: var(--c-surface2); }
+.rti-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+.rti-name { font-size: 13.5px; font-weight: 700; color: var(--c-text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rti-amt { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13.5px; font-weight: 800; color: var(--c-neg); white-space: nowrap; }
+.rti-bar { height: 4px; background: var(--c-surface2); border-radius: 4px; overflow: hidden; }
+.rti-bar > div { height: 100%; border-radius: 4px; }
+.rti-meta { font-size: 11.5px; color: var(--c-text2); margin-top: 4px; }
+
+/* ── 금액 칸 아래 '1억 2,345만 원' ── */
+.krw-hint { min-height: 18px; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--c-text2); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── 투자 빈 화면 버튼: 앱 색에 맞춘다 (보라 그라데이션 대신) ── */
+#page-finance .fin-empty-btn { background: var(--c-accent); color: var(--c-on-accent); box-shadow: none; min-height: 44px; }
+
+/* ── 예측: 제목이 글자 중간에서 줄바꿈되지 않게 ── */
+#page-forecast .card-title, #page-forecast .fco-tile span, #page-forecast .fco-tile em { word-break: keep-all; }
+#fx-toast { z-index: 3700; }

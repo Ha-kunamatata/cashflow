@@ -144,7 +144,7 @@ export function renderAssets() {
         </div>
         <div style="text-align:right">
           <div style="font-size:11px;color:var(--text3)">사용 가능</div>
-          <div style="font-family:var(--mono);font-size:18px;font-weight:700;color:var(--accent2)">${fmtShort(usable)}</div>
+          <div class="bal-amt" style="font-family:var(--mono);font-size:18px;font-weight:700;color:var(--accent2)">${fmtShort(usable)}</div>
         </div>
       </div>
       ${hasDebt ? `<div class="nw-lines">
@@ -170,7 +170,7 @@ export function renderAssets() {
             <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
           </svg>
         </div>
-        <div class="empty-state-title">자산 없음</div>
+        <div class="empty-state-title">아직 등록한 자산이 없어요</div>
         <div class="empty-state-desc">예금, 투자, 부동산 같은 자산을 등록하면<br>순자산을 추적할 수 있어요</div>
       </div>` : `<div class="assets-list">${assetItems}</div>`}
     </div>
@@ -201,14 +201,14 @@ function _runwayHtml(assets) {
   const shown = r.months >= 24 ? '24+' : r.months < 10 ? r.months.toFixed(1) : String(Math.round(r.months));
   const pct = Math.min(100, (r.months / 12) * 100);
   const msg = r.level === 'low'
-    ? `3개월치(${fmtShort(r.need * 3)})는 모아두는 걸 권해요. ${fmtShort(Math.max(0, r.need * 3 - liquid))} 더 있으면 돼요.`
+    ? `3개월치(${fmtShort(r.need * 3)})는 모아두는 걸 권해요. <span class="bal-amt">${fmtShort(Math.max(0, r.need * 3 - liquid))}</span> 더 있으면 돼요.`
     : r.level === 'ok' ? '기본은 갖췄어요. 6개월치면 이직이나 큰 병원비에도 든든해요.' : '넉넉해요. 남는 돈은 투자나 목표 저축으로 돌려도 좋아요.';
   return `<div class="card runway-card ${r.level}">
     <div class="rw-head"><span class="rw-title">비상금 지수</span><span class="rw-val"><b>${shown}</b>개월</span></div>
     <div class="rw-bar" role="img" aria-label="12개월 중 ${shown}개월"><i style="width:${pct.toFixed(1)}%"></i><span class="rw-mark" style="left:25%"></span><span class="rw-mark" style="left:50%"></span></div>
     <div class="rw-scale"><span>0</span><span style="left:25%">3개월</span><span style="left:50%">6개월</span><span style="right:0">12개월</span></div>
     <div class="rw-msg">${msg}</div>
-    <div class="rw-calc">잔고${extra ? '와 예적금, 현금' : ''} ${fmtShort(liquid)} ÷ 한 달 필요한 돈 ${fmtShort(r.need)} (고정 지출 ${fmtShort(fixed)}${living ? `, 생활비 ${fmtShort(living)}` : ''})</div>
+    <div class="rw-calc">잔고${extra ? '와 예적금, 현금' : ''} <span class="bal-amt">${fmtShort(liquid)}</span> ÷ 한 달 필요한 돈 ${fmtShort(r.need)} (고정 지출 ${fmtShort(fixed)}${living ? `, 생활비 ${fmtShort(living)}` : ''})</div>
   </div>`;
 }
 

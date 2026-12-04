@@ -130,7 +130,7 @@
             <span class="hero-month-badge" id="hero-month-badge"></span>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <button class="balance-eye-btn" id="btn-toggle-balance" title="잔고 숨기기/보기">
+            <button type="button" class="balance-eye-btn" id="btn-toggle-balance" title="잔고 숨기기/보기" aria-label="잔고 숨기기 또는 보기">
               <svg id="balance-eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               <svg id="balance-eye-closed" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
             </button>
@@ -368,12 +368,12 @@
     </button>
     <div class="card">
       <div class="ledger-month-nav" style="margin-bottom:14px">
-        <button class="ledger-month-nav-arrow" id="btn-ledger-prev" title="이전 달">
+        <button type="button" class="ledger-month-nav-arrow" id="btn-ledger-prev" title="이전 달" aria-label="이전 달">
           <div class="ripple-container"></div>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <div id="btn-ledger-month-label" class="ledger-month-nav-label"></div>
-        <button class="ledger-month-nav-arrow" id="btn-ledger-next" title="다음 달">
+        <button type="button" class="ledger-month-nav-arrow" id="btn-ledger-next" title="다음 달" aria-label="다음 달">
           <div class="ripple-container"></div>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
@@ -435,9 +435,9 @@
   <div id="ledger-view-budget" style="display:none">
     <div style="display:flex;justify-content:center;align-items:center;margin-bottom:12px">
       <div style="display:flex;gap:8px;align-items:center">
-        <button class="btn-nav-arrow" id="btn-budget-prev" title="이전 달"><div class="ripple-container"></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <button type="button" class="btn-nav-arrow" id="btn-budget-prev" title="이전 달" aria-label="이전 달"><div class="ripple-container"></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
         <div id="budget-month-label" style="font-size:14px;font-weight:700;min-width:90px;text-align:center"></div>
-        <button class="btn-nav-arrow" id="btn-budget-next" title="다음 달"><div class="ripple-container"></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+        <button type="button" class="btn-nav-arrow" id="btn-budget-next" title="다음 달" aria-label="다음 달"><div class="ripple-container"></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
       </div>
     </div>
     <div id="budget-page-content"></div>
@@ -452,6 +452,21 @@
   <!-- 이달 요약 헤더 카드 -->
   <div class="report-summary-header" id="report-header-card"></div>
 
+  <!-- 이번 달 카테고리별 지출 (고정 지출 + 가계부, 누르면 전체 보기) -->
+  <div class="card report-cat-card" id="report-cat-card" role="button" tabindex="0" aria-label="이번 달 카테고리별 지출 전체 보기" style="margin-bottom:12px;cursor:pointer">
+    <div class="card-title rpt-title-row">
+      <span>이번 달 어디에 썼나요</span>
+      <span class="rpt-more">전체 보기</span>
+    </div>
+    <div id="report-cat-donut" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;min-height:80px"></div>
+  </div>
+
+  <!-- 이번 달 큰 지출 TOP 5 (가계부 기록은 누르면 고칠 수 있다) -->
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-title">이번 달 큰 지출</div>
+    <div id="report-top-expenses"></div>
+  </div>
+
   <!-- 월별 현금 흐름 트렌드 -->
   <div class="card" style="margin-bottom:12px">
     <div class="card-title">6개월 현금 흐름</div>
@@ -463,21 +478,6 @@
     <div class="card-title">카테고리 지출 트렌드 <span style="font-size:11px;font-weight:400;color:var(--text3)">(최근 6개월)</span></div>
     <div id="report-cat-trend-chips" class="ledger-tag-row" style="margin-bottom:10px"></div>
     <div id="report-cat-trend-chart" style="min-height:80px"></div>
-  </div>
-
-  <!-- 카테고리별 지출 (클릭 시 모달) -->
-  <div class="card report-cat-card" id="report-cat-card" style="margin-bottom:12px;cursor:pointer">
-    <div class="card-title">
-      카테고리별 지출
-      <span style="font-size:11px;font-weight:400;color:var(--text3);margin-left:4px">탭해서 상세 보기 →</span>
-    </div>
-    <div id="report-cat-donut" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;min-height:80px"></div>
-  </div>
-
-  <!-- 상위 지출 항목 TOP 5 -->
-  <div class="card" style="margin-bottom:12px">
-    <div class="card-title">TOP 지출 항목</div>
-    <div id="report-top-expenses"></div>
   </div>
 
   <!-- 지출 절약률 & 재정 건강 -->
@@ -528,7 +528,7 @@
   <div class="report-cat-modal-panel">
     <div class="report-cat-modal-header">
       <div class="report-cat-modal-title">카테고리별 지출 분석</div>
-      <button class="report-cat-modal-close" id="btn-report-cat-modal-close">
+      <button class="report-cat-modal-close" id="btn-report-cat-modal-close" aria-label="닫기">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
@@ -908,15 +908,16 @@
     <div class="bs-top-bar">
       <div id="ledger-item-sheet-title" class="bs-top-date"></div>
       <div style="display:flex;align-items:center;gap:6px">
-        <button class="bs-ocr-btn" id="btn-receipt-ocr" data-ai title="영수증 촬영">
+        <button type="button" class="bs-del-btn" id="btn-ledger-item-delete" hidden>삭제</button>
+        <button class="bs-ocr-btn" id="btn-receipt-ocr" data-ai title="영수증 촬영" aria-label="영수증 촬영">
           <div class="ripple-container"></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
         </button>
-        <button class="bs-close-btn" id="btn-ledger-item-cancel">✕</button>
+        <button class="bs-close-btn" id="btn-ledger-item-cancel" aria-label="닫기">✕</button>
       </div>
     </div>
 
     <!-- 금액 표시: 좌측정렬 큰 글씨 + 연산식 표시 -->
-    <div class="bs-amount-display expense" id="calc-amount-display">
+    <div class="bs-amount-display expense" id="calc-amount-display" role="status" aria-live="polite" aria-label="금액">
       <div class="bs-amount-expr" id="calc-expr-display" style="display:none"></div>
       <div class="bs-amount-main">
         <span class="bs-amount-value" id="calc-display-value">0</span>
@@ -948,7 +949,7 @@
       <div class="bs-info-row bs-memo-row">
         <span class="bs-info-label">메모</span>
         <div style="flex:1;position:relative">
-          <input class="bs-memo-input" id="ledger-item-memo" type="text" placeholder="입력하세요" autocomplete="off">
+          <input class="bs-memo-input" id="ledger-item-memo" type="text" placeholder="어디에 썼나요? (예: 스타벅스)" autocomplete="off" enterkeyhint="done" aria-label="메모">
           <div id="memo-suggestions" class="memo-suggestions"></div>
         </div>
       </div>
@@ -971,22 +972,22 @@
       <button class="bs-key" data-key="1">1</button>
       <button class="bs-key" data-key="2">2</button>
       <button class="bs-key" data-key="3">3</button>
-      <button class="bs-key bs-key-op" data-key="del">⌫</button>
+      <button class="bs-key bs-key-op" data-key="del" aria-label="지우기">⌫</button>
 
       <button class="bs-key" data-key="4">4</button>
       <button class="bs-key" data-key="5">5</button>
       <button class="bs-key" data-key="6">6</button>
-      <button class="bs-key bs-key-op" data-key="+">+</button>
+      <button class="bs-key bs-key-op" data-key="+" aria-label="더하기">+</button>
 
       <button class="bs-key" data-key="7">7</button>
       <button class="bs-key" data-key="8">8</button>
       <button class="bs-key" data-key="9">9</button>
-      <button class="bs-key bs-key-op" data-key="-">−</button>
+      <button class="bs-key bs-key-op" data-key="-" aria-label="빼기">−</button>
 
       <button class="bs-key" data-key="0">0</button>
       <button class="bs-key" data-key="00">00</button>
       <button class="bs-key" data-key=",000">,000</button>
-      <button class="bs-key bs-key-op" data-key="×">×</button>
+      <button class="bs-key bs-key-op" data-key="×" aria-label="곱하기">×</button>
     </div>
 
     <!-- 호환용 hidden 요소 -->
@@ -1012,7 +1013,7 @@
     <div class="sheet-handle"></div>
     <div class="bs-cat-header">
       <span class="bs-cat-title" id="bs-cat-sheet-title">카테고리 선택</span>
-      <button class="bs-sub-close" id="btn-close-cat-sheet">✕</button>
+      <button class="bs-sub-close" id="btn-close-cat-sheet" aria-label="닫기">✕</button>
     </div>
     <!-- 그룹 탭 (지출 시 표시) -->
     <div id="ledger-cat-groups" class="bs-cat-group-tabs"></div>
@@ -1029,7 +1030,7 @@
     <div class="sheet-handle"></div>
     <div class="bs-pay-header">
       <span class="bs-pay-title">결제 수단을 선택해 주세요</span>
-      <button class="bs-sub-close" id="btn-close-payment-sheet">✕</button>
+      <button class="bs-sub-close" id="btn-close-payment-sheet" aria-label="닫기">✕</button>
     </div>
     <div id="ledger-payment-list" class="bs-payment-list"></div>
   </div>
@@ -1052,7 +1053,7 @@
     <span class="fab-sub-label">가계부 추가</span>
     <button class="fab-sub-btn" id="btn-fab-ledger" title="가계부 빠른 입력" aria-label="가계부 빠른 입력"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
   </div>
-  <button class="fab-main-btn" id="btn-fab-main" title="빠른 메뉴" aria-label="빠른 메뉴 열기">
+  <button class="fab-main-btn" id="btn-fab-main" title="기록 추가" aria-label="기록 추가, 길게 누르면 메뉴">
     <div class="ripple-container"></div>
     <span class="fab-main-icon">+</span>
   </button>

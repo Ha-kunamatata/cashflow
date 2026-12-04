@@ -16,11 +16,13 @@ import { initLock } from './lock';
 import { decideOnboard, setOnboard } from './onboard';
 import { initLockSettings } from './lockSettings';
 import './styles/theme.css';
+import './styles/money.css';
 import { hasGeminiKey } from './ai';
 import { icon, catIcon } from './money/icons';
 import { openYearReview } from './money/yearReview';
 import { openSubsSheet } from './money/subsSheet';
 import { initLoans } from './money/loans';
+import { initAmountHints } from './money/amountHint';
 // 내역 불러오기 화면은 처음 열 때 불러온다
 const openImportSheet = (mode?: string) => import('./money/importSheet').then((m) => m.openImportSheet(mode));
 import { normalizeTheme, type ThemeName } from './state';
@@ -120,6 +122,7 @@ import {
   selectLedgerTag,
   saveLedgerItem,
   deleteLedgerItem,
+  deleteCurrentLedgerItem,
   deleteLedgerCurrentDayItem,
   saveSetting,
   onDangerLineChange,
@@ -930,6 +933,7 @@ document.getElementById('btn-toggle-balance')?.addEventListener('click', (e) => 
 
 // 리포트 카테고리 팝업 모달
 document.getElementById('report-cat-card')?.addEventListener('click', () => {
+  if (!window._reportCatData?.total) return;
   const modal = document.getElementById('report-cat-modal');
   renderReportCatModal();
   if (modal) modal.classList.add('open');
@@ -1140,10 +1144,8 @@ function _renderInlinePanel(dk) {
   );
   panel.querySelectorAll('.lday-del-btn').forEach(btn =>
     btn.addEventListener('click', () => {
-      if (confirm('삭제할까요?')) {
-        deleteLedgerItem(dk, btn.dataset.id);
-        _renderInlinePanel(dk);
-      }
+      deleteLedgerItem(dk, btn.dataset.id);
+      _renderInlinePanel(dk);
     })
   );
 
@@ -1253,10 +1255,14 @@ document.getElementById('btn-ledger-add-item')?.addEventListener('click', () =>
   openLedgerItemForm(null, null)
 );
 document.getElementById('ledger-day-items-list')?.addEventListener('click', (e) => {
-  const editBtn = e.target.closest('.lday-edit-btn');
   const delBtn  = e.target.closest('.lday-del-btn');
-  if (editBtn?.dataset.id) openLedgerItemForm(null, editBtn.dataset.id);
-  if (delBtn?.dataset.id)  deleteLedgerCurrentDayItem(delBtn.dataset.id);
+  if (delBtn?.dataset.id) { deleteLedgerCurrentDayItem(delBtn.dataset.id); return; }
+  // 줄 전체를 누르면 고치기
+  const row = e.target.closest('.lday-edit-btn, .bs-tx-card');
+  if (row?.dataset.id) openLedgerItemForm(null, row.dataset.id);
+});
+document.getElementById('ledger-day-items-list')?.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('bs-tx-card')) { e.preventDefault(); e.target.click(); }
 });
 
 // 항목 폼 시트
@@ -1282,6 +1288,9 @@ document.getElementById('btn-ledger-item-save')?.addEventListener('click', () =>
   saveLedgerItem(); // _renderDaySheet() 내부에서 자동 갱신
 });
 document.getElementById('btn-ledger-item-cancel')?.addEventListener('click', closeLedgerItemForm);
+document.getElementById('btn-ledger-item-delete')?.addEventListener('click', deleteCurrentLedgerItem);
+// 어디서든 가계부 기록 하나를 바로 고치는 창으로 연다 (자금 오늘의 최근 기록, 통계의 큰 지출 등)
+window._openLedgerEdit = (dk, id) => openLedgerItemForm(dk, id);
 document.getElementById('ledger-item-sheet')?.addEventListener('click', (e) => {
   if (e.target?.id === 'ledger-item-sheet') closeLedgerItemForm();
 });
@@ -1391,6 +1400,7 @@ document.getElementById('goal-join-sheet')?.addEventListener('click', (e) => clo
 
 // 자산 탭
 initLoans();
+initAmountHints();
 document.getElementById('btn-add-asset')?.addEventListener('click', () => openAssetForm(null));
 document.getElementById('btn-asset-save')?.addEventListener('click', saveAsset);
 document.getElementById('btn-asset-cancel')?.addEventListener('click', () => closeSheet('asset-form-sheet'));
@@ -2022,9 +2032,22 @@ document.getElementById('home-recent-tx')?.addEventListener('click', (e) => {
   function closeDial() { dial.classList.remove('open'); backdrop.style.display = 'none'; }
   function toggleDial() { dial.classList.contains('open') ? closeDial() : openDial(); }
 
-  document.getElementById('btn-fab-main')?.addEventListener('click', (e) => {
+  // 가장 잦은 일(지출 적기)은 한 번에: AI를 안 쓰면 + 버튼이 바로 입력 창을 연다.
+  // 불러오기는 오늘, 기록 화면의 카드에도 있고, 길게 누르면 메뉴가 열린다.
+  let _lp = null, _lpFired = false;
+  const fab = document.getElementById('btn-fab-main');
+  fab?.addEventListener('pointerdown', () => {
+    _lpFired = false;
+    clearTimeout(_lp);
+    _lp = setTimeout(() => { _lpFired = true; openDial(); }, 480);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => fab?.addEventListener(t, () => clearTimeout(_lp)));
+  fab?.addEventListener('contextmenu', (e) => e.preventDefault());
+  fab?.addEventListener('click', (e) => {
     e.stopPropagation();
-    toggleDial();
+    if (_lpFired) { _lpFired = false; return; }
+    if (dial.classList.contains('open') || !document.body.classList.contains('no-ai')) { toggleDial(); return; }
+    openLedgerItemForm(_todayKey(), null);
   });
 
   document.getElementById('btn-fab-ledger')?.addEventListener('click', () => {

@@ -16,6 +16,23 @@ import { markForecastSeen } from './onboard';
 import { exitAltSpace } from './space';
 import { icon, catIcon, subIcon, groupIcon } from './money/icons';
 import { classify, learnHistory, merchantKey } from './bankImport';
+import { removeWhere, restoreRemoved } from './listUndo';
+import { showUndo } from './money/undoToast';
+
+const _sameId = (a, b) => a?.id === b?.id;
+/** state[key] 목록에서 지우고 '실행 취소'를 띄운다 (확인 창 없이) */
+function _deleteWithUndo(key, pred, text, rerender) {
+  const r = removeWhere(state[key] || [], pred);
+  if (!r.removed.length) return;
+  state[key] = r.list;
+  save();
+  rerender();
+  showUndo(text, () => {
+    state[key] = restoreRemoved(state[key] || [], r.removed, key === 'watchlist' ? (a, b) => a.symbol === b.symbol : _sameId);
+    save();
+    rerender();
+  });
+}
 
 // ── 목표 관련 ────────────────────────────────────────────
 let _editGoalId = null;
@@ -66,11 +83,7 @@ export function saveGoal() {
 }
 
 export function deleteGoal(id) {
-  if (!confirm('목표를 삭제할까요?')) return;
-  state.goals = (state.goals || []).filter((g) => g.id !== id);
-  save();
-  renderModule.renderGoals();
-  showBadge('목표 삭제됨');
+  _deleteWithUndo('goals', (g) => g.id === id, '목표를 지웠어요', () => renderModule.renderGoals());
 }
 
 // ── 네비게이션 ─────────────────────────────────────────
@@ -398,11 +411,8 @@ export function editEntry(id) {
 }
 
 export function deleteEntry(id) {
-  if (!confirm('삭제할까요?')) return;
-
-  state.entries = state.entries.filter((e) => e.id !== id);
-  save();
-  renderModule.renderAll();
+  const e = (state.entries || []).find((x) => x.id === id);
+  _deleteWithUndo('entries', (x) => x.id === id, `${e?.name || '항목'}을(를) 지웠어요`, () => renderModule.renderAll());
 }
 
 // ── 카드 데이터 ────────────────────────────────────────
@@ -508,7 +518,7 @@ function _renderDaySheet() {
     const amtCls = item.type === 'expense' ? 'red' : 'green';
     const cardInfo = item.cardId && cardMap[item.cardId];
     return `
-      <div class="bs-tx-card" data-id="${item.id}" style="animation-delay:${idx * 40}ms">
+      <div class="bs-tx-card" data-id="${item.id}" role="button" tabindex="0" aria-label="${escapeHtml(item.memo || item.category)} ${fmtFull(item.amount)} 고치기" style="animation-delay:${idx * 40}ms">
         ${catIcon(item.category, item.memo, item.type)}
         <div class="bs-tx-body">
           <div class="bs-tx-name">${escapeHtml(item.memo || item.category)}</div>
@@ -520,8 +530,7 @@ function _renderDaySheet() {
         <div class="bs-tx-right">
           <span class="bs-tx-amount ${amtCls}">${sign}${fmtShort(item.amount)}</span>
           <div class="bs-tx-actions">
-            <button class="bs-tx-btn lday-edit-btn" data-id="${item.id}">수정</button>
-            <button class="bs-tx-btn bs-tx-btn-del lday-del-btn" data-id="${item.id}">삭제</button>
+            <button type="button" class="bs-tx-btn bs-tx-btn-del lday-del-btn" data-id="${item.id}" aria-label="${escapeHtml(item.memo || item.category)} 지우기">삭제</button>
           </div>
         </div>
       </div>`;
@@ -560,8 +569,10 @@ export function openLedgerItemForm(dateStr, itemId) {
   const titleEl = document.getElementById('ledger-item-sheet-title');
   if (titleEl) {
     const d = new Date(_ledgerItemDate);
-    titleEl.textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${existing ? '수정' : ''}`;
+    titleEl.textContent = `${d.getMonth() + 1}월 ${d.getDate()}일${existing ? ' 기록 고치기' : ''}`;
   }
+  const delBtn = document.getElementById('btn-ledger-item-delete');
+  if (delBtn) delBtn.hidden = !existing;
 
   const memoEl = document.getElementById('ledger-item-memo') as HTMLInputElement;
   if (memoEl) memoEl.value = existing?.memo || '';
@@ -576,6 +587,14 @@ export function openLedgerItemForm(dateStr, itemId) {
   _renderItemFormType();
   renderLedgerTemplates();
   openSheet('ledger-item-sheet');
+}
+
+/** 고치는 중인 기록을 지운다 (시트 위 '삭제') */
+export function deleteCurrentLedgerItem() {
+  const dk = _ledgerItemDate, id = _ledgerItemId;
+  if (!dk || !id) return;
+  closeLedgerItemForm();
+  deleteLedgerItem(dk, id);
 }
 
 export function closeLedgerItemForm() {
@@ -1045,30 +1064,38 @@ export function saveLedgerItem() {
   if (_ledgerDayDate === _ledgerItemDate) _renderDaySheet();
   renderModule.renderLedger();
   renderModule.renderHome();
+  if (document.getElementById('page-report')?.classList.contains('active')) renderModule.renderReport?.();
   showBadge('가계부 저장됨');
 }
 
-export function deleteLedgerItem(dateStr, itemId) {
-  if (!confirm('항목을 삭제할까요?')) return;
-  if (!state.ledgerData?.[dateStr]) return;
-
-  const deleted = state.ledgerData[dateStr].find(i => i.id === itemId);
-  state.ledgerData[dateStr] = state.ledgerData[dateStr].filter(i => i.id !== itemId);
-  if (state.ledgerData[dateStr].length === 0) delete state.ledgerData[dateStr];
-
-  // Auto-sync card spending on delete
-  if (deleted?.type === 'expense' && deleted?.cardId) {
-    const ym = dateStr.slice(0, 7).replace('-', '');
-    _syncCardDataFromLedger(ym, deleted.cardId);
+function _afterLedgerChange(dateStr, item) {
+  // 카드 결제면 카드 사용액도 다시 맞춘다
+  if (item?.type === 'expense' && item?.cardId) {
+    _syncCardDataFromLedger(dateStr.slice(0, 7).replace('-', ''), item.cardId);
   }
-
   syncLedgerToBalance();
   save();
-
   _renderDaySheet();
   renderModule.renderLedger();
   renderModule.renderHome();
-  showBadge('항목 삭제됨');
+  if (document.getElementById('page-report')?.classList.contains('active')) renderModule.renderReport?.();
+}
+
+/** 가계부 항목 지우기: 확인 창 없이 바로 지우고 6초 동안 되돌릴 수 있다 */
+export function deleteLedgerItem(dateStr, itemId) {
+  if (!state.ledgerData?.[dateStr]) return;
+  const r = removeWhere(state.ledgerData[dateStr], (i) => i.id === itemId);
+  if (!r.removed.length) return;
+  const deleted = r.removed[0].item;
+  if (r.list.length) state.ledgerData[dateStr] = r.list;
+  else delete state.ledgerData[dateStr];
+  _afterLedgerChange(dateStr, deleted);
+  const label = deleted.memo || deleted.category || '항목';
+  showUndo(`${label} ${fmtShort(deleted.amount)}을(를) 지웠어요`, () => {
+    if (!state.ledgerData) state.ledgerData = {};
+    state.ledgerData[dateStr] = restoreRemoved(state.ledgerData[dateStr] || [], r.removed, _sameId);
+    _afterLedgerChange(dateStr, deleted);
+  });
 }
 
 // 날짜 시트에서 항목 삭제 (현재 열려있는 날짜 기준)
@@ -1525,11 +1552,7 @@ export function saveAsset() {
 }
 
 export function deleteAsset(id) {
-  if (!confirm('자산을 삭제할까요?')) return;
-  state.assets = (state.assets || []).filter(a => a.id !== id);
-  save();
-  renderModule.renderAssets();
-  showBadge('자산 삭제됨');
+  _deleteWithUndo('assets', (a) => a.id === id, '자산을 지웠어요', () => renderModule.renderAssets());
 }
 
 // ════════════════════════════════════════════════════════
@@ -1813,10 +1836,7 @@ export function saveWishItem() {
 }
 
 export function deleteWishItem(id) {
-  if (!confirm('위시 아이템을 삭제할까요?')) return;
-  state.wishlist = (state.wishlist || []).filter(w => w.id !== id);
-  save();
-  renderModule.renderWishlist();
+  _deleteWithUndo('wishlist', (w) => w.id === id, '위시 아이템을 지웠어요', () => renderModule.renderWishlist());
 }
 
 export function toggleWishBought(id) {
@@ -1902,10 +1922,7 @@ export async function saveWatchlistItem() {
 }
 
 export function deleteWatchlistItem(symbol) {
-  if (!confirm(`${symbol}을 관심종목에서 삭제할까요?`)) return;
-  state.watchlist = (state.watchlist || []).filter(w => w.symbol !== symbol);
-  save();
-  renderModule.renderFinance();
+  _deleteWithUndo('watchlist', (w) => w.symbol === symbol, `${symbol}을(를) 관심종목에서 뺐어요`, () => renderModule.renderFinance());
 }
 
 // ── 가계 공유 (커플/가족) ────────────────────────────────
