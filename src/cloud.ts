@@ -25,7 +25,7 @@ export const initAuth = call('initAuth');
 export const signOutUser = call('signOutUser');
 export const loadFromFirebase = call('loadFromFirebase');
 export const deleteAccount = call('deleteAccount');
-export const saveHealthToFirebase = call('saveHealthToFirebase');
+export const savePersonalDoc = call('savePersonalDoc');
 export const publishSharedGoal = call('publishSharedGoal');
 export const fetchSharedGoalByCode = call('fetchSharedGoalByCode');
 export const createHousehold = call('createHousehold');
@@ -44,11 +44,11 @@ export function startSync(cb: (data: unknown) => void): void {
   else void loadCloud().then((m) => m.startSync(cb));
 }
 
-export function watchHealth(cb: (data: unknown, exists: boolean) => void): () => void {
-  if (ready) return ready.watchHealth(cb);
+export function watchPersonalDoc(name: 'health' | 'growth', cb: (data: unknown, exists: boolean) => void): () => void {
+  if (ready) return ready.watchPersonalDoc(name, cb);
   let stop: (() => void) | null = null;
   let cancelled = false;
-  void loadCloud().then((m) => { if (!cancelled) stop = m.watchHealth(cb); });
+  void loadCloud().then((m) => { if (!cancelled) stop = m.watchPersonalDoc(name, cb); });
   return () => { cancelled = true; stop?.(); };
 }
 

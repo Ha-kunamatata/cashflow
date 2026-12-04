@@ -1,0 +1,648 @@
+// ════════════════════════════════════════════════════════
+// growth/index.ts — 잘살자 '성장' 공간 (지덕체의 지: 공부, 자격증, 독서)
+//  데이터는 계정별 Firestore 문서(users/{uid}/data/growth)와 실시간 동기화
+// ════════════════════════════════════════════════════════
+import './growth.css';
+import * as D from '../health/date';
+import * as A from './analytics';
+import * as V from './view';
+import { emptyGrowth, normalizeGrowth, hasContent, uid as newId, type Book, type GrowthData } from './model';
+import { createDocStore } from '../docStore';
+import { registerSpace, setSpace } from '../space';
+import { getHealth } from '../health/store';
+import { state as moneyState } from '../state';
+
+const store = createDocStore<GrowthData>({
+  name: 'growth',
+  localKey: (uid) => `jalsalja_growth_${uid || 'local'}`,
+  empty: emptyGrowth,
+  normalize: normalizeGrowth,
+  hasContent,
+  event: 'growth:sync',
+});
+const g = () => store.get();
+
+/** 받침에 맞춰 '이름'을/를 */
+function q(w: string, a = '을', b = '를') {
+  const c = w.trim().slice(-1).charCodeAt(0);
+  const has = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 !== 0 : /[0-9lmnrLMNR]$/.test(w.trim());
+  return `'${w}'${has ? a : b}`;
+}
+
+const ui: V.UIState = {
+  tab: 'today',
+  month: D.today().slice(0, 7),
+  selDay: null,
+  range: 30,
+  subject: null,
+  goalForm: false,
+  editingGoal: null,
+  bookForm: false,
+  bookFilter: 'reading',
+  addSubject: false,
+  recordLimit: 14,
+};
+
+let loggedIn = false;
+let uidNow: string | null = null;
+const $ = (id: string) => document.getElementById(id);
+const isOpen = () => document.body.classList.contains('space-growth');
+
+// ---------- 타이머 (기기에 저장: 앱을 꺼도 계속 잰다) ----------
+const timerKey = () => `jalsalja_growth_timer_${uidNow || 'local'}`;
+function getTimer(): V.Timer | null {
+  try {
+    const raw = localStorage.getItem(timerKey());
+    return raw ? (JSON.parse(raw) as V.Timer) : null;
+  } catch { return null; }
+}
+function setTimer(t: V.Timer | null) {
+  try {
+    if (t) localStorage.setItem(timerKey(), JSON.stringify(t));
+    else localStorage.removeItem(timerKey());
+  } catch { /* 저장 불가 */ }
+}
+let tick: ReturnType<typeof setInterval> | null = null;
+function syncTick() {
+  const t = getTimer();
+  const need = !!t?.startedAt && isOpen() && ui.tab === 'today' && document.visibilityState === 'visible';
+  if (need && !tick) {
+    tick = setInterval(() => {
+      const el = $('gr-clock');
+      const cur = getTimer();
+      if (el && cur) el.textContent = V.clockText(V.timerMs(cur));
+    }, 1000);
+  } else if (!need && tick) {
+    clearInterval(tick);
+    tick = null;
+  }
+}
+
+// ---------- toast ----------
+let toastEl: HTMLDivElement | null = null;
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
+function toast(msg: string, opts: { undo?: () => void; tone?: 'good' } = {}) {
+  if (!toastEl) {
+    toastEl = document.createElement('div');
+    toastEl.className = 'hl-toast';
+    toastEl.setAttribute('role', 'status');
+    toastEl.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toastEl);
+  }
+  const el = toastEl;
+  if (toastTimer) clearTimeout(toastTimer);
+  el.className = `hl-toast ${opts.tone || ''}`;
+  el.innerHTML = `<span></span>${opts.undo ? '<button type="button">실행 취소</button>' : ''}`;
+  (el.firstElementChild as HTMLElement).textContent = msg;
+  if (opts.undo) {
+    const undo = opts.undo;
+    (el.querySelector('button') as HTMLButtonElement).onclick = () => { undo(); el.classList.remove('show'); };
+  }
+  requestAnimationFrame(() => el.classList.add('show'));
+  toastTimer = setTimeout(() => el.classList.remove('show'), opts.undo ? 5000 : 2200);
+}
+
+function vibrate(p: number | number[] = 10) {
+  try { navigator.vibrate?.(p); } catch { /* 미지원 */ }
+}
+
+// ---------- commit ----------
+function commit(msg?: string, opts?: { undo?: () => void; tone?: 'good' }) {
+  if (!store.commit()) toast('기기 저장 공간이 부족해요.');
+  else if (msg) toast(msg, opts);
+  render();
+}
+
+function undoable(mutate: () => void, msg: string) {
+  const snap = JSON.stringify(g());
+  mutate();
+  commit(msg, {
+    undo: () => {
+      store.replace(normalizeGrowth(JSON.parse(snap)));
+      render();
+      toast('되돌렸어요');
+    },
+  });
+}
+
+/** 공부를 더했을 때 오늘 목표를 처음 넘으면 축하 */
+function addSession(date: string, minutes: number, subjectId: string | null, at: string | null, note?: string) {
+  const data = g();
+  const goal = data.profile.dailyMin;
+  const before = A.minutesOn(data, date);
+  const s = { id: newId(), subjectId, minutes, at, ...(note ? { note } : {}) };
+  (data.sessions[date] ||= []).push(s);
+  const after = before + minutes;
+  const today = date === D.today();
+  vibrate(today && before < goal && after >= goal ? [20, 40, 20] : 10);
+  commit(today && before < goal && after >= goal ? `오늘 목표 ${A.fmtMin(goal)} 달성!` : `${A.fmtMin(minutes)} 기록했어요`, {
+    tone: today && before < goal && after >= goal ? 'good' : undefined,
+    undo: () => {
+      const list = g().sessions[date] || [];
+      g().sessions[date] = list.filter((x) => x.id !== s.id);
+      if (!g().sessions[date].length) delete g().sessions[date];
+      commit('되돌렸어요');
+    },
+  });
+}
+
+// ---------- render ----------
+function syncText() {
+  const s = store.syncState();
+  const base = '성장 기록은 구글 계정에 저장돼 휴대폰과 PC에서 함께 쓸 수 있어요. 가계 공유 중이어도 나만 볼 수 있어요.';
+  if (s === 'syncing') return `동기화 중이에요. ${base}`;
+  if (s === 'error') return `동기화하지 못했어요. 인터넷에 연결되면 다시 시도해요. ${base}`;
+  if (s === 'synced') return `동기화됐어요. ${base}`;
+  return base;
+}
+
+function links(data: GrowthData) {
+  try { return A.growthLinks(data, getHealth(), moneyState.ledgerData || {}, D.today()); } catch { return []; }
+}
+
+function render() {
+  renderHomeWidget();
+  const root = $('growth-root');
+  if (!root || !isOpen()) { syncTick(); return; }
+  const data = g();
+  const views: Record<V.Tab, () => string> = {
+    today: () => V.viewToday(data, ui, getTimer()),
+    records: () => V.viewRecords(data, ui),
+    stats: () => V.viewStats(data, ui, links(data)),
+    goals: () => V.viewGoals(data, ui, syncText()),
+    books: () => V.viewBooks(data, ui),
+  };
+  root.innerHTML = views[ui.tab]();
+  document.querySelectorAll<HTMLElement>('#growth-nav [data-gtab]').forEach((b) => {
+    const on = b.dataset.gtab === ui.tab;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  syncTick();
+}
+
+function renderHomeWidget() {
+  const el = $('home-growth-widget');
+  if (!el) return;
+  el.innerHTML = loggedIn ? V.homeWidget(g()) : '';
+}
+
+function setTab(tab: V.Tab) {
+  ui.tab = tab;
+  ui.goalForm = false;
+  ui.editingGoal = null;
+  ui.bookForm = false;
+  ui.addSubject = false;
+  render();
+  const root = $('growth-root');
+  if (root) { root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter'); }
+  window.scrollTo({ top: 0 });
+}
+
+// ---------- 로그인 ----------
+export function onGrowthLogin(uid: string) {
+  loggedIn = true;
+  uidNow = uid;
+  store.start(uid, (reason) => {
+    render();
+    if (reason === 'sync') toast('다른 기기의 성장 기록을 반영했어요');
+  });
+  render();
+}
+
+export function onGrowthLogout() {
+  loggedIn = false;
+  store.stop();
+  uidNow = null;
+  renderHomeWidget();
+  syncTick();
+}
+
+// ---------- 동작 ----------
+const numOf = (v: unknown) => {
+  const n = parseFloat(String(v ?? '').replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+};
+const nowClock = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+function newSubject(name: string) {
+  const data = g();
+  const exist = data.subjects.find((s) => s.name === name && !s.archivedOn);
+  if (exist) return exist;
+  const used = new Set(data.subjects.filter((s) => !s.archivedOn).map((s) => s.color));
+  const color = [0, 1, 2, 3, 4, 5].find((c) => !used.has(c)) ?? data.subjects.length % 6;
+  const s = { id: newId(), name, color, archivedOn: null };
+  data.subjects.push(s);
+  return s;
+}
+
+function stopTimer() {
+  const t = getTimer();
+  if (!t) return;
+  let min = Math.round(V.timerMs(t) / 60000);
+  if (min > 360) {
+    const fixed = numOf(prompt(`${A.fmtMin(min)}이 쟀어요. 타이머를 켜 두고 잊었다면 실제 공부한 시간(분)으로 고쳐 주세요.`, String(min)));
+    if (fixed == null) return;
+    min = Math.round(fixed);
+  }
+  setTimer(null);
+  if (min < 1) { toast('1분이 안 돼서 기록하지 않았어요'); render(); return; }
+  addSession(t.date, Math.min(1440, min), t.subjectId, t.clock);
+}
+
+function setBookPage(b: Book, page: number) {
+  const t = D.today();
+  const max = b.totalPages ?? 100000;
+  const p = Math.max(0, Math.min(max, Math.round(page)));
+  const before = JSON.stringify(g());
+  if (b.status !== 'reading') { b.status = 'reading'; b.startedOn ||= t; }
+  b.page = p;
+  b.pageLog[t] = p;
+  const finished = b.totalPages != null && p >= b.totalPages;
+  if (finished) { b.status = 'done'; b.finishedOn = t; }
+  commit(finished ? `'${b.title}' 완독했어요` : `${p}쪽까지 읽었어요`, {
+    tone: finished ? 'good' : undefined,
+    undo: () => { store.replace(normalizeGrowth(JSON.parse(before))); render(); },
+  });
+}
+
+function onClick(e: Event) {
+  const target = e.target as HTMLElement;
+  const tabBtn = target.closest<HTMLElement>('[data-gtab]');
+  if (tabBtn) { setTab(tabBtn.dataset.gtab as V.Tab); return; }
+  const t = target.closest<HTMLElement>('[data-gact]');
+  if (!t || t.matches('input, textarea, select')) return;
+  const data = g();
+  const id = t.dataset.id!;
+  switch (t.dataset.gact) {
+    case 'open-growth': setSpace('growth'); setTab('today'); break;
+    case 'tab': setTab(t.dataset.tab as V.Tab); break;
+    case 'dismiss-onboarding': data.prefs.onboardingDismissed = true; commit(); break;
+    case 'add-subject':
+      if (ui.tab !== 'today') setTab('today');
+      ui.addSubject = true; render();
+      (document.querySelector('[data-gform="subject"] input') as HTMLInputElement | null)?.focus();
+      break;
+    case 'cancel-subject': ui.addSubject = false; render(); break;
+    case 'add-subject-here': {
+      const name = prompt('새 과목 이름 (예: 영어, 정보처리기사)')?.trim();
+      if (name) { newSubject(name.slice(0, 20)); commit(`'${name}' 과목을 추가했어요`); }
+      break;
+    }
+    case 'pick-subject': ui.subject = ui.subject === id ? null : id; render(); break;
+    case 'timer-start': {
+      const now = Date.now();
+      setTimer({ subjectId: ui.subject, startedAt: now, acc: 0, date: D.today(), clock: nowClock() });
+      vibrate(8);
+      render();
+      break;
+    }
+    case 'timer-pause': {
+      const cur = getTimer();
+      if (cur?.startedAt) setTimer({ ...cur, acc: V.timerMs(cur), startedAt: null });
+      render();
+      break;
+    }
+    case 'timer-resume': {
+      const cur = getTimer();
+      if (cur && !cur.startedAt) setTimer({ ...cur, startedAt: Date.now() });
+      render();
+      break;
+    }
+    case 'timer-stop': stopTimer(); break;
+    case 'timer-discard':
+      if (confirm('이번 타이머 기록을 버릴까요?')) { setTimer(null); render(); }
+      break;
+    case 'quick-min': {
+      const input = t.closest('form')?.querySelector<HTMLInputElement>('[name="minutes"]');
+      if (input) input.value = t.dataset.v!;
+      break;
+    }
+    case 'plan-toggle': {
+      const p = (data.plans[D.today()] || []).find((x) => x.id === id);
+      if (!p) break;
+      p.done = !p.done;
+      const list = data.plans[D.today()];
+      vibrate(6);
+      commit(p.done && list.every((x) => x.done) ? '오늘 할 공부를 다 끝냈어요' : undefined, p.done && list.every((x) => x.done) ? { tone: 'good' } : undefined);
+      break;
+    }
+    case 'plan-del': {
+      const day = D.today();
+      undoable(() => {
+        data.plans[day] = (data.plans[day] || []).filter((x) => x.id !== id);
+        if (!data.plans[day].length) delete data.plans[day];
+      }, '할 일을 지웠어요');
+      break;
+    }
+    case 'carry': {
+      const c = A.carryOver(data, D.today());
+      if (!c) break;
+      const day = D.today();
+      undoable(() => {
+        (data.plans[day] ||= []).push(...c.items.map((x) => ({ id: newId(), text: x.text, done: false, subjectId: x.subjectId ?? null })));
+      }, `${c.items.length}개를 오늘로 가져왔어요`);
+      break;
+    }
+    case 'session-del': {
+      const day = t.dataset.date!;
+      undoable(() => {
+        data.sessions[day] = (data.sessions[day] || []).filter((x) => x.id !== id);
+        if (!data.sessions[day].length) delete data.sessions[day];
+      }, '공부 기록을 지웠어요');
+      break;
+    }
+    case 'sel-day': {
+      ui.selDay = ui.selDay === t.dataset.date ? null : t.dataset.date!;
+      ui.month = (ui.selDay || ui.month + '-01').slice(0, 7);
+      render();
+      if (ui.selDay) requestAnimationFrame(() => document.querySelector('#growth-root .hl-card:nth-child(2)')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+      break;
+    }
+    case 'month': ui.month = D.shiftMonth(ui.month, Number(t.dataset.n)); ui.selDay = null; render(); break;
+    case 'more-records': ui.recordLimit += 30; render(); break;
+    case 'range': ui.range = Number(t.dataset.v) as 7 | 30 | 90; render(); break;
+    case 'goal-new': ui.goalForm = true; ui.editingGoal = null; render(); $('gr-goal-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
+    case 'goal-cancel': ui.goalForm = false; ui.editingGoal = null; render(); break;
+    case 'goal-edit': ui.editingGoal = id; ui.goalForm = false; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+    case 'goal-close': {
+      const x = data.goals.find((y) => y.id === id);
+      if (!x) break;
+      const v = t.dataset.v as 'passed' | 'failed' | 'done' | 'dropped';
+      if (v === 'dropped' && !confirm(`'${x.name}' 목표를 그만둘까요? 지난 목표에 남아요.`)) break;
+      undoable(() => { x.status = v; x.closedOn = D.today(); }, { passed: `합격 축하해요! ${q(x.name)} 취득한 자격증에 넣었어요`, failed: '수고했어요. 지난 목표에 남겨 둘게요', done: '목표를 이뤘어요', dropped: '목표를 내려놨어요' }[v]);
+      if (v === 'passed' || v === 'done') vibrate([20, 40, 20]);
+      break;
+    }
+    case 'goal-reopen': {
+      const x = data.goals.find((y) => y.id === id);
+      if (!x) break;
+      undoable(() => { x.status = 'active'; x.closedOn = null; }, '목표를 다시 열었어요');
+      break;
+    }
+    case 'step-toggle': {
+      const s = data.goals.find((y) => y.id === t.dataset.goal)?.steps.find((y) => y.id === id);
+      if (!s) break;
+      s.done = !s.done;
+      vibrate(6);
+      commit();
+      break;
+    }
+    case 'step-del': {
+      const x = data.goals.find((y) => y.id === t.dataset.goal);
+      if (!x) break;
+      undoable(() => { x.steps = x.steps.filter((y) => y.id !== id); }, '단계를 지웠어요');
+      break;
+    }
+    case 'subject-color': {
+      const s = data.subjects.find((y) => y.id === id);
+      if (!s) break;
+      s.color = (s.color + 1) % 6;
+      commit();
+      break;
+    }
+    case 'subject-del': {
+      const s = data.subjects.find((y) => y.id === id);
+      if (!s) break;
+      const used = Object.values(data.sessions).some((l) => l.some((x) => x.subjectId === id)) || data.goals.some((x) => x.subjectId === id);
+      undoable(() => {
+        if (used) s.archivedOn = D.today();
+        else data.subjects = data.subjects.filter((y) => y.id !== id);
+        if (ui.subject === id) ui.subject = null;
+      }, used ? `${q(s.name)} 목록에서 뺐어요. 지난 기록은 남아요` : `'${s.name}' 과목을 지웠어요`);
+      break;
+    }
+    case 'rate': {
+      const b = data.books.find((y) => y.id === id);
+      if (!b) break;
+      const v = Number(t.dataset.v);
+      b.rating = b.rating === v ? null : v;
+      commit();
+      break;
+    }
+    case 'book-new': ui.bookForm = true; render(); (document.querySelector('[data-gform="book"] [name="title"]') as HTMLInputElement | null)?.focus(); break;
+    case 'book-cancel': ui.bookForm = false; render(); break;
+    case 'book-filter': ui.bookFilter = t.dataset.v as V.UIState['bookFilter']; render(); break;
+    case 'book-start': {
+      const b = data.books.find((y) => y.id === id);
+      if (!b) break;
+      b.status = 'reading'; b.startedOn = D.today(); b.pageLog[D.today()] = b.page;
+      ui.bookFilter = 'reading';
+      commit(`'${b.title}' 읽기 시작!`);
+      break;
+    }
+    case 'book-finish': {
+      const b = data.books.find((y) => y.id === id);
+      if (!b) break;
+      undoable(() => {
+        b.status = 'done'; b.finishedOn = D.today();
+        if (b.totalPages) { b.page = b.totalPages; b.pageLog[D.today()] = b.totalPages; }
+      }, `'${b.title}' 완독했어요`);
+      vibrate([20, 40, 20]);
+      break;
+    }
+    case 'book-drop': {
+      const b = data.books.find((y) => y.id === id);
+      if (!b) break;
+      undoable(() => { b.status = 'dropped'; b.finishedOn = D.today(); }, '그만 읽은 책으로 옮겼어요');
+      break;
+    }
+    case 'book-reread': {
+      const b = data.books.find((y) => y.id === id);
+      if (!b) break;
+      undoable(() => { b.status = 'reading'; b.page = 0; b.startedOn = D.today(); b.finishedOn = null; b.pageLog = { [D.today()]: 0 }; ui.bookFilter = 'reading'; }, '다시 읽기 시작했어요');
+      break;
+    }
+    case 'book-del': {
+      const b = data.books.find((y) => y.id === id);
+      if (!b) break;
+      undoable(() => { data.books = data.books.filter((y) => y.id !== id); }, `${q(b.title)} 지웠어요`);
+      break;
+    }
+    case 'export': exportData(); break;
+    case 'reset':
+      if (confirm('성장 기록(공부, 할 일, 목표, 책, 회고)을 모두 지울까요? 자금, 건강 데이터는 그대로예요.')) {
+        undoable(() => { store.replace(emptyGrowth()); }, '성장 기록을 모두 지웠어요');
+      }
+      break;
+  }
+}
+
+function onChange(e: Event) {
+  const t = e.target as HTMLInputElement;
+  const data = g();
+  switch (t.dataset.gact) {
+    case 'subject-rename': {
+      const s = data.subjects.find((y) => y.id === t.dataset.id);
+      const name = t.value.trim().slice(0, 20);
+      if (!s || !name || name === s.name) { if (s) t.value = s.name; return; }
+      s.name = name;
+      commit('과목 이름을 바꿨어요');
+      break;
+    }
+    case 'review': {
+      const wk = t.dataset.week!;
+      const v = t.value.trim();
+      if (v) data.reviews[wk] = v; else delete data.reviews[wk];
+      commit('회고를 저장했어요');
+      break;
+    }
+    case 'book-note': {
+      const b = data.books.find((y) => y.id === t.dataset.id);
+      if (!b) return;
+      const v = t.value.trim();
+      if (v) b.note = v; else delete b.note;
+      commit('메모를 저장했어요');
+      break;
+    }
+    case 'import': void importData(t.files?.[0]); t.value = ''; break;
+  }
+}
+
+function onSubmit(e: Event) {
+  const form = (e.target as HTMLElement).closest<HTMLFormElement>('[data-gform]');
+  if (!form) return;
+  e.preventDefault();
+  const fd = new FormData(form);
+  const data = g();
+  const text = (k: string) => String(fd.get(k) || '').trim();
+  switch (form.dataset.gform) {
+    case 'subject': {
+      const name = text('name').slice(0, 20);
+      if (!name) return toast('과목 이름을 입력해 주세요');
+      const s = newSubject(name);
+      ui.subject = s.id;
+      ui.addSubject = false;
+      commit(`'${name}' 과목을 추가했어요`);
+      break;
+    }
+    case 'session': {
+      const min = numOf(fd.get('minutes'));
+      if (!min || min < 1 || min > 1440) return toast('1~1440분 사이로 입력해 주세요');
+      const date = text('date') || D.today();
+      if (date > D.today()) return toast('오늘 이후 날짜는 기록할 수 없어요');
+      (document.activeElement as HTMLElement | null)?.blur();
+      addSession(date, Math.round(min), text('subject') || null, null, text('note').slice(0, 60) || undefined);
+      break;
+    }
+    case 'plan': {
+      const v = text('text').slice(0, 60);
+      if (!v) return;
+      (data.plans[D.today()] ||= []).push({ id: newId(), text: v, done: false, subjectId: text('subject') || null });
+      commit();
+      requestAnimationFrame(() => (document.querySelector('[data-gform="plan"] input') as HTMLInputElement | null)?.focus());
+      break;
+    }
+    case 'page': {
+      const b = data.books.find((y) => y.id === form.dataset.id);
+      const p = numOf(fd.get('page'));
+      if (!b || p == null) return toast('쪽수를 입력해 주세요');
+      (document.activeElement as HTMLElement | null)?.blur();
+      setBookPage(b, p);
+      break;
+    }
+    case 'step': {
+      const x = data.goals.find((y) => y.id === form.dataset.goal);
+      const v = text('text').slice(0, 40);
+      if (!x || !v) return;
+      x.steps.push({ id: newId(), text: v, done: false });
+      commit();
+      break;
+    }
+    case 'goal': {
+      const name = text('name').slice(0, 40);
+      if (!name) return toast('목표 이름을 입력해 주세요');
+      const hours = numOf(fd.get('hours'));
+      const date = text('date') || null;
+      let subjectId: string | null = text('subject') || null;
+      if (subjectId === '__new') subjectId = newSubject(name.slice(0, 20)).id;
+      const kind = (text('kind') || 'custom') as 'exam' | 'hours' | 'custom';
+      if (kind === 'hours' && !hours) return toast('목표 공부 시간을 입력해 주세요');
+      const editing = data.goals.find((y) => y.id === ui.editingGoal);
+      const patch = { kind, name, date, targetHours: hours && hours > 0 ? hours : null, subjectId };
+      if (editing) Object.assign(editing, patch);
+      else data.goals.push({ id: newId(), ...patch, createdOn: D.today(), status: 'active', closedOn: null, steps: [] });
+      ui.goalForm = false;
+      ui.editingGoal = null;
+      commit(editing ? '목표를 고쳤어요' : `'${name}' 목표를 추가했어요`);
+      break;
+    }
+    case 'profile': {
+      const dm = numOf(fd.get('dailyMin')), yb = numOf(fd.get('yearBooks'));
+      data.profile.dailyMin = dm && dm >= 5 ? Math.min(1440, Math.round(dm)) : 60;
+      data.profile.yearBooks = yb != null && yb >= 0 ? Math.min(500, Math.round(yb)) : 12;
+      commit('설정을 저장했어요');
+      break;
+    }
+    case 'book': {
+      const title = text('title').slice(0, 80);
+      if (!title) return toast('책 제목을 입력해 주세요');
+      const pages = numOf(fd.get('pages'));
+      const status = (text('status') || 'reading') as Book['status'];
+      const t = D.today();
+      const total = pages && pages > 0 ? Math.round(pages) : null;
+      data.books.push({
+        id: newId(), title, ...(text('author') ? { author: text('author').slice(0, 40) } : {}),
+        totalPages: total, page: status === 'done' && total ? total : 0, status, addedOn: t,
+        startedOn: status === 'want' ? null : t, finishedOn: status === 'done' ? t : null, rating: null,
+        pageLog: status === 'reading' ? { [t]: 0 } : {},
+      });
+      ui.bookForm = false;
+      ui.bookFilter = status === 'dropped' ? 'done' : (status as V.UIState['bookFilter']);
+      commit(`${q(title)} 추가했어요`);
+      break;
+    }
+  }
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(g(), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `jalsalja-growth-${D.today()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('백업 파일을 저장했어요');
+}
+
+async function importData(file?: File) {
+  if (!file) return;
+  try {
+    const raw = JSON.parse(await file.text());
+    if (!raw || typeof raw !== 'object' || !('sessions' in raw || 'books' in raw || 'goals' in raw)) throw new Error('성장 백업 파일이 아니에요.');
+    const next = normalizeGrowth(raw);
+    if (!confirm('지금 성장 기록을 백업 파일 내용으로 바꿀까요?')) return;
+    undoable(() => { store.replace(next); }, '백업을 불러왔어요');
+  } catch (err) {
+    toast((err as Error).message || '불러오기에 실패했어요');
+  }
+}
+
+// ---------- init ----------
+export function initGrowth() {
+  registerSpace('growth', { page: 'page-growth', nav: 'growth-nav', enter: () => setTab(ui.tab) });
+  document.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('#page-growth, #growth-nav, #home-growth-widget')) onClick(e);
+  });
+  const page = $('page-growth');
+  page?.addEventListener('change', onChange);
+  page?.addEventListener('submit', onSubmit);
+  // 동기화 상태 문구만 바꾼다 (화면 전체를 다시 그리면 입력 중인 폼이 지워진다)
+  document.addEventListener('growth:sync', () => { const el = $('gr-sync'); if (el) el.textContent = syncText(); });
+  // 공간을 오갈 때 타이머 갱신을 켜고 끈다
+  new MutationObserver(() => syncTick()).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+  let lastToday = D.today();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      if (D.today() !== lastToday) { lastToday = D.today(); render(); }
+      else if (isOpen() && ui.tab === 'today') {
+        const el = $('gr-clock'); const cur = getTimer();
+        if (el && cur) el.textContent = V.clockText(V.timerMs(cur));
+      }
+    }
+    syncTick();
+  });
+}

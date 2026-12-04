@@ -786,7 +786,7 @@ export function viewGoals(h: HealthData, ui: UIState, syncText: string) {
     </section>
     <section class="hl-card">
       <h2>${icon('cloud')}데이터</h2>
-      <p class="hl-hint top0">${syncText}</p>
+      <p class="hl-hint top0" id="hl-sync">${esc(syncText)}</p>
       <div class="hl-btn-row">
         <button class="hl-btn" data-hact="export">${icon('download')}백업 저장</button>
         <label class="hl-btn">${icon('upload')}백업 불러오기<input type="file" accept="application/json,.json" data-hact="import" hidden></label>
