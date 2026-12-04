@@ -27,6 +27,8 @@ export interface SpendModel {
   levelPool: number[];
   /** 카드값만 넣는 카드의 월 금액 관측값 (시뮬레이션용) */
   billPool: Record<string, number[]>;
+  /** 최근 6주 수준이 바뀌어 옮긴 비율 (0이면 그대로, 0.3이면 30% 올림) */
+  shift?: number;
 }
 
 const DAY = 86400000;
@@ -144,6 +146,28 @@ export function buildSpendModel(
     if (med > 0) levelPool = perDay.map((v) => v / med);
   }
 
+  // 최근 수준 변화: 최근 6주가 그 전과 뚜렷이 다르면 (이사, 이직, 생활 변화) 최근 쪽으로 옮긴다.
+  // 한 번 크게 쓴 날에 흔들리지 않게 상위 5%를 잘라 비교하고, 웰치 t가 충분히 클 때만 움직인다.
+  const R = 42;
+  let shift = 0;
+  if (days >= R + 28) {
+    const cap = quantile([...byDay].sort((x, y) => x - y), 0.95);
+    const clip = byDay.map((v) => Math.min(v, cap));
+    const rec = clip.slice(-R), old = clip.slice(0, -R);
+    const mv = (xs: number[]) => {
+      const m = xs.reduce((s2, v) => s2 + v, 0) / xs.length;
+      return { m, v: xs.reduce((s2, x) => s2 + (x - m) ** 2, 0) / Math.max(1, xs.length - 1) };
+    };
+    const a = mv(rec), b = mv(old);
+    const t = (a.m - b.m) / Math.sqrt(a.v / rec.length + b.v / old.length || 1);
+    if (Math.abs(t) >= 3 && b.m > 0) {
+      // 잘라낸 평균의 비율만큼 수준을 옮긴다 (큰 지출이 섞인 원래 수준은 그대로 둔다)
+      const ratio = a.m / b.m;
+      shift = ratio - 1;
+      daily *= ratio;
+    }
+  }
+
   // 요일 비중: 관측이 적은 요일은 평균(1) 쪽으로 당긴다
   const wdSum = Array(7).fill(0), wdN = Array(7).fill(0);
   const pool: number[][] = [[], [], [], [], [], [], []];
@@ -189,6 +213,7 @@ export function buildSpendModel(
     pool,
     levelPool,
     billPool,
+    shift,
   };
 }
 

@@ -67,6 +67,20 @@ describe('buildSpendModel', () => {
     expect(m.daily).toBeLessThan(10600);
   });
 
+  it('follows a lasting change in the recent six weeks', () => {
+    // 6월부터 하루 1만원, 10월 20일부터 2만원
+    const l = ledgerFor(new Date(2026, 5, 1), new Date(2026, 11, 2), (d) => [{ amount: d >= new Date(2026, 9, 20) ? 20000 : 10000 }]);
+    const m = buildSpendModel(l, [], cards, today);
+    expect(m.shift!).toBeGreaterThan(0.5);
+    expect(m.daily).toBeGreaterThan(17000);
+  });
+
+  it('does not chase one big week', () => {
+    const l = ledgerFor(new Date(2026, 5, 1), new Date(2026, 11, 2), (d) => [{ amount: d >= new Date(2026, 10, 20) && d < new Date(2026, 10, 25) ? 200000 : 10000 }]);
+    const m = buildSpendModel(l, [], cards, today);
+    expect(m.shift || 0).toBe(0);
+  });
+
   it('splits out credit card spending and ignores debit cards there', () => {
     const l = ledgerFor(new Date(2026, 6, 1), new Date(2026, 11, 2), (d) => [
       { amount: 10000, cardId: 'c1' },
