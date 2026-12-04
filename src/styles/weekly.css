@@ -10,15 +10,14 @@
 .wk-hero p { font-size: 21px; }
 .wk-hero small { font-size: 12.5px; line-height: 1.45; opacity: .82; word-break: keep-all; }
 .wk-marks { display: inline-flex; gap: 4px; }
-.wk-marks i { font-style: normal; font-family: var(--sp-han, serif); font-size: 15px; font-weight: 900; line-height: 1; padding: 5px 7px; border-radius: 8px; background: color-mix(in srgb, currentColor 14%, transparent); }
+/* 결산 머리(진한 바탕) 위라 공간 색 대신 글자색으로 찍는다 */
+.wk-marks .seal-ink { color: inherit; font-size: 15px; padding: 5px 7px; border-radius: 8px; background: color-mix(in srgb, currentColor 14%, transparent); }
 
 .wk-lines ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .wk-lines li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 11px 12px; border-radius: 14px; background: var(--c-surface2); }
 .wk-lines li span:last-child { min-width: 0; font-size: 14.5px; font-weight: 700; line-height: 1.45; color: var(--c-text); word-break: keep-all; }
-.wk-seal { --c: var(--ring-m, var(--c-accent)); flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; font-family: var(--sp-han, serif); font-size: 15px; font-weight: 900; line-height: 1; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
-.wk-seal.wk-g { --c: var(--ring-g, #6B4FD8); }
-.wk-seal.wk-h { --c: var(--ring-h, #B5533F); }
-.wk-seal.wk-r { font-family: inherit; font-size: 12px; font-weight: 800; --c: var(--c-text2); }
+/* 공간 줄은 도장(.seal-m, seal.css). '링' 줄만 같은 크기의 글자 칸 */
+.wk-seal.wk-r { flex: none; width: var(--seal-size-m, 30px); height: var(--seal-size-m, 30px); display: grid; place-items: center; border-radius: 8px; font-size: 12px; font-weight: 800; line-height: 1; color: var(--c-text2); background: color-mix(in srgb, var(--c-text2) 14%, transparent); }
 
 .wk-rings .rg-week { margin-top: 0; padding-top: 0; border-top: 0; }
 .wk-end { gap: 6px; }

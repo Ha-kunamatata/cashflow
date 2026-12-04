@@ -15,6 +15,9 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
+<!-- 智金體 도장 글꼴 (각 1.7KB): 첫 그림 전에 받아 도장이 기기 글꼴로 그려졌다 바뀌지 않게 -->
+<link rel="preload" href="/src/styles/fonts/jalsalja-seal-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/src/styles/fonts/jalsalja-seal-700.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body data-theme="warm" class="light-theme booting">
 
@@ -30,16 +33,16 @@
     </div>
 
     <ul class="lg-props">
-      <li class="sp-growth"><i aria-hidden="true">智</i>
+      <li><span class="seal seal-l" data-seal="growth" aria-hidden="true">智</span>
         <div><b>공부</b><span>공부 시간과 복습 카드, 시험까지 남은 페이스</span></div></li>
-      <li class="sp-money"><i aria-hidden="true">金</i>
+      <li><span class="seal seal-l" data-seal="money" aria-hidden="true">金</span>
         <div><b>돈</b><span>월급날까지 하루에 쓸 돈, 1년 잔고 흐름</span></div></li>
-      <li class="sp-health"><i aria-hidden="true">體</i>
+      <li><span class="seal seal-l" data-seal="health" aria-hidden="true">體</span>
         <div><b>몸</b><span>체중은 추세로, 운동과 물과 잠은 탭 한 번으로</span></div></li>
     </ul>
 
     <div class="lg-link" role="note">
-      <span class="lg-pair" aria-hidden="true"><i class="sp-health">體</i><em></em><i class="sp-money">金</i></span>
+      <span class="lg-pair" aria-hidden="true"><span class="seal seal-s seal-solid" data-seal="health">體</span><em></em><span class="seal seal-s seal-solid" data-seal="money">金</span></span>
       <p><small>함께 보면 (예시)</small><b>잠이 6시간 아래인 주엔 배달비가 늘었어요</b></p>
     </div>
 
@@ -71,10 +74,10 @@
     <svg class="topbar-up-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     <span class="topbar-title">잘살자</span>
   </button>
-  <div class="space-switch" role="group" aria-label="공간 전환: 지금체(智金體)">
-    <button type="button" data-space="growth" aria-pressed="false" aria-label="성장"><b lang="ko">智</b><span>성장</span></button>
-    <button type="button" data-space="money" class="on" aria-pressed="true" aria-label="자금"><b lang="ko">金</b><span>자금</span></button>
-    <button type="button" data-space="health" aria-pressed="false" aria-label="건강"><b lang="ko">體</b><span>건강</span></button>
+  <div class="space-switch" role="group" aria-label="공간 전환">
+    <button type="button" data-space="growth" aria-pressed="false" aria-label="성장"><b class="seal-ink" data-seal="growth" aria-hidden="true">智</b><span>성장</span></button>
+    <button type="button" data-space="money" class="on" aria-pressed="true" aria-label="자금"><b class="seal-ink" data-seal="money" aria-hidden="true">金</b><span>자금</span></button>
+    <button type="button" data-space="health" aria-pressed="false" aria-label="건강"><b class="seal-ink" data-seal="health" aria-hidden="true">體</b><span>건강</span></button>
   </div>
   <div class="topbar-right">
     <button class="topbar-search-btn" id="btn-open-search" title="검색" aria-label="검색">

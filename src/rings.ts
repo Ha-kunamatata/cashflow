@@ -373,15 +373,17 @@ export function allClosedStreak(ctx: RingContext, today: string, max = 400): { c
 }
 
 /** 링 위의 한 줄 요약 */
-export function ringsSummary(day: DayRings): { title: string; sub: string } {
-  if (day.allClosed) return { title: '세 링을 모두 채웠어요', sub: '오늘 잘 살았어요' };
+export function ringsSummary(day: DayRings): { title: string; sub: string; mark: RingKey | null } {
+  if (day.allClosed) return { title: '세 링을 모두 채웠어요', sub: '오늘 잘 살았어요', mark: null };
   const next = RING_ORDER.map((k) => day[k]).find((r) => !r.closed)!;
-  const sub = `${RING_SEAL[next.key]} ${next.hint}`;
+  // 한자 도장은 화면에서 따로 그린다 (화면 읽기가 "지"로 읽지 않게 글에는 넣지 않는다)
+  const sub = next.hint;
+  const mark = next.key;
   if (day.closed === 0) {
     const started = RING_ORDER.some((k) => day[k].progress > 0);
-    return { title: started ? '세 링이 차오르고 있어요' : '오늘의 세 링을 채워 봐요', sub };
+    return { title: started ? '세 링이 차오르고 있어요' : '오늘의 세 링을 채워 봐요', sub, mark };
   }
-  return { title: `링 ${day.closed}개를 채웠어요`, sub };
+  return { title: `링 ${day.closed}개를 채웠어요`, sub, mark };
 }
 
 /** 화면 읽기 프로그램용 한 줄 (그림 대신) */

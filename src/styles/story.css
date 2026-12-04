@@ -1,11 +1,11 @@
 /* ════════════════════════════════════════════════════════
    story.css — 잘살자 결산 스토리 (storyView.ts)
    화면 가득 한 장씩. 바탕은 테마 바탕에 공간 색을 살짝 섞고, 큰 숫자는 공간 색.
-   공간 색은 링과 같은 계열(智 보라, 金 금색, 體 산호)이라 세 테마 모두에서 구분된다.
+   공간 색은 도장, 링과 같은 잉크(智 보라, 金 금, 體 산호, seal.css)라 세 테마 모두에서 구분된다.
    ════════════════════════════════════════════════════════ */
 .ys-overlay { align-items: stretch !important; justify-content: center; padding: 0 !important; background: rgba(0, 0, 0, .82); z-index: 3200; }
 .ys-panel {
-  --ys-g: var(--ring-g, #6B4FD8); --ys-m: var(--ring-m, #B7791F); --ys-h: var(--ring-h, #B5533F);
+  --ys-g: var(--seal-ink-growth); --ys-m: var(--seal-ink-money); --ys-h: var(--seal-ink-health);
   --ys-c: var(--c-accent-text, var(--c-text));
   --ys-tint: var(--ys-c);
   position: relative; width: 100%; max-width: 480px; height: 100dvh; display: flex; flex-direction: column;
@@ -57,18 +57,11 @@ body[data-theme] .ys-tap:focus-visible { outline: 2px solid var(--ys-c); outline
 
 .ys-inner { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 8px 28px 24px; overflow: hidden; }
 .ys-water {
-  position: absolute; right: -36px; bottom: -48px; font-family: var(--sp-han, serif); font-size: 320px; font-weight: 900; line-height: 1;
+  position: absolute; right: -36px; bottom: -48px; font-size: 320px;
   color: var(--ys-c); opacity: .09; pointer-events: none;
 }
 .ys-seals { display: flex; gap: 6px; margin: 0 0 18px; }
-.ys-seals i, .ys-chips i {
-  font-style: normal; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px;
-  font-family: var(--sp-han, serif); font-size: 19px; font-weight: 900; line-height: 1; color: #fff; background: var(--ys-c);
-}
-.ys-seals i.s-g, .ys-chips i.s-g { background: var(--ys-g); }
-.ys-seals i.s-m, .ys-chips i.s-m { background: var(--ys-m); }
-.ys-seals i.s-h, .ys-chips i.s-h { background: var(--ys-h); }
-body[data-theme="dark"] :is(.ys-seals, .ys-chips) i { color: #0B0C0F; }
+/* 도장(.seal)은 seal.css */
 .ys-kicker { margin: 0; font-size: 18px; font-weight: 700; color: var(--c-text2, var(--text2)); }
 .ys-big { margin: 10px 0 16px; font-size: clamp(84px, 27vw, 128px); font-weight: 900; line-height: .98; letter-spacing: -.045em; color: var(--ys-c); word-break: keep-all; overflow-wrap: anywhere; }
 .ys-big.long, .ys-big.title, .ys-big.ys-sentence { text-wrap: balance; }
@@ -84,7 +77,6 @@ body[data-theme="dark"] :is(.ys-seals, .ys-chips) i { color: #0B0C0F; }
   display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; font-size: 16px; font-weight: 700;
   background: color-mix(in srgb, var(--c-surface, #fff) 70%, transparent); border: 1px solid var(--c-line, transparent);
 }
-.ys-chips i { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
 .ys-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* 카드가 바뀔 때 아래에서 차례로 떠오른다 */

@@ -117,7 +117,8 @@ body[data-theme] #login-screen::before, body[data-theme] #login-screen::after { 
 @keyframes lgIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .lg-mark {
   width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center;
-  background: var(--c-accent); color: var(--c-on-accent);
+  /* 앱 아이콘(public/icon.svg)과 같은 숲색 바탕에 ㅈㅅㅈ: 테마가 바뀌어도 브랜드 표시는 그대로 */
+  background: #2F5D50; color: #F6F3EE;
   font-size: 30px; font-weight: 800; letter-spacing: -1px;
 }
 .lg-title { font-size: 34px; font-weight: 800; letter-spacing: -1.2px; margin-top: 24px; color: var(--c-text); }
@@ -125,29 +126,15 @@ body[data-theme] #login-screen::before, body[data-theme] #login-screen::after { 
 .lg-lead { font-size: 14.5px; line-height: 1.6; color: var(--c-text2); margin-top: 12px; word-break: keep-all; max-width: 34em; }
 .lg-props { list-style: none; padding: 30px 0 0; margin: 0; display: flex; flex-direction: column; gap: 16px; }
 .lg-props li { display: flex; gap: 14px; align-items: center; }
-.lg-props li.sp-growth { --sp: var(--sp-growth, #6b4fd8); }
-.lg-props li.sp-money { --sp: var(--sp-money, var(--c-accent)); }
-.lg-props li.sp-health { --sp: var(--sp-health, #2F7A55); }
-.lg-props i {
-  width: 44px; height: 44px; border-radius: 13px; flex: none; display: grid; place-items: center;
-  font-style: normal; font-family: var(--sp-han, serif); font-size: 21px; font-weight: 900; line-height: 1;
-  background: color-mix(in srgb, var(--sp) 13%, transparent); color: var(--sp);
-}
-body[data-theme="dark"] .lg-props i { background: color-mix(in srgb, var(--sp) 24%, transparent); color: color-mix(in srgb, var(--sp) 60%, #fff); }
+/* 도장(.seal)은 seal.css */
 .lg-props b { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.3px; color: var(--c-text); }
-.lg-props span { display: block; font-size: 13.5px; line-height: 1.45; color: var(--c-text3); margin-top: 2px; word-break: keep-all; }
+.lg-props div > span { display: block; font-size: 13.5px; line-height: 1.45; color: var(--c-text3); margin-top: 2px; word-break: keep-all; }
 .lg-link {
   margin-top: 22px; display: flex; align-items: center; gap: 12px; padding: 12px 14px;
   border-radius: 16px; background: var(--c-surface); border: 1px solid var(--c-line);
 }
 body[data-theme="clean"] .lg-link { background: #F7F8FA; border-color: transparent; }
 .lg-pair { flex: none; display: flex; align-items: center; }
-.lg-pair i {
-  width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-style: normal;
-  font-family: var(--sp-han, serif); font-size: 14px; font-weight: 900; color: #fff;
-}
-.lg-pair i.sp-health { background: var(--sp-health, #2F7A55); }
-.lg-pair i.sp-money { background: var(--sp-money, var(--c-accent)); }
 .lg-pair em { width: 10px; height: 2px; background: var(--c-line2); }
 .lg-link p { margin: 0; min-width: 0; }
 .lg-link small { display: block; font-size: 11.5px; font-weight: 600; color: var(--c-text3); }
@@ -169,13 +156,12 @@ body[data-theme="clean"] .lg-link { background: #F7F8FA; border-color: transpare
   .lg-title { margin-top: 16px; font-size: 30px; }
   .lg-tag { font-size: 21px; }
   .lg-props { padding-top: 22px; gap: 12px; }
-  .lg-props i { width: 40px; height: 40px; font-size: 19px; }
   .lg-link { margin-top: 16px; }
   .lg-foot { padding-top: 22px; }
 }
 @media (max-height: 700px) {
   .lg-link { display: none; }
-  .lg-props span { font-size: 13px; }
+  .lg-props div > span { font-size: 13px; }
 }
 body[data-theme] .btn-google-login {
   width: 100%; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 10px;

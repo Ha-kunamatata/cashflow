@@ -62,9 +62,10 @@ body[data-theme] #hub-record-sheet .ol-input:focus-visible, #hub-record-sheet .o
   min-width: 0; display: flex; align-items: center; gap: 8px; padding: 7px 4px 7px 8px;
   border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
-.ol-seal {
-  flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px;
-  font-family: var(--sp-han, serif); font-size: 14px; font-weight: 900; line-height: 1;
+/* 공간 도장은 seal.css (.seal-s). 공간을 모르는 줄만 같은 크기의 물음표 칸 */
+.ol-seal-none {
+  flex: none; width: var(--seal-size-s, 26px); height: var(--seal-size-s, 26px); display: grid; place-items: center; border-radius: 8px;
+  font-size: 14px; font-weight: 900; line-height: 1;
   color: var(--sp); background: color-mix(in srgb, var(--sp) 14%, transparent);
 }
 .ol-tx { min-width: 0; display: grid; gap: 1px; }

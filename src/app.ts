@@ -22,6 +22,9 @@ import { mountDemoChrome } from './demo/chrome';
 import { initLockSettings } from './lockSettings';
 import './styles/theme.css';
 import './styles/money.css';
+// 智金體 도장: 글꼴, 공간 색, 도장 부품 (공간 색은 여기서만 정한다)
+import './styles/seal.css';
+import { initSealTips } from './seal';
 import { hasGeminiKey } from './ai';
 import { icon, catIcon } from './money/icons';
 import { openYearReview } from './money/yearReview';
@@ -772,6 +775,7 @@ initLockSettings();
 // 건강, 성장 공간 이벤트 바인딩 (로그인 전 1회)
 initSpaces();
 initHub();
+initSealTips();
 initHealth();
 initGrowth();
 

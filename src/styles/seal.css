@@ -1,0 +1,167 @@
+/* ════════════════════════════════════════════════════════
+   seal.css — 智金體 도장: 글꼴, 공간 색, 도장 부품 하나 (docs/brand.md)
+   세 공간의 색은 여기 한 곳에서만 정한다. 링, 공간 문, 스토리, 공간 전환,
+   첫 화면, 로그인은 모두 아래 토큰을 쓴다 (--sp-*, --ring-*는 이 토큰의 다른 이름).
+   공유 이미지(캔버스)의 색은 src/seal.ts의 SHARE_INK가 같은 계열로 따른다.
+   ════════════════════════════════════════════════════════ */
+
+/* ── 1. 글꼴: Noto Serif KR에서 智 金 體 세 글자만 떼어 낸 1.7KB짜리 두 굵기 (OFL, ./fonts/OFL.txt)
+   ascent/descent를 한자 네모(880/-120)에 맞춰 line-height:1에서 글자가 칸 가운데에 온다. */
+@font-face {
+  font-family: 'Jalsalja Seal';
+  font-style: normal;
+  font-weight: 100 799;
+  font-display: swap;
+  src: url('./fonts/jalsalja-seal-700.woff2') format('woff2');
+  unicode-range: U+667A, U+91D1, U+9AD4;
+  ascent-override: 88%; descent-override: 12%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Jalsalja Seal';
+  font-style: normal;
+  font-weight: 800 1000;
+  font-display: swap;
+  src: url('./fonts/jalsalja-seal-900.woff2') format('woff2');
+  unicode-range: U+667A, U+91D1, U+9AD4;
+  ascent-override: 88%; descent-override: 12%; line-gap-override: 0%;
+}
+/* 글꼴이 오기 전(보통 첫 그림 전에 온다): 기기에 있는 명조를 같은 칸 크기로 맞춰 바뀔 때 흔들리지 않게 */
+@font-face {
+  font-family: 'Jalsalja Seal Fallback';
+  src: local('Noto Serif KR Black'), local('NotoSerifKR-Black'), local('Noto Serif CJK KR Black'), local('NotoSerifCJKkr-Black'),
+       local('Source Han Serif K Heavy'), local('Noto Serif KR'), local('Noto Serif CJK KR'),
+       local('AppleMyungjo'), local('Nanum Myeongjo ExtraBold'), local('NanumMyeongjoExtraBold'), local('Batang');
+  unicode-range: U+667A, U+91D1, U+9AD4;
+  size-adjust: 100%; ascent-override: 88%; descent-override: 12%; line-gap-override: 0%;
+}
+
+/* ── 2. 토큰 ── */
+body {
+  --sp-han: 'Jalsalja Seal', 'Jalsalja Seal Fallback', 'Noto Serif KR', 'Noto Serif CJK KR', 'Source Han Serif K', 'AppleMyungjo', 'Batang', serif;
+  /* 도장 크기 네 단계 (한 변) */
+  --seal-size-s: 26px; --seal-size-m: 30px; --seal-size-l: 44px; --seal-size-xl: 56px;
+  /* 공간 색 (잉크). 테마마다 바탕 위 글자 4.5:1 이상, 세 색은 색 이름이 다르다: 보라, 금, 산호 */
+  --seal-ink-growth: #6243C4; --seal-ink-money: #8C5800; --seal-ink-health: #B23A55;
+  /* 채운 도장 위 글자색, 옅은 도장 바탕(종이) 농도 */
+  --seal-on: #FFFFFF; --seal-paper: 12%;
+}
+body[data-theme="clean"] {
+  --seal-ink-growth: #6A3FDF; --seal-ink-money: #935B00; --seal-ink-health: #C0294F;
+}
+body[data-theme="dark"] {
+  --seal-ink-growth: #B496FF; --seal-ink-money: #FFB84D; --seal-ink-health: #FF7A8A;
+  --seal-on: #0B0C0F; --seal-paper: 18%;
+}
+/* 예전 이름: 공간 색(--sp-*)과 링 색(--ring-*)은 같은 잉크다 */
+body {
+  --sp-growth: var(--seal-ink-growth); --sp-money: var(--seal-ink-money); --sp-health: var(--seal-ink-health);
+  --ring-g: var(--seal-ink-growth); --ring-m: var(--seal-ink-money); --ring-h: var(--seal-ink-health);
+}
+
+/* ── 3. 어느 공간의 도장인지: data-seal 또는 공간 클래스에서 --seal-ink를 고른다 ── */
+[data-seal="growth"] { --seal-ink: var(--seal-ink-growth); }
+[data-seal="money"] { --seal-ink: var(--seal-ink-money); }
+[data-seal="health"] { --seal-ink: var(--seal-ink-health); }
+
+/* ── 4. 도장 하나 ──
+   .seal            옅은 종이 바탕 + 잉크 글자 (목록, 범례)
+   .seal.seal-solid 잉크로 찍은 도장 (공간 문, 들어설 때, 고른 것)
+   .seal-s/m/l/xl   크기 네 단계. L, XL에는 안쪽 테두리 한 줄
+   .seal-ink        네모 없이 글자만 (워터마크, 짝 표시, 탭) */
+.seal, .seal-ink {
+  font-family: var(--sp-han); font-style: normal; font-weight: 900; line-height: 1;
+  letter-spacing: 0; text-indent: 0; font-synthesis: none; font-kerning: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.seal-ink { color: var(--seal-ink, currentColor); }
+.seal {
+  --seal-box: var(--seal-size-m);
+  position: relative; flex: none; box-sizing: border-box;
+  width: var(--seal-box); height: var(--seal-box);
+  display: inline-grid; place-items: center; vertical-align: middle;
+  border-radius: calc(var(--seal-box) * .27);
+  font-size: calc(var(--seal-box) * .56);
+  color: var(--seal-ink);
+  background: color-mix(in srgb, var(--seal-ink) var(--seal-paper), transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--seal-ink) 16%, transparent);
+}
+.seal-s { --seal-box: var(--seal-size-s); }
+.seal-m { --seal-box: var(--seal-size-m); }
+.seal-l { --seal-box: var(--seal-size-l); }
+.seal-xl { --seal-box: var(--seal-size-xl); }
+.seal-solid { color: var(--seal-on); background: var(--seal-ink); box-shadow: none; }
+/* 안쪽 테두리: 실제 도장의 인주 테두리처럼, 크게 찍을 때만 */
+.seal-l::after, .seal-xl::after {
+  content: ''; position: absolute; pointer-events: none;
+  inset: calc(var(--seal-box) * .075);
+  border: max(1px, calc(var(--seal-box) * .022)) solid currentColor; opacity: .26;
+  border-radius: calc(var(--seal-box) * .19);
+}
+.seal-solid.seal-l::after, .seal-solid.seal-xl::after { opacity: .34; }
+
+/* 글자마다 무게 맞추기: 體는 획이 빽빽해 한 단계 가늘고 조금 작게, 金은 성겨서 조금 크게.
+   (작은 도장에서 體가 뭉치지 않고, 세 글자가 같은 크기로 보인다) */
+.seal[data-seal="health"], .seal-ink[data-seal="health"] { font-weight: 700; }
+.seal[data-seal="health"] { font-size: calc(var(--seal-box) * .53); }
+.seal[data-seal="money"] { font-size: calc(var(--seal-box) * .58); }
+/* 金은 글자 무게중심이 위에 있어 살짝 내려 가운데로 */
+.seal[data-seal="money"] { padding-top: calc(var(--seal-box) * .02); }
+.seal-l[data-seal="health"], .seal-xl[data-seal="health"], .seal-ink.seal-big[data-seal="health"] { font-weight: 900; }
+
+/* ── 5. 찍는 움직임: 링이 닫힐 때, 첫 시작을 마칠 때, 공간에 들어설 때만 ── */
+.seal-stamp { animation: sealStamp .52s cubic-bezier(.3, 1.35, .5, 1) var(--seal-stamp-delay, 0s) both; }
+.seal-stamp::before {
+  content: ''; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--seal-ink); opacity: 0;
+  animation: sealInk .62s ease-out calc(var(--seal-stamp-delay, 0s) + .2s) both;
+}
+@keyframes sealStamp {
+  0% { opacity: 0; transform: scale(1.7) rotate(-9deg); }
+  45% { opacity: 1; transform: scale(.92) rotate(2deg); }
+  70% { transform: scale(1.03) rotate(0); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes sealInk {
+  0% { opacity: 0; transform: scale(.96); }
+  12% { opacity: .5; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+
+/* ── 6. 도장 뜻 (길게 누르거나, 혼자 있는 도장을 누르면) ── */
+.seal-tip {
+  position: fixed; z-index: 4000; left: 16px; top: 0; width: max-content; max-width: min(300px, calc(100vw - 32px));
+  display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; border-radius: 16px;
+  background: var(--c-surface, var(--bg2, #fff)); color: var(--c-text, var(--text, #111));
+  border: 1px solid var(--c-line2, var(--border, #ddd)); box-shadow: var(--c-shadow-pop, 0 12px 32px rgba(0,0,0,.16));
+  animation: sealTipIn .18s cubic-bezier(.2, .8, .2, 1) both;
+  word-break: keep-all;
+}
+.seal-tip.out { animation: sealTipOut .16s ease-in both; }
+.seal-tip-tx { display: grid; gap: 2px; min-width: 0; }
+.seal-tip-tx b { font-size: 15px; font-weight: 800; line-height: 1.3; }
+.seal-tip-tx b > span { margin-left: 6px; font-size: 13px; font-weight: 700; color: var(--seal-ink); }
+.seal-tip-tx small { font-size: 13px; line-height: 1.4; color: var(--c-text2, var(--text2, #555)); }
+@keyframes sealTipIn { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+@keyframes sealTipOut { to { opacity: 0; transform: translateY(4px); } }
+
+/* ── 7. 허브의 첫 만남: 세 도장의 뜻을 한 번 알려 준다 ── */
+.seal-intro {
+  display: flex; align-items: center; gap: 12px; margin: 0 0 2px; padding: 11px 6px 11px 12px;
+  border-radius: 18px; background: var(--c-surface2, var(--bg3)); color: var(--c-text, var(--text));
+}
+.seal-intro-marks { flex: none; display: inline-flex; gap: 3px; }
+.seal-intro-tx { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.seal-intro-tx b { font-size: 13.5px; font-weight: 700; line-height: 1.45; }
+.seal-intro-tx small { font-size: 12px; line-height: 1.4; color: var(--c-text3, var(--text3)); }
+.seal-intro-x {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: none; color: var(--c-text3, var(--text3)); cursor: pointer;
+}
+.seal-intro-x:active { background: var(--c-surface3, var(--bg4)); }
+
+/* 화면 읽기에만 들리는 글 (한자 대신 읽을 이름) */
+.seal-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .seal-stamp, .seal-stamp::before, .seal-tip, .seal-tip.out { animation: none; }
+}

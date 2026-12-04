@@ -12,9 +12,9 @@
 @keyframes frIn { from { opacity: 0; transform: translateY(16px); } }
 @keyframes frOut { to { opacity: 0; transform: translateY(8px); } }
 body.fr-open { overflow: hidden; }
-.fr .sp-growth { --sp: var(--sp-growth, #6b4fd8); }
-.fr .sp-money { --sp: var(--sp-money, #2F5D50); }
-.fr .sp-health { --sp: var(--sp-health, #2F7A55); }
+.fr .sp-growth { --sp: var(--sp-growth); }
+.fr .sp-money { --sp: var(--sp-money); }
+.fr .sp-health { --sp: var(--sp-health); }
 
 .fr-panel {
   max-width: 480px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column;
@@ -45,14 +45,10 @@ body.fr-open { overflow: hidden; }
 .fr-pick:active { transform: scale(.985); }
 .fr-pick.on { border-color: var(--sp); background: color-mix(in srgb, var(--sp) 8%, var(--c-surface, var(--bg2))); }
 .fr-pick:focus-visible, .fr-chip:focus-visible, .fr-primary:focus-visible, .fr-later:focus-visible, .fr-skip:focus-visible { outline: 2px solid var(--c-accent, var(--accent)); outline-offset: 2px; }
-.fr-seal {
-  flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px;
-  font-family: var(--sp-han, serif); font-size: 24px; font-weight: 900; line-height: 1;
-  color: var(--sp); background: color-mix(in srgb, var(--sp) 13%, transparent);
-}
-.fr-pick.on .fr-seal { color: #fff; background: var(--sp); }
-body[data-theme="dark"] .fr-pick.on .fr-seal { color: #0B0C0F; }
-.fr-seal.big { width: 52px; height: 52px; font-size: 28px; margin-bottom: 18px; }
+/* 도장(.seal)은 seal.css. 질문 화면의 큰 도장만 아래 여백 */
+.fr-seal.seal-xl { margin-bottom: 18px; }
+.fr-read { margin-left: 8px; font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--sp); }
+.fr-seal-hint { margin-top: 14px; }
 .fr-pick-tx { flex: 1; min-width: 0; }
 .fr-pick-tx b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
 .fr-pick-tx small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--c-text3, var(--text3)); }
@@ -60,8 +56,7 @@ body[data-theme="dark"] .fr-pick.on .fr-seal { color: #0B0C0F; }
   flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
   font-size: 13px; font-weight: 800; border: 1.5px solid var(--c-line2, var(--border)); color: transparent;
 }
-.fr-pick.on .fr-order { border-color: var(--sp); background: var(--sp); color: #fff; }
-body[data-theme="dark"] .fr-pick.on .fr-order { color: #0B0C0F; }
+.fr-pick.on .fr-order { border-color: var(--sp); background: var(--sp); color: var(--seal-on); }
 
 .fr-field { display: block; margin-top: 18px; }
 .fr-label { display: block; font-size: 13px; font-weight: 700; color: var(--c-text2, var(--text2)); margin-bottom: 6px; }
@@ -87,7 +82,7 @@ body[data-theme="dark"] .fr-pick.on .fr-order { color: #0B0C0F; }
   font: inherit; font-size: 15px; font-weight: 700; color: var(--c-text, var(--text));
   border: 1.5px solid var(--c-line2, var(--border)); background: var(--c-surface, var(--bg2));
 }
-.fr-chip.on { border-color: var(--sp-growth, #6b4fd8); background: color-mix(in srgb, var(--sp-growth, #6b4fd8) 12%, var(--c-surface, var(--bg2))); color: var(--c-text, var(--text)); }
+.fr-chip.on { border-color: var(--sp-growth); background: color-mix(in srgb, var(--sp-growth) 12%, var(--c-surface, var(--bg2))); color: var(--c-text, var(--text)); }
 
 .fr-foot { margin-top: auto; padding-top: 28px; display: grid; gap: 6px; }
 .fr-primary {
@@ -111,9 +106,9 @@ body[data-theme="dark"] .fr-pick.on .fr-order { color: #0B0C0F; }
 }
 #hub-first.fresh { animation: hfIn .6s var(--ease, ease-out) both; }
 @keyframes hfIn { from { opacity: 0; transform: translateY(10px) scale(.98); } }
-#hub-first .sp-growth { --sp: var(--sp-growth, #6b4fd8); }
-#hub-first .sp-money { --sp: var(--sp-money, #2F5D50); }
-#hub-first .sp-health { --sp: var(--sp-health, #2F7A55); }
+#hub-first .sp-growth { --sp: var(--sp-growth); }
+#hub-first .sp-money { --sp: var(--sp-money); }
+#hub-first .sp-health { --sp: var(--sp-health); }
 .hf-hd { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 6px; }
 .hf-hd .hub-h { margin: 0; }
 .hf-x {
