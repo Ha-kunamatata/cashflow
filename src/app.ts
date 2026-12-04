@@ -486,14 +486,14 @@ function _updateNotificationSettingsUI() {
 
   if (Notification.permission === 'granted') {
     btn.style.display = 'none';
-    sub.textContent = '알림이 켜져 있어요. 카드 결제일, 위험 기준선, 예산, 월급날, 할부 종료를 알려 드려요';
+    sub.textContent = '알림이 켜져 있어요. 카드 결제일, 대출 상환일, 위험 기준선, 예산, 월급날, 할부 종료를 알려 드려요';
   } else if (Notification.permission === 'denied') {
     btn.style.display = 'none';
     sub.textContent = '알림이 차단돼 있어요. 브라우저 설정에서 이 사이트의 알림 권한을 허용해주세요';
   } else {
     btn.style.display = '';
     btn.textContent = '알림 켜기';
-    sub.textContent = '카드 결제일 하루 전, 잔고가 위험선에 가까울 때, 예산을 넘었을 때, 월급날 하루 전에 알려 드려요';
+    sub.textContent = '카드 결제일과 대출 상환일 하루 전, 잔고가 위험선에 가까울 때, 예산을 넘었을 때, 월급날 하루 전에 알려 드려요';
   }
 }
 
@@ -515,7 +515,7 @@ document.getElementById('btn-enable-notifications')?.addEventListener('click', r
 async function _checkNotifications() {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
 
-  const [{ fmtShort, yyyymm, p2, addDays }, { buildForecast }] = await Promise.all([
+  const [{ fmtShort, fmtFull, yyyymm, p2, addDays }, { buildForecast }] = await Promise.all([
     import('./utils'),
     import('./forecast'),
   ]);
@@ -549,6 +549,22 @@ async function _checkNotifications() {
     if (g[0].daysUntil === 1) send(key, n.title, n.body, '/?action=forecast');
     else plan.push({ key, at: dateKey(addDays(g[0].date, -1)), title: n.title, body: n.body, url: '/?action=forecast' });
   }
+
+  // 1-2. 대출 상환일 D-1. 같은 날 상환은 한 알림으로 묶는다.
+  const { upcomingLoanPayments, loanPaymentNote } = await import('./loans');
+  const loanDays = new Map<string, ReturnType<typeof upcomingLoanPayments>>();
+  for (const p of upcomingLoanPayments(state.loans, state.ledgerData, now, 41)) {
+    if (p.daysUntil < 1) continue;
+    if (!loanDays.has(p.dk)) loanDays.set(p.dk, []);
+    loanDays.get(p.dk)!.push(p);
+  }
+  for (const [dk, g] of loanDays) {
+    const n = loanPaymentNote(g, fmtFull);
+    const key = `loan_${dk}`;
+    if (g[0].daysUntil === 1) send(key, n.title, n.body, '/?action=loans');
+    else plan.push({ key, at: dateKey(addDays(g[0].date, -1)), title: n.title, body: n.body, url: '/?action=loans' });
+  }
+  plan.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   void saveSchedule(plan);
 
   // 2. 예산 초과 경고 (80% 이상 소진 카테고리)
@@ -579,9 +595,11 @@ async function _checkNotifications() {
 
   // 4. 큰 지출 예정일 D-1 (5만원 이상)
   const bigTomorrow = fc[1];
-  const bigAmt = bigTomorrow ? bigTomorrow.expense - (bigTomorrow.est || 0) : 0;
+  // 대출 상환은 따로 알리므로 뺀다
+  const loanTomorrow = bigTomorrow ? bigTomorrow.events.filter(e => e.loanId).reduce((sum, e) => sum + (Number(e.amt) || 0), 0) : 0;
+  const bigAmt = bigTomorrow ? bigTomorrow.expense - (bigTomorrow.est || 0) - loanTomorrow : 0;
   if (bigTomorrow && bigAmt >= 50000) {
-    const names = bigTomorrow.events.slice(0, 2).map(e => e.name).join(', ');
+    const names = bigTomorrow.events.filter(e => !e.loanId).slice(0, 2).map(e => e.name).join(', ');
     send(`big_exp_${tomorrow.getDate()}`, '내일 큰 지출이 있어요', `${fmtShort(bigAmt)} — ${names}`);
   }
 
@@ -657,6 +675,7 @@ function _runLaunchAction() {
     else if (action === 'water') quickWater();
     else if (action === 'weight') openWeightEntry();
     else if (action === 'forecast') navigate('forecast');
+    else if (action === 'loans') navigate('loans');
   }, 350);
 }
 
@@ -836,6 +855,7 @@ initAuth(
       const localTheme = state.theme; // 테마는 기기별 설정 유지
       Object.assign(state, cloudData);
       state.theme = localTheme;
+      ensureStateFields();
       localStorage.setItem('cashflow_v21', JSON.stringify(state));
       applyTheme();
       renderAll();
@@ -1379,6 +1399,7 @@ document.getElementById('assets-page-content')?.addEventListener('click', (e) =>
   const delBtn  = e.target.closest('.asset-del-btn');
   if (editBtn?.dataset.id) openAssetForm(editBtn.dataset.id);
   if (delBtn?.dataset.id)  deleteAsset(delBtn.dataset.id);
+  if (e.target.closest('[data-nw-loans]')) navigate('loans');
 });
 
 // 예산 탭
@@ -1465,6 +1486,7 @@ document.getElementById('home-chips')?.addEventListener('click', (e) => {
   else if (type === 'halbu') { navigate('entries'); setTimeout(() => document.querySelector('.filter-tab[data-entry-filter="할부"]')?.click(), 100); }
   else if (type === 'space') _showSpaceDetailSheet();
   else if (type === 'card') navigate('forecast');
+  else if (type === 'loan') navigate('loans');
   else if (type === 'fixed') {
     navigate('entries');
     setTimeout(() => document.getElementById('fixed-review-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
@@ -1940,6 +1962,7 @@ if ('serviceWorker' in navigator) {
     const d = e.data as { type?: string; url?: string } | null;
     if (d?.type !== 'notif-open' || !d.url) return;
     if (d.url.includes('action=forecast')) navigate('forecast');
+    else if (d.url.includes('action=loans')) navigate('loans');
   });
 }
 

@@ -2,7 +2,8 @@
 // money/assets.js — 자산
 // ════════════════════════════════════════════════════════
 import { icon } from './icons';
-import { ASSET_TYPES, PURPOSE_COLORS, getTotalAssets, getUsableMoney, getAssetsByPurpose, liquidAssets, monthlyFixedExpense, runway } from '../assets';
+import { ASSET_TYPES, PURPOSE_COLORS, getTotalAssets, getUsableMoney, getAssetsByPurpose, liquidAssets, monthlyFixedExpense, runway, negativeAssets, upsertNetWorth, netWorthSeries } from '../assets';
+import { loanStatus } from '../loans';
 import { getSpendModel } from '../forecast';
 import { today, fmtShort, escapeHtml } from '../utils';
 import { state } from '../state';
@@ -78,20 +79,22 @@ export function renderAssets() {
       </div>`;
   }).join('');
 
-  // 순자산 히스토리 스냅샷 저장
-  if (total > 0) {
-    const now2 = today();
-    const ym2 = now2.getFullYear() * 100 + (now2.getMonth() + 1);
-    if (!state.netWorthHistory) state.netWorthHistory = [];
-    const existing = state.netWorthHistory.findIndex(h => h.ym === ym2);
-    if (existing >= 0) state.netWorthHistory[existing].total = total;
-    else state.netWorthHistory.push({ ym: ym2, total });
-    state.netWorthHistory.sort((a, b) => a.ym - b.ym);
-    if (state.netWorthHistory.length > 24) state.netWorthHistory = state.netWorthHistory.slice(-24);
+  // 순자산 = 자산 − 대출 남은 원금
+  const now = today();
+  const loanList = Array.isArray(state.loans) ? state.loans : [];
+  const debt = loanList.reduce((sum, l) => sum + loanStatus(l, now).balance, 0);
+  const net = total - debt;
+  const hasDebt = debt > 0;
+
+  // 순자산 히스토리 스냅샷 저장 (자산과 부채를 따로 적어 둔다)
+  if (assets.length > 0 || hasDebt) {
+    const ym2 = now.getFullYear() * 100 + (now.getMonth() + 1);
+    state.netWorthHistory = upsertNetWorth(state.netWorthHistory, ym2, total, debt);
   }
 
   // 순자산 히스토리 미니 차트
-  const history = (state.netWorthHistory || []).slice(-12);
+  // 대출을 빼기 전 기록은 그달 대출 잔액을 추정해 뺀다
+  const history = netWorthSeries(state.netWorthHistory, loanList, now).slice(-12).map(h => ({ ym: h.ym, total: h.net, estimated: h.estimated }));
   let historyChart = '';
   if (history.length >= 2) {
     const W = 280, H = 60;
@@ -128,6 +131,7 @@ export function renderAssets() {
           <span>${Math.floor(history[0].ym / 100)}/${history[0].ym % 100}월</span>
           <span>${Math.floor(history[history.length-1].ym / 100)}/${history[history.length-1].ym % 100}월</span>
         </div>
+        ${hasDebt && history.some(h => h.estimated) ? '<div class="nw-note">대출을 넣기 전 달은 상환 일정으로 남은 원금을 추정해 뺐어요</div>' : ''}
       </div>`;
   }
 
@@ -135,14 +139,19 @@ export function renderAssets() {
     <div class="card" style="margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
         <div>
-          <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:1px">총 자산</div>
-          <div style="font-family:var(--mono);font-size:28px;font-weight:900;color:var(--text)">${fmtShort(total)}</div>
+          <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:1px">${hasDebt ? '순자산' : '총 자산'}</div>
+          <div style="font-family:var(--mono);font-size:28px;font-weight:900;color:var(--text)">${net < 0 ? '-' : ''}${fmtShort(Math.abs(net))}</div>
         </div>
         <div style="text-align:right">
           <div style="font-size:11px;color:var(--text3)">사용 가능</div>
           <div style="font-family:var(--mono);font-size:18px;font-weight:700;color:var(--accent2)">${fmtShort(usable)}</div>
         </div>
       </div>
+      ${hasDebt ? `<div class="nw-lines">
+        <div class="nw-line"><span>자산</span><b>${fmtShort(total)}</b></div>
+        <button type="button" class="nw-line nw-debt" data-nw-loans><span>부채 <small>대출 남은 원금</small></span><b>-${fmtShort(debt)}</b></button>
+      </div>` : ''}
+      ${_doubleDebtHint(assets, hasDebt)}
       ${purposes.length > 0 ? `
       <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
         <svg width="96" height="96" viewBox="0 0 96 96" style="flex-shrink:0">${donutSvg}</svg>
@@ -167,6 +176,15 @@ export function renderAssets() {
     </div>
 
   `;
+}
+
+/** 마이너스 자산이 대출 탭의 대출과 같은 빚이면 두 번 빠진다. 단정하지 않고 알려만 준다 */
+function _doubleDebtHint(assets, hasDebt) {
+  if (!hasDebt) return '';
+  const neg = negativeAssets(assets);
+  if (!neg.length) return '';
+  const names = neg.slice(0, 2).map(a => `'${escapeHtml(a.name)}'`).join(', ') + (neg.length > 2 ? ` 외 ${neg.length - 2}개` : '');
+  return `<div class="nw-hint">마이너스로 적은 자산 ${names}이 대출 탭에 넣은 대출과 같은 빚이면 순자산에서 두 번 빠져요. 같은 빚이라면 자산에서 지워 주세요.</div>`;
 }
 
 /** 비상금 지수: 수입이 끊겨도 몇 달 버틸 수 있나 */

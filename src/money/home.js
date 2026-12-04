@@ -11,6 +11,7 @@ import { today, dateKey, yyyymm, p2, fmtFull, fmtShort, fmtSigned, animateNumber
 import { state, save } from '../state';
 import { buildForecast } from '../forecast';
 import { upcomingCardBills, ddayText } from '../cardBills';
+import { upcomingLoanPayments } from '../loans';
 import { onboardSteps, onboardActive, sawForecast } from '../onboard';
 import { getCashOutlook, outlookHeadline } from './forecast';
 import { isBalanceHidden, applyBalanceVisibility } from '../balanceMask';
@@ -306,6 +307,7 @@ export function renderHome() {
 
   const fc = buildForecast(365);
   _renderCardBillChip(fc);
+  _renderLoanChip();
   const hasPlan = (state.entries || []).length > 0 && !_isFreshStart();
   const o = hasPlan ? getCashOutlook() : null;
 
@@ -573,6 +575,28 @@ function _renderCardBillChip(fc) {
   chip.innerHTML = `${icon('card', 15)} ${ddayText(first.daysUntil)} ${who} ${amt}`;
   const streak = chipsEl.querySelector('#streak-chip-home');
   streak ? streak.after(chip) : chipsEl.prepend(chip);
+  chipsEl.style.display = 'flex';
+}
+
+// 대출 상환이 3일 안에 있으면 칩으로 알려 준다. 누르면 대출 화면으로 간다.
+function _renderLoanChip() {
+  const chipsEl = document.getElementById('home-chips');
+  if (!chipsEl) return;
+  chipsEl.querySelector('[data-chip="loan"]')?.remove();
+  let ups = [];
+  try { ups = upcomingLoanPayments(state.loans, state.ledgerData, today(), 3); } catch { ups = []; }
+  if (!ups.length) return;
+  const first = ups[0];
+  const sameDay = ups.filter((u) => u.dk === first.dk);
+  const total = sameDay.reduce((s, u) => s + u.payment, 0);
+  const who = sameDay.length > 1 ? `대출 ${sameDay.length}건` : `${escapeHtml(first.name)} 상환`;
+  const chip = document.createElement('span');
+  chip.className = 'info-chip';
+  chip.dataset.chip = 'loan';
+  chip.style.cursor = 'pointer';
+  chip.innerHTML = `${icon('bank', 15)} ${ddayText(first.daysUntil)} ${who} ${fmtShort(total)}`;
+  const after = chipsEl.querySelector('[data-chip="card"]') || chipsEl.querySelector('#streak-chip-home');
+  after ? after.after(chip) : chipsEl.prepend(chip);
   chipsEl.style.display = 'flex';
 }
 

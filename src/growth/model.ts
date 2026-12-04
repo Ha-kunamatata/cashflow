@@ -21,6 +21,18 @@ export interface PlanItem {
   text: string;
   done: boolean;
   subjectId?: string | null;
+  /** 반복 할 일에서 온 항목이면 그 반복 id */
+  rid?: string;
+}
+
+/** 반복 할 일: 정한 요일마다 오늘 할 공부에 저절로 나온다 */
+export interface Routine {
+  id: string;
+  text: string;
+  subjectId: string | null;
+  /** 요일 (0 일요일 ~ 6 토요일) */
+  days: number[];
+  createdOn: string;
 }
 
 export type GoalKind = 'exam' | 'hours' | 'custom';
@@ -58,11 +70,17 @@ export interface Goal {
   /** 만점, 없으면 100 */
   maxScore?: number;
   scores?: ScoreEntry[];
+  /** 주간 목표 공부 시간 (시간, 시험 목표만) */
+  weeklyHours?: number;
 }
 
 /** 복습 카드 한 번 넘긴 기록: a 다시, h 애매, g 알아 */
 export type Grade = 'again' | 'hard' | 'good';
 export interface CardLog { d: string; g: 'a' | 'h' | 'g' }
+/** 전체 복습 기록 한 줄. n은 새 카드를 처음 본 채점 */
+export interface ReviewLog { d: string; g: 'a' | 'h' | 'g'; n?: 1 }
+/** 복습 기록은 이만큼만 남긴다 (오래된 것부터 지움) */
+export const REVIEW_LOG_MAX = 3000;
 
 /** 복습 카드 (오답노트, 간격 반복) */
 export interface Card {
@@ -81,6 +99,8 @@ export interface Card {
   /** 다시(틀림) 누른 횟수 */
   lapses: number;
   history?: CardLog[];
+  /** 잠시 멈춘 카드는 복습에 나오지 않는다 */
+  suspended?: true;
 }
 
 export type BookStatus = 'want' | 'reading' | 'done' | 'dropped';
@@ -106,7 +126,11 @@ export interface GrowthProfile {
   dailyMin: number;
   /** 올해 읽을 책 권수 */
   yearBooks: number;
+  /** 하루에 새로 꺼낼 복습 카드 수 (없으면 20) */
+  newPerDay?: number;
 }
+
+export const NEW_PER_DAY = 20;
 
 export interface GrowthData {
   version: 1;
@@ -118,6 +142,8 @@ export interface GrowthData {
   goals: Goal[];
   books: Book[];
   cards: Card[];
+  reviewLog: ReviewLog[];
+  routines: Routine[];
   /** 주간 회고: 주 시작일(월) → 글 */
   reviews: Record<string, string>;
   prefs: { onboardingDismissed: boolean };
@@ -134,6 +160,8 @@ export function emptyGrowth(): GrowthData {
     goals: [],
     books: [],
     cards: [],
+    reviewLog: [],
+    routines: [],
     reviews: {},
     prefs: { onboardingDismissed: false },
   };
@@ -193,7 +221,36 @@ function normalizeCard(c: Record<string, unknown>): Card {
     reps: Math.max(0, Math.round(Number(c.reps) || 0)),
     lapses: Math.max(0, Math.round(Number(c.lapses) || 0)),
     ...(hist.length ? { history: hist.slice(-30) } : {}),
+    ...(c.suspended === true ? { suspended: true as const } : {}),
   };
+}
+
+const GRADES = ['a', 'h', 'g'];
+function normalizeLog(raw: unknown): ReviewLog[] {
+  const list = arr(raw).filter((x) => dateOr(x.d) && GRADES.includes(str(x.g)))
+    .map((x) => ({ d: str(x.d), g: str(x.g) as ReviewLog['g'], ...(x.n === 1 || x.n === true ? { n: 1 as const } : {}) }));
+  list.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+  return list.slice(-REVIEW_LOG_MAX);
+}
+
+/**
+ * 복습 기록이 생기기 전 데이터: 카드마다 남은 최근 채점(최대 30개)으로 기록을 채운다.
+ * 30개보다 적게 남은 카드는 첫 채점이 새 카드를 처음 본 것이다.
+ */
+function logFromCards(cards: Card[]): ReviewLog[] {
+  const out: ReviewLog[] = [];
+  for (const c of cards) {
+    const h = c.history || [];
+    h.forEach((x, i) => out.push({ d: x.d, g: x.g, ...(i === 0 && h.length < 30 ? { n: 1 as const } : {}) }));
+  }
+  return normalizeLog(out);
+}
+
+function normalizeRoutine(r: Record<string, unknown>): Routine | null {
+  const text = str(r.text).trim().slice(0, 60);
+  if (!str(r.id) || !text) return null;
+  const days = Array.isArray(r.days) ? [...new Set(r.days.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : [];
+  return { id: str(r.id), text, subjectId: str(r.subjectId) || null, days: days.length ? days : [0, 1, 2, 3, 4, 5, 6], createdOn: dateOr(r.createdOn) || '2000-01-01' };
 }
 
 const GOAL_KINDS: GoalKind[] = ['exam', 'hours', 'custom'];
@@ -205,12 +262,15 @@ export function normalizeGrowth(raw: unknown): GrowthData {
   const base = emptyGrowth();
   if (!isObj(raw)) return base;
   const p = isObj(raw.profile) ? raw.profile : {};
+  const cards = arr(raw.cards).filter((c) => str(c.id) && str(c.front)).map(normalizeCard);
   return {
     version: 1,
     updatedAt: Number(raw.updatedAt) || 0,
     profile: {
       dailyMin: Math.max(5, Math.min(1440, numOr(p.dailyMin, 60)!)),
       yearBooks: Math.max(0, Math.min(500, numOr(p.yearBooks, 12)!)),
+      ...(numOr(p.newPerDay, null) != null && Number(p.newPerDay) >= 0 && Math.round(Number(p.newPerDay)) !== NEW_PER_DAY
+        ? { newPerDay: Math.min(500, Math.round(Number(p.newPerDay))) } : {}),
     },
     subjects: arr(raw.subjects).filter((s) => str(s.id) && str(s.name)).map((s) => ({
       id: str(s.id), name: str(s.name), color: Math.abs(Math.round(Number(s.color) || 0)) % 6, archivedOn: dateOr(s.archivedOn),
@@ -220,7 +280,7 @@ export function normalizeGrowth(raw: unknown): GrowthData {
       if (!str(s.id) || !(m > 0)) return null;
       return { id: str(s.id), subjectId: str(s.subjectId) || null, minutes: Math.min(1440, Math.round(m)), at: /^\d{2}:\d{2}$/.test(str(s.at)) ? str(s.at) : null, ...(str(s.note) ? { note: str(s.note) } : {}) };
     }),
-    plans: dayMap(raw.plans, (x) => (str(x.id) && str(x.text) ? { id: str(x.id), text: str(x.text), done: !!x.done, subjectId: str(x.subjectId) || null } : null)),
+    plans: dayMap(raw.plans, (x) => (str(x.id) && str(x.text) ? { id: str(x.id), text: str(x.text), done: !!x.done, subjectId: str(x.subjectId) || null, ...(str(x.rid) ? { rid: str(x.rid) } : {}) } : null)),
     goals: arr(raw.goals).filter((g) => str(g.id) && str(g.name)).map((g) => ({
       id: str(g.id),
       kind: GOAL_KINDS.includes(g.kind as GoalKind) ? (g.kind as GoalKind) : 'custom',
@@ -234,6 +294,7 @@ export function normalizeGrowth(raw: unknown): GrowthData {
       steps: arr(g.steps).filter((s) => str(s.id) && str(s.text)).map((s) => ({ id: str(s.id), text: str(s.text), done: !!s.done })),
       ...(str(g.memo) ? { memo: str(g.memo) } : {}),
       ...scoreFields(g),
+      ...(posNum(g.weeklyHours) != null && Number(g.weeklyHours) <= 168 ? { weeklyHours: Math.max(0.5, Math.round(Number(g.weeklyHours) * 2) / 2) } : {}),
     })),
     books: arr(raw.books).filter((b) => str(b.id) && str(b.title)).map((b) => {
       const total = numOr(b.totalPages, null);
@@ -254,7 +315,9 @@ export function normalizeGrowth(raw: unknown): GrowthData {
         pageLog,
       };
     }),
-    cards: arr(raw.cards).filter((c) => str(c.id) && str(c.front)).map(normalizeCard),
+    cards,
+    reviewLog: Array.isArray(raw.reviewLog) ? normalizeLog(raw.reviewLog) : logFromCards(cards),
+    routines: arr(raw.routines).map(normalizeRoutine).filter((x): x is Routine => x != null),
     reviews: isObj(raw.reviews) ? Object.fromEntries(Object.entries(raw.reviews).filter(([k, v]) => isDate(k) && typeof v === 'string' && v.trim())) as Record<string, string> : {},
     prefs: { onboardingDismissed: isObj(raw.prefs) ? !!raw.prefs.onboardingDismissed : false },
   };
@@ -262,7 +325,7 @@ export function normalizeGrowth(raw: unknown): GrowthData {
 
 export function hasContent(d: GrowthData): boolean {
   return d.subjects.length > 0 || Object.keys(d.sessions).length > 0 || Object.keys(d.plans).length > 0
-    || d.goals.length > 0 || d.books.length > 0 || d.cards.length > 0 || Object.keys(d.reviews).length > 0;
+    || d.goals.length > 0 || d.books.length > 0 || d.cards.length > 0 || d.routines.length > 0 || d.reviewLog.length > 0 || Object.keys(d.reviews).length > 0;
 }
 
 export const uid = (): string => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

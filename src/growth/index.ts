@@ -51,6 +51,9 @@ const ui: V.UIState = {
   cardFormSubject: null,
   scoresOpen: null,
   review: null,
+  editingCard: null,
+  cardAdd: 'one',
+  bulkText: '',
 };
 
 let loggedIn = false;
@@ -213,6 +216,7 @@ function setTab(tab: V.Tab) {
   ui.bookForm = false;
   ui.addSubject = false;
   ui.review = null;
+  ui.editingCard = null;
   render();
   const root = $('growth-root');
   if (root) { root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter'); }
@@ -339,10 +343,18 @@ function onClick(e: Event) {
       break;
     }
     case 'plan-toggle': {
-      const p = (data.plans[D.today()] || []).find((x) => x.id === id);
+      const day = D.today();
+      let p = (data.plans[day] || []).find((x) => x.id === id);
+      if (!p && id.startsWith('r:')) {
+        // 반복 할 일은 처음 체크할 때 그날 할 일로 저장한다
+        const r = data.routines.find((y) => y.id === id.slice(2));
+        if (!r) break;
+        p = { id: newId(), text: r.text, done: false, subjectId: r.subjectId, rid: r.id };
+        (data.plans[day] ||= []).push(p);
+      }
       if (!p) break;
       p.done = !p.done;
-      const list = data.plans[D.today()];
+      const list = A.todayPlans(data, day);
       vibrate(6);
       commit(p.done && list.every((x) => x.done) ? '오늘 할 공부를 다 끝냈어요' : undefined, p.done && list.every((x) => x.done) ? { tone: 'good' } : undefined);
       break;
@@ -353,6 +365,20 @@ function onClick(e: Event) {
         data.plans[day] = (data.plans[day] || []).filter((x) => x.id !== id);
         if (!data.plans[day].length) delete data.plans[day];
       }, '할 일을 지웠어요');
+      break;
+    }
+    case 'routine-stop': {
+      const r = data.routines.find((y) => y.id === id);
+      if (!r) break;
+      const day = D.today();
+      undoable(() => {
+        data.routines = data.routines.filter((y) => y.id !== id);
+        // 오늘 아직 안 끝낸 것만 치운다. 끝낸 날 기록은 남는다
+        if (data.plans[day]) {
+          data.plans[day] = data.plans[day].filter((x) => !(x.rid === id && !x.done));
+          if (!data.plans[day].length) delete data.plans[day];
+        }
+      }, `${q(r.text)} 더 반복하지 않아요`);
       break;
     }
     case 'carry': {
@@ -479,7 +505,7 @@ function onClick(e: Event) {
       undoable(() => { data.books = data.books.filter((y) => y.id !== id); }, `${q(b.title)} 지웠어요`);
       break;
     }
-    case 'rec-view': ui.recView = t.dataset.v as V.UIState['recView']; render(); break;
+    case 'rec-view': ui.recView = t.dataset.v as V.UIState['recView']; ui.editingCard = null; render(); break;
     case 'cards-view': ui.recView = 'cards'; setTab('records'); break;
     case 'scores-open': ui.scoresOpen = ui.scoresOpen === id ? null : id; render(); break;
     case 'score-del': {
@@ -492,12 +518,46 @@ function onClick(e: Event) {
       break;
     }
     case 'card-del': {
+      if (ui.editingCard === id) ui.editingCard = null;
       undoable(() => { data.cards = data.cards.filter((c) => c.id !== id); }, '카드를 지웠어요');
+      break;
+    }
+    case 'card-edit':
+      ui.editingCard = id;
+      render();
+      requestAnimationFrame(() => (document.querySelector(`#gr-card-${id} [name="front"]`) as HTMLTextAreaElement | null)?.focus());
+      break;
+    case 'card-cancel': ui.editingCard = null; render(); break;
+    case 'card-jump':
+      ui.recView = 'cards';
+      ui.cardQuery = '';
+      ui.cardSubject = '';
+      setTab('records');
+      ui.editingCard = id;
+      render();
+      requestAnimationFrame(() => document.getElementById(`gr-card-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      break;
+    case 'card-suspend': {
+      const c = data.cards.find((y) => y.id === id);
+      if (!c) break;
+      const was = !!c.suspended;
+      undoable(() => {
+        if (was) delete c.suspended; else c.suspended = true;
+        ui.editingCard = null;
+      }, was ? '다시 복습에 나와요' : '복습을 멈췄어요. 목록에 남아 있어요');
+      break;
+    }
+    case 'card-add-mode': ui.cardAdd = t.dataset.v as V.UIState['cardAdd']; render(); break;
+    case 'weekly-suggest': {
+      const x = data.goals.find((y) => y.id === id);
+      const v = Number(t.dataset.v);
+      if (!x || !(v > 0)) break;
+      undoable(() => { x.weeklyHours = v; }, `한 주 ${V.pts(v)}시간을 목표로 잡았어요`);
       break;
     }
     case 'review-start': {
       const sub = t.dataset.subject;
-      const ids = C.dueCards(data.cards, D.today())
+      const ids = C.reviewQueue(data, D.today())
         .filter((c) => sub == null || (sub === '-' ? c.subjectId == null : c.subjectId === sub))
         .map((c) => c.id);
       if (!ids.length) { toast('오늘 복습할 카드가 없어요'); break; }
@@ -528,6 +588,8 @@ function gradeCurrent(v: Grade) {
   const graded = (r.graded ||= []);
   // 처음 채점할 때만 일정을 바꾼다. 다시 누른 카드는 이번 복습 끝에 한 번 더 보여 준다.
   if (!graded.includes(id)) {
+    const fresh = C.isNew(data.cards[k]);
+    data.reviewLog = C.appendLog(data.reviewLog, { d: D.today(), g: v[0] as 'a' | 'h' | 'g', ...(fresh ? { n: 1 as const } : {}) });
     data.cards[k] = C.grade(data.cards[k], v, D.today());
     r.counts[v]++;
     graded.push(id);
@@ -547,6 +609,11 @@ function refreshCardList() {
 function onInput(e: Event) {
   const t = e.target as HTMLInputElement;
   if (t.dataset.gact === 'card-search') { ui.cardQuery = t.value; refreshCardList(); }
+  if (t.dataset.gact === 'bulk-text') {
+    ui.bulkText = t.value;
+    const el = $('gr-bulk-preview');
+    if (el) el.innerHTML = V.bulkPreview(g(), ui.bulkText, D.today());
+  }
 }
 
 function onKey(e: KeyboardEvent) {
@@ -619,8 +686,15 @@ function onSubmit(e: Event) {
     case 'plan': {
       const v = text('text').slice(0, 60);
       if (!v) return;
-      (data.plans[D.today()] ||= []).push({ id: newId(), text: v, done: false, subjectId: text('subject') || null });
-      commit();
+      const days = V.DAY_SETS[text('repeat')];
+      if (days) {
+        if (data.routines.some((r) => r.text === v)) return toast('같은 반복 할 일이 이미 있어요');
+        data.routines.push({ id: newId(), text: v, subjectId: text('subject') || null, days, createdOn: D.today() });
+        commit(days.includes(D.dow(D.today())) ? '반복 할 일을 만들었어요. 오늘부터 나와요' : '반복 할 일을 만들었어요');
+      } else {
+        (data.plans[D.today()] ||= []).push({ id: newId(), text: v, done: false, subjectId: text('subject') || null });
+        commit();
+      }
       requestAnimationFrame(() => (document.querySelector('[data-gform="plan"] input') as HTMLInputElement | null)?.focus());
       break;
     }
@@ -688,10 +762,56 @@ function onSubmit(e: Event) {
       const front = text('front').slice(0, 500);
       if (!front) return toast('문제나 개념을 입력해 주세요');
       const subjectId = text('subject') || null;
-      data.cards.push(C.newCard(newId(), front, text('back').slice(0, 1000), subjectId, D.today()));
+      const card = C.newCard(newId(), front, text('back').slice(0, 1000), subjectId, D.today());
+      data.cards.push(card);
       ui.cardFormSubject = subjectId;
-      commit('카드를 만들었어요. 오늘 복습에 들어가요');
+      commit(C.reviewQueue(data, D.today()).some((c) => c.id === card.id) ? '카드를 만들었어요. 오늘 복습에 들어가요' : '카드를 만들었어요. 새 카드 한도가 차서 차례가 되면 나와요');
       requestAnimationFrame(() => (document.querySelector('[data-gform="card"] [name="front"]') as HTMLTextAreaElement | null)?.focus());
+      break;
+    }
+    case 'card-bulk': {
+      const r = C.parseBulk(String(fd.get('lines') || ''), data.cards);
+      if (!r.items.length) return toast(r.dup ? '모두 이미 있는 카드예요' : '앞 :: 뒤 형식인 줄이 없어요');
+      const subjectId = text('subject') || null;
+      const day = D.today();
+      undoable(() => {
+        for (const it of r.items) data.cards.push(C.newCard(newId(), it.front, it.back, subjectId, day));
+        ui.bulkText = '';
+        ui.cardFormSubject = subjectId;
+      }, `${r.items.length}장을 만들었어요${r.bad + r.dup + r.over ? `. ${r.bad + r.dup + r.over}줄은 건너뛰었어요` : ''}`);
+      break;
+    }
+    case 'card-edit': {
+      const c = data.cards.find((y) => y.id === form.dataset.id);
+      if (!c) return;
+      const front = text('front').slice(0, 500);
+      if (!front) return toast('문제나 개념을 입력해 주세요');
+      const back = text('back').slice(0, 1000);
+      c.front = front;
+      if (back) c.back = back; else delete c.back;
+      if (fd.has('subject')) c.subjectId = text('subject') || null;
+      ui.editingCard = null;
+      commit('카드를 고쳤어요');
+      break;
+    }
+    case 'new-per-day': {
+      const n = numOf(fd.get('n'));
+      if (n == null || n < 0 || n > 500) return toast('0~500장 사이로 입력해 주세요');
+      const v = Math.round(n);
+      if (v === 20) delete data.profile.newPerDay; else data.profile.newPerDay = v;
+      (document.activeElement as HTMLElement | null)?.blur();
+      commit(`새 카드는 하루 ${v}장까지 나와요`);
+      break;
+    }
+    case 'weekly': {
+      const x = data.goals.find((y) => y.id === form.dataset.goal);
+      if (!x) return;
+      const h = numOf(fd.get('hours'));
+      if (h != null && (h < 0 || h > 168)) return toast('0~168시간 사이로 입력해 주세요');
+      (document.activeElement as HTMLElement | null)?.blur();
+      if (!h) { delete x.weeklyHours; commit('한 주 목표를 지웠어요'); break; }
+      x.weeklyHours = Math.max(0.5, Math.round(h * 2) / 2);
+      commit(`한 주 ${V.pts(x.weeklyHours)}시간을 목표로 잡았어요`);
       break;
     }
     case 'profile': {

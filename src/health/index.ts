@@ -7,7 +7,8 @@ import './health.css';
 import * as D from './date';
 import * as A from './analytics';
 import * as L from './lifts';
-import { normalizeHealth, emptyHealth, uid as newId, cleanMove, LIFT_LIMITS, type LiftSet } from './model';
+import * as T from './training';
+import { normalizeHealth, normalizeRoutine, emptyHealth, uid as newId, cleanMove, isMuscleGroup, LIFT_LIMITS, ROUTINE_LIMITS, type LiftSet } from './model';
 import { getHealth, commitHealth, replaceHealth, startHealthSession, stopHealthSession, getSyncState } from './store';
 import { weightChart, completionChart, liftChart, volumeChart, type Bar } from './charts';
 import * as V from './view';
@@ -28,7 +29,29 @@ const ui: V.UIState = {
   liftMove: null,
   liftDetail: null,
   liftFlash: null,
+  run: null,
+  routineDraft: null,
 };
+
+// ---------- 기기별 상태 (루틴 진행, 휴식 타이머) ----------
+// 앱을 닫았다 열어도 이어지게 이 기기에만 저장한다 (동기화하지 않음)
+const RUN_KEY = 'hl_run_v1';
+const REST_KEY = 'hl_rest_v1';
+function loadLocal(key: string): unknown {
+  try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
+}
+function saveLocal(key: string, v: unknown) {
+  try {
+    if (v == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(v));
+  } catch { /* 저장 불가 */ }
+}
+function loadRun(): V.RoutineRun | null {
+  const r = loadLocal(RUN_KEY) as Partial<V.RoutineRun> | null;
+  if (!r || typeof r.id !== 'string' || r.date !== D.today()) return null;
+  return { id: r.id, date: r.date, idx: Number.isInteger(r.idx) && (r.idx as number) >= 0 ? (r.idx as number) : 0 };
+}
+const saveRun = () => saveLocal(RUN_KEY, ui.run);
 
 let loggedIn = false;
 const $ = (id: string) => document.getElementById(id);
@@ -111,6 +134,7 @@ function render() {
   const root = $('health-root');
   if (!root || !document.body.classList.contains('space-health')) return;
   const data = h();
+  if (ui.run && (ui.run.date !== D.today() || !data.routines.some((r) => r.id === ui.run!.id))) { ui.run = null; saveRun(); }
   const views: Record<V.Tab, () => string> = {
     today: () => V.viewToday(data, ui),
     records: () => V.viewRecords(data, ui),
@@ -182,6 +206,7 @@ function setTab(tab: V.Tab) {
   ui.tab = tab;
   ui.editingEx = null;
   ui.draftEx = null;
+  ui.routineDraft = null;
   render();
   const root = $('health-root');
   if (root) { root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter'); }
@@ -265,6 +290,107 @@ const numOf = (v: unknown) => {
   return Number.isFinite(n) ? n : null;
 };
 const roundTo = (v: number, step: number) => +v.toFixed((String(step).split('.')[1] || '').length);
+
+// ---------- 휴식 타이머 ----------
+let rest: T.RestTimer | null = null;
+let restEl: HTMLDivElement | null = null;
+let restTick: ReturnType<typeof setInterval> | null = null;
+let restMode: 'run' | 'done' | null = null;
+let restAlerted = 0; // 이미 알린 타이머의 시작 시각
+
+function startRest(move: string) {
+  rest = { move, start: Date.now(), dur: T.restFor(h(), move) };
+  restAlerted = 0;
+  saveLocal(REST_KEY, rest);
+  paintRest();
+}
+
+function stopRest() {
+  rest = null;
+  saveLocal(REST_KEY, null);
+  paintRest();
+}
+
+/** 휴식 바 그리기. 구조는 상태가 바뀔 때만 다시 만들고, 초마다 숫자와 막대만 바꾼다 */
+function paintRest() {
+  if (!rest) {
+    if (restTick) clearInterval(restTick);
+    restTick = null;
+    restEl?.remove();
+    restEl = null;
+    restMode = null;
+    document.body.classList.remove('hl-resting');
+    return;
+  }
+  const left = T.restLeft(rest, Date.now());
+  if (left < -300) { stopRest(); return; } // 끝나고 5분이 지나면 알아서 닫는다
+  if (!restEl) {
+    restEl = document.createElement('div');
+    restEl.id = 'hl-rest';
+    document.body.appendChild(restEl);
+  }
+  const mode = left > 0 ? 'run' : 'done';
+  if (mode !== restMode) {
+    restEl.className = `hl-rest ${mode}`;
+    restEl.innerHTML = V.restBar(rest, left);
+    restMode = mode;
+  } else if (mode === 'run') {
+    const time = restEl.querySelector('.hl-rest-time');
+    if (time) time.textContent = T.fmtClock(left);
+    const fill = restEl.querySelector<HTMLElement>('.hl-rest-fill');
+    if (fill) fill.style.width = `${Math.max(0, Math.min(100, (1 - left / rest.dur) * 100))}%`;
+  }
+  if (mode === 'done' && restAlerted !== rest.start) {
+    restAlerted = rest.start;
+    if (left > -10) vibrate([300, 120, 300]); // 방금 끝났을 때만 진동
+  }
+  document.body.classList.add('hl-resting');
+  if (!restTick) restTick = setInterval(paintRest, 250);
+}
+
+/** 받침 있는 말이면 '으로', 없거나 ㄹ 받침이면 '로' */
+function ro(word: string) {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  if (c < 0 || c > 11171) return '로';
+  const jong = c % 28;
+  return jong === 0 || jong === 8 ? '로' : '으로';
+}
+
+// ---------- 루틴 ----------
+/** 고치는 중인 루틴 폼의 입력값을 초안에 옮긴다 (다시 그려도 지워지지 않게) */
+function syncDraft(form: HTMLFormElement | null) {
+  const d = ui.routineDraft;
+  if (!d || !form) return;
+  d.name = (form.elements.namedItem('name') as HTMLInputElement | null)?.value ?? d.name;
+  form.querySelectorAll<HTMLElement>('.hl-rt-item').forEach((li, i) => {
+    const it = d.items[i];
+    if (!it) return;
+    const val = (n: string) => li.querySelector<HTMLInputElement>(`[name="${n}"]`)?.value ?? '';
+    it.move = val('move');
+    const sets = numOf(val('sets')), reps = numOf(val('reps'));
+    it.sets = sets == null ? '' : sets;
+    it.reps = reps == null ? '' : reps;
+  });
+}
+
+function focusRoutineField(sel: string) {
+  requestAnimationFrame(() => {
+    const el = document.querySelector<HTMLInputElement>(`[data-hform="routine"] ${sel}`);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+}
+
+function goRunItem(idx: number) {
+  const run = V.activeRun(h(), ui);
+  if (!run || !ui.run) return;
+  ui.run.idx = Math.max(0, Math.min(run.routine.items.length - 1, idx));
+  ui.liftMove = run.routine.items[ui.run.idx].move;
+  ui.liftDetail = null;
+  saveRun();
+  render();
+  focusLiftForm();
+}
 
 // ---------- events ----------
 function onClick(e: Event) {
@@ -444,6 +570,108 @@ function onClick(e: Event) {
       $('hl-lift-detail')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       break;
     case 'lift-detail-close': ui.liftDetail = null; render(); break;
+    case 'rest-skip': stopRest(); break;
+    case 'rest-adj': {
+      if (!rest) break;
+      rest.dur = T.clampRest(rest.dur + Number(t.dataset.n));
+      saveLocal(REST_KEY, rest);
+      data.liftRest[L.moveKey(rest.move)] = rest.dur;
+      if (!commitHealth()) toast('기기 저장 공간이 부족해요.');
+      else toast(`다음에도 ${rest.move} 휴식은 ${T.fmtClock(rest.dur)}로 맞출게요`);
+      paintRest();
+      break;
+    }
+    case 'rt-template': {
+      const tp = T.ROUTINE_TEMPLATES.find((x) => x.key === t.dataset.key);
+      if (!tp || data.routines.length >= ROUTINE_LIMITS.routines) break;
+      const r = normalizeRoutine({ name: tp.name, items: tp.items });
+      if (!r) break;
+      undoable(() => { data.routines.push(r); }, `'${r.name}' 루틴을 추가했어요`);
+      break;
+    }
+    case 'rt-new':
+      ui.routineDraft = { id: null, name: '', items: [{ move: '', sets: 3, reps: 10 }] };
+      render();
+      focusRoutineField('[name="name"]');
+      break;
+    case 'rt-edit': {
+      const r = data.routines.find((x) => x.id === t.dataset.id);
+      if (!r) break;
+      ui.routineDraft = { id: r.id, name: r.name, items: r.items.map((it) => ({ ...it })) };
+      render();
+      $('hl-routines')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      break;
+    }
+    case 'rt-del': {
+      const r = data.routines.find((x) => x.id === t.dataset.id);
+      if (!r) break;
+      undoable(() => {
+        data.routines = data.routines.filter((x) => x.id !== r.id);
+        if (ui.run?.id === r.id) { ui.run = null; saveRun(); }
+      }, `'${r.name}' 루틴을 삭제했어요`);
+      break;
+    }
+    case 'rt-cancel': ui.routineDraft = null; render(); break;
+    case 'rt-add-item': {
+      const d = ui.routineDraft;
+      if (!d || d.items.length >= ROUTINE_LIMITS.items) break;
+      syncDraft(t.closest('form'));
+      const last = d.items[d.items.length - 1];
+      d.items.push({ move: '', sets: last?.sets || 3, reps: last?.reps || 10 });
+      render();
+      focusRoutineField('.hl-rt-item:last-child [name="move"]');
+      break;
+    }
+    case 'rt-item': {
+      const d = ui.routineDraft;
+      if (!d) break;
+      syncDraft(t.closest('form'));
+      const i = Number(t.dataset.i);
+      const op = t.dataset.op;
+      if (op === 'del') {
+        d.items.splice(i, 1);
+        if (!d.items.length) d.items.push({ move: '', sets: 3, reps: 10 });
+      } else {
+        const j = op === 'up' ? i - 1 : i + 1;
+        if (j < 0 || j >= d.items.length) break;
+        [d.items[i], d.items[j]] = [d.items[j], d.items[i]];
+      }
+      render();
+      break;
+    }
+    case 'rt-start': {
+      const r = data.routines.find((x) => x.id === t.dataset.id);
+      if (!r) break;
+      ui.date = D.today();
+      const idx = T.nextOpenItem(T.routineProgress(r, data.lifts[ui.date] || []));
+      ui.run = { id: r.id, date: ui.date, idx: idx < 0 ? 0 : idx };
+      ui.liftMove = r.items[ui.run.idx].move;
+      ui.liftDetail = null;
+      ui.routineDraft = null;
+      saveRun();
+      vibrate(10);
+      if (ui.tab !== 'exercise') setTab('exercise'); else render();
+      toast(`'${r.name}' 시작! 첫 종목은 ${ui.liftMove}예요`);
+      requestAnimationFrame(() => $('hl-lift-card')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
+      break;
+    }
+    case 'run-go': goRunItem(Number(t.dataset.i)); break;
+    case 'run-next': {
+      const run = V.activeRun(data, ui);
+      if (!run) break;
+      const nx = T.nextOpenItem(run.progress, run.idx + 1);
+      if (nx < 0 || nx === run.idx) { toast('남은 종목이 이것뿐이에요'); break; }
+      goRunItem(nx);
+      break;
+    }
+    case 'run-end': {
+      const run = V.activeRun(data, ui);
+      ui.run = null;
+      saveRun();
+      render();
+      if (run) toast(run.done >= run.total ? `'${run.routine.name}' 루틴을 마쳤어요. 수고했어요!` : `'${run.routine.name}' 루틴을 멈췄어요 (${run.done}/${run.total}세트)`, run.done >= run.total ? { tone: 'good' } : {});
+      break;
+    }
     case 'export': exportData(); break;
     case 'reset':
       if (confirm('건강 기록(체중, 운동, 물, 수면, 컨디션)과 목표를 모두 삭제할까요? 자금 데이터는 그대로예요.')) {
@@ -479,6 +707,14 @@ function onChange(e: Event) {
     j.note = note;
     if (!note && j.mood == null) delete data.journal[ui.date];
     commit('메모를 저장했어요');
+  } else if (t.dataset.hact === 'move-group') {
+    const move = t.dataset.move || '';
+    const key = L.moveKey(move);
+    if (!key) return;
+    const v = t.value;
+    if (isMuscleGroup(v)) data.moveGroups[key] = v;
+    else delete data.moveGroups[key];
+    commit(isMuscleGroup(v) ? `${move} 부위를 ${T.GROUP_LABEL[v]}${ro(T.GROUP_LABEL[v])} 정했어요` : `${move} 부위를 이름으로 짐작해서 셀게요`);
   } else if (t.dataset.hact === 'import') {
     void importData(t.files?.[0]);
     t.value = '';
@@ -554,6 +790,24 @@ function onSubmit(e: Event) {
       if (note) set.note = note;
       const pr = L.checkPR(L.priorSets(data, move, date), set);
       (data.lifts[date] ||= []).push(set);
+      // 루틴 진행 중이면 목표 세트를 채웠을 때 다음 종목으로 넘어간다
+      let runMsg = '';
+      let runDone = false;
+      const run = V.activeRun(data, ui);
+      if (run && ui.run) {
+        const p = run.progress[run.idx];
+        if (L.moveKey(p.item.move) === L.moveKey(move) && p.complete) {
+          const nx = T.nextOpenItem(run.progress, run.idx + 1);
+          if (nx < 0) { runDone = true; runMsg = `'${run.routine.name}' 루틴을 모두 끝냈어요. 수고했어요!`; }
+          else {
+            ui.run.idx = nx;
+            ui.liftMove = run.routine.items[nx].move;
+            runMsg = `${p.item.move} 끝! 다음은 ${ui.liftMove}예요`;
+          }
+          saveRun();
+        }
+      }
+      if (date === D.today() && !runDone) startRest(move);
       if (pr.e1rm || pr.repMax) {
         ui.liftFlash = set.id;
         vibrate([20, 40, 20]);
@@ -561,10 +815,34 @@ function onSubmit(e: Event) {
         commit(pr.e1rm && e != null
           ? `새 기록이에요! ${move} 추정 1RM ${L.fmtKg(Math.round(e * 10) / 10)}kg`
           : `새 기록이에요! ${move} ${set.reps}회 최고 무게 ${L.fmtKg(set.kg)}kg`, { tone: 'good' });
+      } else if (runMsg) {
+        vibrate(runDone ? [20, 40, 20] : 12);
+        commit(runMsg, runDone ? { tone: 'good' } : {});
       } else {
         vibrate();
         commit();
       }
+      break;
+    }
+    case 'routine': {
+      const d = ui.routineDraft;
+      if (!d) return;
+      syncDraft(form);
+      const name = d.name.replace(/\s+/g, ' ').trim();
+      if (!name) return toast('루틴 이름을 입력해주세요');
+      const rows = d.items.filter((it) => cleanMove(it.move));
+      if (!rows.length) return toast('종목을 하나 이상 넣어주세요');
+      const bad = rows.find((it) => !(Number(it.sets) >= 1 && Number(it.sets) <= ROUTINE_LIMITS.sets && Number.isInteger(Number(it.sets)))
+        || !(Number(it.reps) >= 1 && Number(it.reps) <= LIFT_LIMITS.reps && Number.isInteger(Number(it.reps))));
+      if (bad) return toast(`세트는 1~${ROUTINE_LIMITS.sets}, 횟수는 1~${LIFT_LIMITS.reps} 사이 정수로 입력해주세요`);
+      const r = normalizeRoutine({ id: d.id ?? newId(), name, items: rows });
+      if (!r) return toast('루틴을 저장하지 못했어요');
+      const i = data.routines.findIndex((x) => x.id === d.id);
+      if (i >= 0) data.routines[i] = r;
+      else if (data.routines.length >= ROUTINE_LIMITS.routines) return toast(`루틴은 ${ROUTINE_LIMITS.routines}개까지 만들 수 있어요`);
+      else data.routines.push(r);
+      ui.routineDraft = null;
+      commit(i >= 0 ? `'${r.name}' 루틴을 수정했어요` : `'${r.name}' 루틴을 만들었어요`);
       break;
     }
     case 'profile': {
@@ -621,9 +899,14 @@ async function importData(file?: File) {
 // ---------- init ----------
 export function initHealth() {
   registerSpace('health', { page: 'page-health', nav: 'health-nav', enter: () => setTab(ui.tab) });
+  ui.run = loadRun();
+  rest = T.normalizeRest(loadLocal(REST_KEY), Date.now());
+  if (rest && T.restLeft(rest, Date.now()) <= 0) restAlerted = rest.start; // 꺼져 있는 동안 끝난 타이머는 진동하지 않음
+  if (!rest) saveLocal(REST_KEY, null);
+  paintRest();
   document.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
-    if (t.closest('#page-health, #health-nav, #home-health-widget')) onClick(e);
+    if (t.closest('#page-health, #health-nav, #home-health-widget, #hl-rest')) onClick(e);
   });
   const page = $('page-health');
   page?.addEventListener('input', onInput);
@@ -645,6 +928,7 @@ export function initHealth() {
   // 자정 넘어 앱으로 돌아오면 '오늘'로 맞춤
   let lastToday = D.today();
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') paintRest();
     if (document.visibilityState === 'visible' && D.today() !== lastToday) {
       if (ui.date === lastToday) ui.date = D.today();
       lastToday = D.today();

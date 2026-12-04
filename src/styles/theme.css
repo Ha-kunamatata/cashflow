@@ -1316,3 +1316,37 @@ body.bal-hidden #balance-hidden-mask { display: flex !important; }
 .loan-input-wrap input::-webkit-outer-spin-button, .loan-input-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .loan-input-wrap input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .ls-order li::marker { color: var(--c-text3); }
+/* 금리 변동, 민감도 */
+.loan-rate { margin-bottom: 12px; }
+.loan-rate-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.loan-rate-top .card-title { margin-bottom: 0; }
+.loan-rate-now { font-size: 13px; color: var(--c-text2); white-space: nowrap; }
+.loan-rate-now b { font-size: 16px; font-weight: 800; color: var(--c-text); font-variant-numeric: tabular-nums; }
+.loan-rate-now small { margin-left: 4px; font-size: 11.5px; color: var(--c-text3); }
+.loan-rate-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.loan-rate-list li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--c-line); font-size: 13px; color: var(--c-text2); }
+.loan-rate-list li span { flex: 1; min-width: 0; }
+.loan-rate-list li b { font-weight: 700; color: var(--c-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.loan-rate-list li.past span { color: var(--c-text3); }
+.loan-rate-list .icon-btn { width: 28px; height: 28px; min-width: 28px; min-height: 28px; padding: 0; flex: none; }
+.loan-rate-add { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 6px; margin-top: 12px; align-items: center; }
+.loan-rate-add .form-input { width: 100%; min-width: 0; }
+.loan-rate-add .loan-input-wrap .form-input { padding-right: 28px; }
+.loan-rate-add .fx-btn { white-space: nowrap; }
+.loan-sens { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--c-surface2); font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--c-text); word-break: keep-all; }
+.loan-sens b { color: var(--c-warn); }
+.loan-sens + .loan-fine { margin-top: 6px; }
+/* 여윳돈 판단 */
+.loan-spare { margin-bottom: 12px; }
+.loan-spare-d { margin: -4px 0 12px; font-size: 12.5px; color: var(--c-text3); word-break: keep-all; }
+.loan-res.soft { background: var(--c-surface2); }
+/* 순자산: 자산과 부채 */
+.nw-lines { margin: -2px 0 12px; padding: 4px 12px; border-radius: 12px; background: var(--c-surface2); }
+.nw-line { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--c-text2); text-align: left; }
+.nw-line + .nw-line { border-top: 1px solid var(--c-line); }
+.nw-line b { font-weight: 700; color: var(--c-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nw-line small { font-size: 11.5px; color: var(--c-text3); }
+.nw-debt { cursor: pointer; }
+.nw-debt b { color: var(--c-neg); }
+.nw-hint { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--c-warn) 35%, transparent); font-size: 12.5px; line-height: 1.5; color: var(--c-text2); word-break: keep-all; }
+.nw-note { margin-top: 6px; font-size: 11px; color: var(--c-text3); word-break: keep-all; }

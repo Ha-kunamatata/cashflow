@@ -10,12 +10,15 @@ import { state, save } from '../state';
 import {
   LOAN_METHODS, loanStatus, loanTimeline, totalMonths, parseDate, simulatePrepay, fmtMonths,
   compareStrategies, toPayoffLoan, monthlyFixedIncome, debtRatio, similarFixedEntries, feeFactor,
+  currentRate, upcomingRates, rateSensitivity, normalizeRateChanges, spareCashAdvice,
 } from '../loans';
+import { normalizeDepositRate } from '../state';
 
 let _detailId = null;
 let _editId = null;
 const _sim = { lump: '', monthly: '', mode: 'shorten' };
 let _stratExtra = 300000;
+let _spareLump = '';
 
 const METHOD_HINT = {
   '원리금균등': '매달 같은 금액을 내요. 처음엔 이자 비중이 커요.',
@@ -30,6 +33,8 @@ const mdLabel = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
 const pct = (v) => `${Math.round(v * 100)}%`;
 const addMonths = (base, n) => new Date(base.getFullYear(), base.getMonth() + n, 1);
 const loans = () => (Array.isArray(state.loans) ? state.loans : []);
+const rateTxt = (v) => `${Math.round(v * 1000) / 1000}%`;
+const todayKey = () => { const d = today(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const editSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4z"/></svg>';
 
 // ── 화면 ───────────────────────────────────────────────
@@ -40,7 +45,7 @@ export function renderLoans() {
   if (!loan) _detailId = null;
   el.innerHTML = loan ? _detailHtml(loan) : _listHtml();
   if (loan) _paintSim(loan);
-  else _paintStrategy();
+  else { _paintStrategy(); _paintSpare(); }
 }
 
 function _listHtml() {
@@ -83,7 +88,7 @@ function _listHtml() {
         <span class="cat-ic k1">${icon('bank', 19)}</span>
         <div class="loan-card-name">
           <b>${escapeHtml(l.name)}</b>
-          <small>${escapeHtml(l.method)}, 연 ${Number(l.rate) || 0}%</small>
+          <small>${escapeHtml(l.method)}, 연 ${rateTxt(currentRate(l, now))}${l.rateChanges?.length ? ' 변동' : ''}</small>
         </div>
         <div class="loan-card-bal"><b>${fmtShort(st.balance)}</b><small>남은 원금</small></div>
       </div>
@@ -103,7 +108,51 @@ function _listHtml() {
     <div id="loan-strat-result"></div>
   </div>` : '';
 
-  return `${add}${summary}<div class="loan-list">${cards}</div>${strat}`;
+  const spare = rows.some((r) => r.st.balance > 0 && r.st.remainingMonths > 0) ? `<div class="card loan-spare">
+    <div class="card-title">여윳돈이 생기면</div>
+    <div class="loan-spare-d">금리가 가장 높은 대출에 갚을지, 예금에 둘지 견줘 드려요</div>
+    <label class="loan-field"><span>여윳돈</span>
+      <span class="loan-input-wrap"><input class="form-input" id="loan-spare-lump" type="number" inputmode="numeric" min="0" step="1000000" placeholder="0" value="${escapeHtml(_spareLump)}"><em id="loan-spare-lump-h"></em></span>
+    </label>
+    <label class="loan-field"><span>예금 금리 (세후 연 %)</span>
+      <span class="loan-input-wrap"><input class="form-input" id="loan-spare-rate" type="number" inputmode="decimal" min="0" max="20" step="0.1" value="${normalizeDepositRate(state.depositRate)}"><em>세후</em></span>
+    </label>
+    <div id="loan-spare-result" aria-live="polite"></div>
+  </div>` : '';
+
+  return `${add}${summary}<div class="loan-list">${cards}</div>${strat}${spare}`;
+}
+
+function _paintSpare() {
+  const box = document.getElementById('loan-spare-result');
+  if (!box) return;
+  const now = today();
+  const lump = Math.max(0, Number(_spareLump) || 0);
+  const h = document.getElementById('loan-spare-lump-h');
+  if (h) h.textContent = lump ? fmtShort(lump) : '';
+  if (!lump) { box.innerHTML = '<div class="loan-fine">금액을 넣으면 3년 동안 어느 쪽이 더 남는지 보여 드려요.</div>'; return; }
+  const dep = normalizeDepositRate(state.depositRate);
+  const a = spareCashAdvice(loans().map((l) => toPayoffLoan(l, now)), lump, dep);
+  if (!a) { box.innerHTML = ''; return; }
+  const name = escapeHtml(a.name);
+  const yrs = a.horizon >= 12 && a.horizon % 12 === 0 ? `${a.horizon / 12}년` : fmtMonths(a.horizon);
+  const waitAt = a.wait ? ymLabel(addMonths(now, a.wait.months)) : '';
+  let verdict;
+  if (a.best === 'prepay') verdict = `${name}에 지금 갚는 게 ${yrs} 동안 ${fmtShort(a.diff)} 더 남아요.`;
+  else if (a.best === 'wait') verdict = `${waitAt}까지 예금에 두었다가 수수료 없이 ${name}에 갚는 게 ${fmtShort(a.diff)} 더 남아요.`;
+  else if (a.best === 'deposit') verdict = `지금은 예금에 두는 게 ${yrs} 동안 ${fmtShort(a.diff)} 더 남아요.`;
+  else verdict = '두 쪽 차이가 거의 없어요. 급할 때 꺼내 쓸 수 있게 예금에 두는 것도 괜찮아요.';
+  const signed = (v) => (v < 0 ? `-${fmtShort(-v)}` : fmtShort(v));
+  box.innerHTML = `<div class="loan-res ${a.best === 'deposit' ? 'soft' : ''}">
+      <div class="loan-res-main">${verdict}</div>
+    </div>
+    <div class="loan-res-grid">
+      <div><span>${name}에 갚기 (연 ${rateTxt(a.rate)})</span><b>${signed(a.prepayGain)}</b></div>
+      <div><span>예금에 두기 (연 ${rateTxt(a.depositRate)})</span><b>${fmtShort(a.depositGain)}</b></div>
+      ${a.wait ? `<div><span>${waitAt}에 갚기</span><b>${signed(a.wait.gain)}</b></div>` : ''}
+      <div><span>중도상환수수료</span><b>${a.fee ? fmtShort(a.fee) : '없음'}</b></div>
+    </div>
+    <div class="loan-fine">${yrs} 동안 아끼는 이자에서 수수료를 뺀 돈과 예금 이자를 견줬어요. 갚을 땐 월 상환액은 그대로 두고 기간을 줄인다고 봤고, 예금 이자는 세후 단리로 쳤어요. 금리는 지금 금리와 넣어 둔 변동 계획대로예요.${a.leftover ? ` 남은 원금보다 많은 ${fmtShort(a.leftover)}은 비교에서 뺐어요.` : ''} 갚은 돈은 다시 꺼내 쓰기 어려우니 비상금은 먼저 남겨 두세요.</div>`;
 }
 
 function _paintStrategy() {
@@ -164,7 +213,7 @@ function _detailHtml(l) {
 
   const head = `<div class="card loan-detail">
     <div class="loan-detail-top">
-      <div class="loan-card-name"><b>${escapeHtml(l.name)}</b><small>${escapeHtml(l.method)}, 연 ${Number(l.rate) || 0}%${l.memo ? `, ${escapeHtml(l.memo)}` : ''}</small></div>
+      <div class="loan-card-name"><b>${escapeHtml(l.name)}</b><small>${escapeHtml(l.method)}, 연 ${rateTxt(currentRate(l, now))}${l.memo ? `, ${escapeHtml(l.memo)}` : ''}</small></div>
       <div class="loan-detail-act">
         <button type="button" class="icon-btn edit" data-loan-edit="${escapeHtml(l.id)}" aria-label="수정">${editSvg}</button>
         <button type="button" class="icon-btn del" data-loan-del="${escapeHtml(l.id)}" aria-label="삭제">${icon('trash', 14, 2)}</button>
@@ -198,7 +247,39 @@ function _detailHtml(l) {
     <div id="loan-sim-result" aria-live="polite"></div>
   </div>`;
 
-  return `<button type="button" class="loan-back" data-loan-back>${icon('chev', 16, 2)} 대출 목록</button>${head}${dupHtml}${sim}${_scheduleHtml(l, now)}`;
+  return `<button type="button" class="loan-back" data-loan-back>${icon('chev', 16, 2)} 대출 목록</button>${head}${dupHtml}${_rateHtml(l, now)}${sim}${_scheduleHtml(l, now)}`;
+}
+
+/** 금리: 지금 금리, 변동 계획, 민감도 */
+function _rateHtml(l, now) {
+  const changes = normalizeRateChanges(l.rateChanges) || [];
+  const tk = todayKey();
+  const cur = currentRate(l, now);
+  const sens = rateSensitivity(l, now, 1);
+  const list = changes.length ? `<ul class="loan-rate-list">${changes.map((c) => {
+    const d = parseDate(c.from);
+    return `<li class="${c.from <= tk ? 'past' : ''}"><span>${d ? `${ymLabel(d)} ${d.getDate()}일부터` : escapeHtml(c.from)}</span><b>연 ${rateTxt(c.rate)}</b>
+      <button type="button" class="icon-btn del" data-rate-del="${escapeHtml(c.from)}" aria-label="${escapeHtml(c.from)} 금리 변동 지우기">${icon('trash', 13, 2)}</button></li>`;
+  }).join('')}</ul>` : '';
+  let sensLine = '';
+  if (sens && sens.monthly > 0) {
+    sensLine = `<div class="loan-sens">금리가 1%p 오르면 월 상환이 <b>${fmtShort(sens.monthly)}</b> 늘어요</div>
+      <div class="loan-fine">남은 이자는 ${fmtShort(sens.interest)} 늘어요.${changes.length ? '' : ' 고정금리라면 바뀌지 않아요.'}</div>`;
+  }
+  return `<div class="card loan-rate">
+    <div class="loan-rate-top">
+      <div class="card-title">금리</div>
+      <div class="loan-rate-now">지금 연 <b>${rateTxt(cur)}</b>${changes.length && Number(l.rate) !== cur ? ` <small>처음 ${rateTxt(Number(l.rate) || 0)}</small>` : ''}</div>
+    </div>
+    ${list}
+    <div class="loan-rate-add">
+      <input class="form-input" id="loan-rc-date" type="date" aria-label="금리가 바뀌는 날">
+      <span class="loan-input-wrap"><input class="form-input" id="loan-rc-rate" type="number" inputmode="decimal" min="0" max="30" step="0.01" placeholder="연 %" aria-label="바뀐 연 금리"><em>%</em></span>
+      <button type="button" class="fx-btn primary" data-rate-add>추가</button>
+    </div>
+    <div class="loan-fine">변동금리라면 바뀌는 날과 금리를 넣어 주세요. 바뀐 날 뒤 첫 상환까지는 예전 금리로, 그다음 회차부터 새 금리로 다시 계산해요.</div>
+    ${sensLine}
+  </div>`;
 }
 
 function _scheduleHtml(l, now) {
@@ -238,9 +319,10 @@ function _paintSim(l) {
   if (mh) mh.textContent = monthly ? fmtShort(monthly) : '';
   if (!st.balance || !st.remainingMonths) { box.innerHTML = '<div class="loan-fine">남은 원금이 없어요.</div>'; return; }
   if (!lump && !monthly) { box.innerHTML = '<div class="loan-fine">금액을 넣으면 아끼는 이자와 줄어드는 기간을 바로 보여드려요.</div>'; return; }
+  const rates = upcomingRates(l, now);
   const r = simulatePrepay({
-    balance: st.balance, rate: Number(l.rate) || 0, method: l.method, n: st.remainingMonths,
-    feeRate: l.prepayFeeRate, elapsed: st.elapsedMonths, total: totalMonths(l),
+    balance: st.balance, rate: rates?.[0] ?? currentRate(l, now), method: l.method, n: st.remainingMonths,
+    feeRate: l.prepayFeeRate, elapsed: st.elapsedMonths, total: totalMonths(l), ...(rates ? { rates } : {}),
   }, lump, monthly, _sim.mode);
 
   const what = r.lump && r.extraMonthly ? `${fmtShort(r.lump)} 갚고 매달 ${fmtShort(r.extraMonthly)}씩 더 내면`
@@ -332,7 +414,6 @@ function saveLoan() {
   if (!(payDay >= 1 && payDay <= 31)) { alert('상환일은 1일에서 31일 사이로 넣어 주세요'); return; }
 
   const prev = _editId ? loans().find((x) => x.id === _editId) : null;
-  const todayKey = (() => { const d = today(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
   let balance, balanceDate;
   if (balRaw === '') {
     // 남은 원금을 비우면 빌린 날 원금에서 일정대로 갚아 왔다고 본다
@@ -341,7 +422,7 @@ function saveLoan() {
     // 남은 원금을 그대로 두면 예전에 적은 기준을 유지한다 (계산 끝전이 쌓이지 않게)
     balance = prev.balance; balanceDate = prev.balanceDate;
   } else {
-    balance = Math.max(0, Math.round(Number(balRaw) || 0)); balanceDate = todayKey;
+    balance = Math.max(0, Math.round(Number(balRaw) || 0)); balanceDate = todayKey();
   }
   if (balance > principal * 1.5) { alert('남은 원금이 빌린 돈보다 너무 커요. 다시 확인해 주세요'); return; }
 
@@ -349,6 +430,7 @@ function saveLoan() {
     id: _editId || uid(), name, principal, balance, balanceDate, rate, method, startDate, months, payDay,
     ...(feeRaw !== '' && Number(feeRaw) > 0 ? { prepayFeeRate: Math.min(10, Number(feeRaw)) } : {}),
     ...(prev && prev.inForecast === false ? { inForecast: false } : {}),
+    ...(prev && normalizeRateChanges(prev.rateChanges) ? { rateChanges: normalizeRateChanges(prev.rateChanges) } : {}),
     ...(memo ? { memo } : {}),
   };
   if (!Array.isArray(state.loans)) state.loans = [];
@@ -371,6 +453,41 @@ function _delete(id) {
   renderLoans();
   renderHome();
   showBadge('대출을 지웠어요');
+}
+
+function _addRateChange(id) {
+  const l = loans().find((x) => x.id === id);
+  if (!l) return;
+  const dateEl = document.getElementById('loan-rc-date');
+  const rateEl = document.getElementById('loan-rc-rate');
+  const d = parseDate(dateEl?.value);
+  const rate = Number(rateEl?.value);
+  if (!d) { alert('금리가 바뀌는 날을 골라 주세요'); return; }
+  if (rateEl?.value.trim() === '' || !(rate >= 0) || rate > 30) { alert('금리는 0에서 30 사이 연 %로 넣어 주세요'); return; }
+  const start = parseDate(l.startDate);
+  if (start && d.getTime() <= start.getTime()) { alert('빌린 날 뒤의 날짜로 넣어 주세요'); return; }
+  const from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const next = normalizeRateChanges([...(normalizeRateChanges(l.rateChanges) || []), { from, rate }]) || [];
+  if (next.length > 60) { alert('금리 변동은 60개까지 넣을 수 있어요'); return; }
+  state.loans = loans().map((x) => (x.id === id ? { ...x, rateChanges: next } : x));
+  save();
+  renderLoans();
+  renderHome();
+  showBadge(`${d.getMonth() + 1}월 ${d.getDate()}일부터 연 ${rateTxt(rate)}로 계산해요`);
+}
+
+function _delRateChange(id, from) {
+  state.loans = loans().map((x) => {
+    if (x.id !== id) return x;
+    const rest = (normalizeRateChanges(x.rateChanges) || []).filter((c) => c.from !== from);
+    const n = { ...x };
+    if (rest.length) n.rateChanges = rest; else delete n.rateChanges;
+    return n;
+  });
+  save();
+  renderLoans();
+  renderHome();
+  showBadge('금리 변동을 지웠어요');
 }
 
 function _setForecast(id, on) {
@@ -417,6 +534,8 @@ export function initLoans() {
     else if (d.loanTake) _takeOver(d.loanTake);
     else if (d.loanKeepfixed) { _setForecast(d.loanKeepfixed, false); showBadge('잔고 예측엔 고정 지출만 넣어요'); }
     else if (d.loanInclude) { _setForecast(d.loanInclude, true); showBadge('대출 상환액으로 예측해요'); }
+    else if ('rateAdd' in d) { if (_detailId) _addRateChange(_detailId); }
+    else if (d.rateDel) { if (_detailId) _delRateChange(_detailId, d.rateDel); }
     else if (d.loanLump) {
       _sim.lump = d.loanLump;
       const inp = document.getElementById('loan-sim-lump');
@@ -437,6 +556,22 @@ export function initLoans() {
     if (t.id === 'loan-sim-lump') { _sim.lump = t.value; _repaintSim(); }
     else if (t.id === 'loan-sim-monthly') { _sim.monthly = t.value; _repaintSim(); }
     else if (t.id === 'loan-strat-extra') { _stratExtra = Math.max(0, Number(t.value) || 0); _paintStrategy(); }
+    else if (t.id === 'loan-spare-lump') { _spareLump = t.value; _paintSpare(); }
+    else if (t.id === 'loan-spare-rate') {
+      if (t.value.trim() === '') return;
+      const v = Number(t.value);
+      if (!(v >= 0 && v <= 20)) return;
+      state.depositRate = normalizeDepositRate(v);
+      _paintSpare();
+    }
+  });
+  root?.addEventListener('change', (e) => {
+    if (e.target.id === 'loan-spare-rate') {
+      state.depositRate = normalizeDepositRate(e.target.value);
+      e.target.value = String(state.depositRate);
+      save();
+      _paintSpare();
+    }
   });
 
   document.getElementById('lf-save')?.addEventListener('click', saveLoan);
