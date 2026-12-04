@@ -5,6 +5,7 @@ import { today, addDays, dateKey, yyyymm } from './utils';
 import { buildSpendModel, type SpendModel } from './spendModel';
 import { effectiveDay, settledThisMonth } from './fixedSync';
 import { state, DEFAULT_CARDS } from './state';
+import { loanPaymentsBetween, loanStatus, paidThisMonth } from './loans';
 import type {
   Card,
   Entry,
@@ -25,9 +26,21 @@ export function getCards(): Card[] {
  */
 /** 가계부 기록으로 만든 생활비 모델 (기록이 부족하면 ok=false) */
 export function getSpendModel(): SpendModel {
-  return buildSpendModel(state.ledgerData || {}, state.entries as Entry[], getCards(), today(), {
+  return buildSpendModel(state.ledgerData || {}, [...(state.entries as Entry[]), ...loanFixedEntries()], getCards(), today(), {
     cardData: state.cardData as Record<string, Record<string, number>>,
   });
+}
+
+/**
+ * 대출 상환을 고정 지출처럼 보이게 한 가짜 항목 (생활비 추정용).
+ * 가계부에 적은 대출 상환이 생활비로 잡혀 예측에서 두 번 빠지지 않게 한다.
+ */
+function loanFixedEntries(): Entry[] {
+  const now = today();
+  return (state.loans || []).filter((l) => l.inForecast !== false).map((l) => {
+    const st = loanStatus(l, now);
+    return { id: `loan:${l.id}`, type: 'expense', category: '대출', name: l.name, amount: st.next?.payment || 0, repeat: '매월', day: l.payDay } as Entry;
+  }).filter((e) => e.amount > 0);
 }
 
 /** 생활비 추정을 예측에 넣을지 (기본은 넣는다) */
@@ -62,6 +75,19 @@ export function buildForecast(
 
   // 이번 달 몫이 이미 가계부에 들어온 고정 항목 (일찍 들어온 월급 등): 예정일에 또 더하지 않는다
   const settled = settledThisMonth(state.ledgerData || {}, state.entries as Entry[], base);
+
+  // 대출 상환: 상환일(짧은 달은 말일)마다 그달 상환액 (원금균등은 달마다 줄어든다).
+  // 같은 대출을 고정 지출로도 넣었다면 대출 화면에서 둘 중 하나만 남기게 한다 (Loan.inForecast).
+  const loanMap = new Map<string, ForecastEvent[]>();
+  const lastDay = addDays(base, Math.max(0, days - 1));
+  for (const loan of state.loans || []) {
+    for (const r of loanPaymentsBetween(loan, base, lastDay)) {
+      // 이번 달 몫을 상환일 전에 미리 내고 가계부에 적었으면 또 빼지 않는다
+      if (yyyymm(r.date) === curYm && paidThisMonth(loan, state.ledgerData || {}, base, r.payment)) continue;
+      if (!loanMap.has(r.dk)) loanMap.set(r.dk, []);
+      loanMap.get(r.dk)!.push({ name: `${loan.name} 상환`, amt: r.payment, type: 'expense', loanId: loan.id });
+    }
+  }
 
   const extraMap: Record<string, ExtraExpense[]> = {};
   for (const ex of extraExpenses) {
@@ -141,6 +167,12 @@ export function buildForecast(
       if (i === 0) continue; // 오늘 낼 돈은 내면 기록된다
       expense += b.amount;
       events.push({ name: `${b.name}값 예상`, amt: b.amount, type: 'expense', estimate: true, cardId: b.id });
+    }
+
+    // ── 대출 상환 ─────────────────────────────────────
+    for (const ev of loanMap.get(dk) || []) {
+      expense += ev.amt;
+      events.push(ev);
     }
 
     // ── 체크카드(가계부) ───────────────────────────────

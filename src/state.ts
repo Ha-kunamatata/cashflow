@@ -4,6 +4,7 @@
 import { STORAGE_KEY } from './config';
 import { uid, isPastOrToday, showBadge } from './utils';
 import type { Entry, Card, LedgerData, LedgerItem, Goal, Asset, BudgetMap, WishItem, WatchlistItem, LedgerTemplate } from './types';
+import type { Loan } from './loans';
 
 declare global {
   interface Window {
@@ -39,6 +40,8 @@ export interface StateShape {
   goals: Goal[];
   theme: ThemeName;
   assets: Asset[];
+  /** 대출 (예전 데이터엔 없을 수 있다) */
+  loans: Loan[];
   budgets: BudgetMap;
   badges: string[];
   streak: { count: number; lastDate: string };
@@ -71,6 +74,7 @@ export const state: StateShape = {
   goals: [],
   theme: 'warm',
   assets: [],
+  loans: [],
   budgets: {},
   badges: [],
   streak: { count: 0, lastDate: '' },
@@ -100,6 +104,7 @@ export function resetState(): void {
   state.goals             = [];
   state.theme             = 'warm';
   state.assets            = [];
+  state.loans             = [];
   state.budgets           = {};
   state.badges            = [];
   state.streak            = { count: 0, lastDate: '' };
@@ -150,6 +155,7 @@ export function validateState(d: unknown): d is Partial<StateShape> {
   if ('ledgerData'       in o && (typeof o.ledgerData !== 'object' || Array.isArray(o.ledgerData))) return false;
   if ('appliedCheckData' in o && (typeof o.appliedCheckData !== 'object' || Array.isArray(o.appliedCheckData))) return false;
   if ('assets'   in o && !Array.isArray(o.assets))   return false;
+  if ('loans'    in o && !Array.isArray(o.loans))    return false;
   if ('badges'   in o && !Array.isArray(o.badges))   return false;
   if ('budgets'  in o && (typeof o.budgets  !== 'object' || Array.isArray(o.budgets)))  return false;
   if ('streak'   in o && (typeof o.streak   !== 'object' || Array.isArray(o.streak)))   return false;
@@ -167,6 +173,7 @@ export function load(): void {
   } catch (_) {}
   if (!state.wishlist)        state.wishlist        = [];
   if (!state.watchlist)       state.watchlist       = [];
+  if (!Array.isArray(state.loans)) state.loans = [];
   if (!state.ledgerTemplates) state.ledgerTemplates = [];
   if (!state.netWorthHistory) state.netWorthHistory = [];
   if (!state.budgetCarryover) state.budgetCarryover = {};
@@ -235,6 +242,7 @@ export function ensureStateFields(): void {
   if (!state.checkData)       state.checkData       = {};
   if (!state.ledgerData)      state.ledgerData      = {};
   if (!state.assets)          state.assets          = [];
+  if (!Array.isArray(state.loans)) state.loans = [];
   if (!state.budgets)         state.budgets         = {};
   if (!state.badges)          state.badges          = [];
   if (!state.streak)          state.streak          = { count: 0, lastDate: '' };

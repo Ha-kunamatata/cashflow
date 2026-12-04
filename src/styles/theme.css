@@ -1223,3 +1223,96 @@ body.bal-hidden #balance-hidden-mask { display: flex !important; }
 .ms-row small { display: block; font-size: 12.5px; color: var(--c-text3); margin-top: 2px; }
 .ms-foot { padding: 10px 20px calc(14px + env(safe-area-inset-bottom)); }
 .ms-foot .imp-primary { width: 100%; min-height: 52px; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; }
+
+/* ── 대출 ───────────────────────────────── */
+.loan-k { font-size: 12px; font-weight: 700; color: var(--c-text3); }
+.loan-big { font-size: 28px; font-weight: 800; letter-spacing: -.6px; color: var(--c-text); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.loan-mid { font-size: 18px; font-weight: 800; color: var(--c-text); font-variant-numeric: tabular-nums; }
+.loan-sum { margin-bottom: 12px; }
+.loan-sum-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.loan-sum-r { text-align: right; }
+.loan-bar { position: relative; height: 8px; border-radius: 99px; background: var(--c-surface3); margin-top: 12px; overflow: hidden; }
+.loan-bar.thin { height: 6px; margin-top: 10px; }
+.loan-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--c-accent); }
+.loan-bar-cap { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--c-text3); }
+.loan-dsr { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--c-surface2); font-size: 13px; line-height: 1.5; color: var(--c-text2); }
+.loan-dsr b { color: var(--c-text); }
+.loan-dsr.warn b { color: var(--c-warn); }
+.loan-ref { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--c-surface3); color: var(--c-text3); vertical-align: 1px; }
+.loan-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.loan-card { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; margin: 0; }
+.loan-card:active { transform: scale(.99); }
+.loan-card-top, .loan-detail-top { display: flex; align-items: center; gap: 12px; }
+.loan-card-name { flex: 1; min-width: 0; }
+.loan-card-name b { display: block; font-size: 15.5px; font-weight: 700; color: var(--c-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loan-card-name small { display: block; font-size: 12.5px; color: var(--c-text3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loan-card-bal { text-align: right; flex: none; }
+.loan-card-bal b { display: block; font-size: 16px; font-weight: 800; color: var(--c-text); font-variant-numeric: tabular-nums; }
+.loan-card-bal small { font-size: 11.5px; color: var(--c-text3); }
+.loan-card-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--c-text3); }
+.loan-card-meta b { color: var(--c-text2); font-weight: 700; }
+.loan-card-note { margin-top: 6px; font-size: 12px; color: var(--c-warn); }
+.loan-back { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--c-text2); padding: 6px 2px 10px; cursor: pointer; }
+.loan-back svg { transform: rotate(180deg); }
+.loan-detail { margin-bottom: 12px; }
+.loan-detail-act { display: flex; gap: 6px; flex: none; }
+.loan-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.loan-stats > div { padding: 10px 12px; border-radius: 12px; background: var(--c-surface2); min-width: 0; }
+.loan-stats span { display: block; font-size: 11.5px; color: var(--c-text3); }
+.loan-stats b { display: block; margin-top: 2px; font-size: 15px; font-weight: 800; color: var(--c-text); font-variant-numeric: tabular-nums; }
+.loan-stats small { display: block; font-size: 11.5px; color: var(--c-text3); min-height: 1em; }
+.loan-warn { margin-bottom: 12px; border: 1px solid color-mix(in srgb, var(--c-warn) 35%, transparent); }
+.loan-warn.soft { border-color: var(--c-line); }
+.loan-warn-t { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--c-warn); }
+.loan-warn-d { margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--c-text2); word-break: keep-all; }
+.loan-warn-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.loan-sim, .loan-strat { margin-bottom: 12px; }
+.loan-field { display: block; margin-bottom: 10px; }
+.loan-field > span:first-child { display: block; font-size: 12.5px; font-weight: 700; color: var(--c-text2); margin-bottom: 6px; }
+.loan-input-wrap { position: relative; display: block; }
+.loan-input-wrap .form-input { width: 100%; padding-right: 72px; }
+.loan-input-wrap em { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 12.5px; font-weight: 700; color: var(--c-accent-text); pointer-events: none; }
+.loan-chips { display: flex; gap: 6px; margin: -2px 0 12px; }
+.loan-chips button { border: 1px solid var(--c-line); background: var(--c-surface2); color: var(--c-text2); font: inherit; font-size: 12.5px; font-weight: 700; border-radius: 99px; padding: 6px 12px; cursor: pointer; }
+.loan-seg { margin: 2px 0 12px; }
+.loan-res { padding: 12px 14px; border-radius: 14px; background: var(--c-accent-soft); }
+.loan-res.bad { background: color-mix(in srgb, var(--c-warn) 12%, transparent); }
+.loan-res-main { font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--c-text); word-break: keep-all; }
+.loan-res-sub { margin-top: 4px; font-size: 13.5px; line-height: 1.5; color: var(--c-text2); word-break: keep-all; }
+.loan-res-sub b { color: var(--c-accent-text); }
+.loan-res-sub.warn { color: var(--c-warn); font-weight: 600; }
+.loan-res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 10px; }
+.loan-res-grid span { display: block; font-size: 11.5px; color: var(--c-text3); }
+.loan-res-grid b { display: block; white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--c-text); font-variant-numeric: tabular-nums; }
+.loan-fine { margin-top: 10px; font-size: 12px; line-height: 1.55; color: var(--c-text3); word-break: keep-all; }
+.loan-sched { margin-bottom: 12px; }
+.loan-sched summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; margin: 0; }
+.loan-sched summary::-webkit-details-marker { display: none; }
+.loan-sched summary::after { content: '펼치기'; font-size: 12px; font-weight: 700; color: var(--c-accent-text); }
+.loan-sched[open] summary::after { content: '접기'; }
+.loan-sched-n { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--c-text3); text-transform: none; flex: 1; }
+.loan-sched-h { margin: 14px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--c-text2); }
+.loan-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; table-layout: fixed; }
+.loan-table th { text-align: right; font-weight: 600; font-size: 11.5px; color: var(--c-text3); padding: 4px 2px 6px; border-bottom: 1px solid var(--c-line); }
+.loan-table td { text-align: right; padding: 7px 2px; color: var(--c-text); border-bottom: 1px solid var(--c-line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loan-table th:first-child, .loan-table td:first-child { text-align: left; color: var(--c-text2); }
+.loan-table td small { color: var(--c-text3); font-size: 11px; }
+.loan-strat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.loan-strat-col { padding: 12px; border-radius: 14px; background: var(--c-surface2); border: 1.5px solid transparent; min-width: 0; }
+.loan-strat-col.on { border-color: var(--c-accent); }
+.ls-title { font-size: 14px; font-weight: 800; color: var(--c-text); }
+.ls-badge { display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: 10.5px; font-weight: 800; background: var(--c-accent); color: var(--c-on-accent); vertical-align: 2px; }
+.ls-sub { font-size: 11.5px; color: var(--c-text3); margin-top: 2px; }
+.ls-order { list-style: decimal; margin: 8px 0; padding-left: 18px; font-size: 12.5px; color: var(--c-text2); line-height: 1.6; }
+.ls-order li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-row { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--c-text3); margin-top: 3px; }
+.ls-row b { color: var(--c-text); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.loan-verdict { margin-top: 12px; font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--c-text); word-break: keep-all; }
+.loan-form { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.loan-form .form-row { margin: 0; }
+.loan-form .form-input, .loan-form .form-select { width: 100%; }
+.loan-method-hint, .loan-term-hint { margin-top: -6px; font-size: 12px; line-height: 1.5; color: var(--c-text3); }
+.loan-form-panel { max-height: 88vh; overflow-y: auto; }
+.loan-input-wrap input::-webkit-outer-spin-button, .loan-input-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.loan-input-wrap input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+.ls-order li::marker { color: var(--c-text3); }
