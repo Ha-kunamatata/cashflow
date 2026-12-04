@@ -27,6 +27,8 @@ let ui = {
   result: null,
   busy: false,
   fileName: '',
+  // 비밀번호가 걸린 PDF: 다시 고르지 않도록 바이트를 잠깐 들고 있는다
+  pdf: null, // { bytes, name, wrong }
 };
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
@@ -52,12 +54,15 @@ function ensureSheet() {
       <div class="imp-body" id="imp-body"></div>
       <footer class="imp-foot" id="imp-foot"></footer>
       <div class="imp-picker" id="imp-picker" hidden></div>
-      <input type="file" id="imp-file" accept=".csv,.xlsx,.xls,.txt,.html,.htm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>
+      <input type="file" id="imp-file" accept=".csv,.xlsx,.xls,.pdf,.txt,.html,.htm,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>
     </div>`;
   document.body.appendChild(el);
 
   el.addEventListener('click', onClick);
   el.addEventListener('change', onChange);
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'imp-pass' && !e.isComposing) { e.preventDefault(); openPdf(); }
+  });
   el.addEventListener('click', (e) => { if (e.target === el) close(); });
   const drop = (e) => { e.preventDefault(); };
   el.addEventListener('dragover', drop);
@@ -103,15 +108,15 @@ function pickHtml() {
       <button type="button" role="tab" class="${ui.mode === 'file' ? 'on' : ''}" aria-selected="${ui.mode === 'file'}" data-imp="mode" data-mode="file">${icon('file', 16)}파일로</button>
       <button type="button" role="tab" class="${ui.mode === 'text' ? 'on' : ''}" aria-selected="${ui.mode === 'text'}" data-imp="mode" data-mode="text">${icon('message', 16)}결제 문자로</button>
     </div>
-    ${ui.mode === 'file' ? `
+    ${ui.mode === 'file' && ui.pdf ? pdfPassHtml() : ui.mode === 'file' ? `
       <button type="button" class="imp-drop${ui.busy ? ' busy' : ''}" data-imp="choose" ${ui.busy ? 'disabled' : ''}>
         <span class="imp-drop-ic">${ui.busy ? '<span class="imp-spin"></span>' : icon('upload', 26)}</span>
         <b>${ui.busy ? '읽는 중이에요' : '거래내역 파일 고르기'}</b>
-        <span>${ui.busy ? esc(ui.fileName) : '은행, 카드사에서 받은 엑셀(.xlsx, .xls)이나 CSV'}</span>
+        <span>${ui.busy ? esc(ui.fileName) : '은행, 카드사에서 받은 엑셀, CSV, PDF'}</span>
       </button>
       <ol class="imp-steps">
         <li><span>1</span><p>은행 앱이나 인터넷뱅킹에서 <b>거래내역 조회</b>로 가요.</p></li>
-        <li><span>2</span><p>기간을 고르고 <b>엑셀 저장</b> 또는 <b>내려받기</b>를 눌러요.</p></li>
+        <li><span>2</span><p>기간을 고르고 <b>엑셀 저장</b>, <b>PDF 저장</b>, <b>내려받기</b> 중 하나를 눌러요.</p></li>
         <li><span>3</span><p>받은 파일을 여기서 고르면 분류까지 알아서 해 드려요. 카드사 이용내역도 돼요.</p></li>
       </ol>` : `
       <textarea id="imp-text" class="imp-text" rows="9" placeholder="카드 승인 문자나 입출금 알림을 그대로 붙여넣어요. 여러 개를 한 번에 넣어도 돼요.
@@ -121,7 +126,26 @@ function pickHtml() {
     <p class="imp-privacy">${icon('shield', 15)}파일과 문자는 이 기기 안에서만 읽어요. 어디에도 올라가지 않아요.</p>`;
 }
 
+function pdfPassHtml() {
+  return `
+    <div class="imp-pass">
+      <span class="imp-drop-ic">${icon('shield', 24)}</span>
+      <b>비밀번호가 걸린 PDF예요</b>
+      <span class="imp-pass-name">${esc(ui.pdf.name)}</span>
+      <p>은행이 정한 비밀번호를 넣어 주세요. 보통 <b>생년월일 6자리</b>예요. 비밀번호는 저장하지 않아요.</p>
+      <input type="password" id="imp-pass" class="imp-text imp-pass-input" inputmode="text" autocomplete="off"
+        placeholder="비밀번호" aria-label="PDF 비밀번호" aria-invalid="${ui.pdf.wrong}" ${ui.busy ? 'disabled' : ''}>
+      ${ui.pdf.wrong ? '<em class="imp-pass-err" role="alert">비밀번호가 맞지 않아요. 다시 넣어 주세요</em>' : ''}
+    </div>`;
+}
+
 function pickFoot() {
+  if (ui.mode === 'file' && ui.pdf) {
+    return `<div class="imp-foot-row">
+      <button type="button" class="imp-ghost" data-imp="pdf-cancel" ${ui.busy ? 'disabled' : ''}>다른 파일</button>
+      <button type="button" class="imp-primary" data-imp="pdf-open" ${ui.busy ? 'disabled' : ''}>${ui.busy ? '여는 중이에요' : '열기'}</button>
+    </div>`;
+  }
   if (ui.mode === 'file') return '';
   return '<button type="button" class="imp-primary" data-imp="read-text">내용 읽기</button>';
 }
@@ -262,6 +286,8 @@ function onClick(e) {
   if (act === 'mode') { ui.mode = t.dataset.mode; return render(); }
   if (act === 'choose') return document.getElementById('imp-file').click();
   if (act === 'read-text') return readText();
+  if (act === 'pdf-open') return openPdf();
+  if (act === 'pdf-cancel') { ui.pdf = null; return render(); }
   if (act === 'filter') { ui.filter = t.dataset.f; ui.shown = PAGE; return rerenderReview(); }
   if (act === 'more') { ui.shown += PAGE; return rerenderReview(true); }
   if (act === 'toggle-all') {
@@ -361,20 +387,48 @@ function pickCategory(cat) {
 
 async function readFile(file) {
   if (file.size > 15 * 1024 * 1024) { showBadge('파일이 너무 커요. 기간을 나눠 받아 주세요'); return; }
+  ui.pdf = null;
   ui.busy = true;
   ui.fileName = file.name;
   render();
   try {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const rows = await bytesToRows(bytes, file.name);
-    const txs = rowsToTransactions(rows);
-    startReview(txs);
+    await readBytes(new Uint8Array(await file.arrayBuffer()), file.name);
   } catch (err) {
-    ui.busy = false;
-    render();
-    showBadge(err instanceof ImportError ? err.message : '파일을 읽지 못했어요. 다른 형식(.csv, .xlsx)으로 받아 보세요');
-    if (!(err instanceof ImportError)) console.error(err);
+    readFailed(err);
   }
+}
+
+async function readBytes(bytes, name, password) {
+  try {
+    const rows = await bytesToRows(bytes, name, password);
+    ui.pdf = null;
+    startReview(rowsToTransactions(rows));
+  } catch (err) {
+    if (err?.name === 'PdfPasswordError') {
+      ui.busy = false;
+      ui.pdf = { bytes, name, wrong: !!password };
+      render();
+      setTimeout(() => document.getElementById('imp-pass')?.focus(), 50);
+      return;
+    }
+    throw err;
+  }
+}
+
+function readFailed(err) {
+  ui.busy = false;
+  render();
+  showBadge(err instanceof ImportError ? err.message : '파일을 읽지 못했어요. 엑셀이나 CSV로 받아 보세요');
+  if (!(err instanceof ImportError)) console.error(err);
+}
+
+async function openPdf() {
+  const pass = document.getElementById('imp-pass')?.value || '';
+  if (!pass) { document.getElementById('imp-pass')?.focus(); return; }
+  const { bytes, name } = ui.pdf;
+  ui.busy = true;
+  render();
+  try { await readBytes(bytes, name, pass); } catch (err) { ui.pdf = null; readFailed(err); }
 }
 
 function readText() {

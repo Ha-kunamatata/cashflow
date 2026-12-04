@@ -711,6 +711,14 @@ body[data-theme] .imp-panel {
   background: var(--c-surface2); color: var(--c-text); font: inherit; font-size: 14px; line-height: 1.55; outline: none;
 }
 .imp-text:focus { border-color: var(--c-accent); }
+.imp-pass { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 4px 4px; text-align: center; }
+.imp-pass > b { font-size: 16px; font-weight: 700; margin-top: 4px; }
+.imp-pass-name { font-size: 12.5px; color: var(--c-text3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-pass p { font-size: 13.5px; color: var(--c-text2); line-height: 1.55; margin: 6px 0 8px; }
+.imp-pass p b { color: var(--c-text); font-weight: 600; }
+.imp-text.imp-pass-input { min-height: 0; resize: none; text-align: center; font-size: 17px; letter-spacing: .08em; }
+.imp-pass-input[aria-invalid="true"] { border-color: var(--c-neg); }
+.imp-pass-err { font-style: normal; font-size: 13px; color: var(--c-neg); }
 .imp-privacy { display: flex; gap: 6px; align-items: flex-start; margin-top: 16px; font-size: 12.5px; color: var(--c-text3); line-height: 1.5; }
 .imp-privacy svg { flex: none; margin-top: 1px; }
 

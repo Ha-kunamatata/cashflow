@@ -50,7 +50,7 @@ export interface ImportPlan {
 export class ImportError extends Error {}
 
 /** 파일 바이트를 표(행 배열)로 바꾼다 */
-export async function bytesToRows(bytes: Uint8Array, fileName = ''): Promise<string[][]> {
+export async function bytesToRows(bytes: Uint8Array, fileName = '', password?: string): Promise<string[][]> {
   if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) {
     return xlsxToRows(bytes);
   }
@@ -58,7 +58,9 @@ export async function bytesToRows(bytes: Uint8Array, fileName = ''): Promise<str
     throw new ImportError('예전 엑셀 형식(.xls)이에요. 엑셀에서 "다른 이름으로 저장"으로 .xlsx 또는 .csv로 바꿔 올려 주세요.');
   }
   if (/\.pdf$/i.test(fileName) || (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)) {
-    throw new ImportError('PDF는 읽을 수 없어요. 은행 앱에서 엑셀(.xlsx) 또는 CSV로 내려받아 주세요.');
+    // pdf.js는 무거워서 PDF를 고를 때만 불러온다
+    const { pdfToRows } = await import('./pdfRows');
+    return pdfToRows(bytes, password);
   }
   const text = decodeText(bytes);
   if (/<table[\s>]/i.test(text)) return htmlToRows(text);
