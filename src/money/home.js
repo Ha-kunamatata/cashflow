@@ -126,12 +126,12 @@ export function renderHome() {
       <div class="hero-stats-row">
         <div class="hero-stat-item">
           <div class="hero-stat-lbl">이번 달 수입</div>
-          <div class="hero-stat-val pos">${fmtShort(cf.income)}</div>
+          <div class="hero-stat-val pos amt">${fmtShort(cf.income)}</div>
         </div>
         <div class="hero-stat-sep"></div>
         <div class="hero-stat-item">
           <div class="hero-stat-lbl">이번 달 지출</div>
-          <div class="hero-stat-val">${fmtShort(cf.expense)}</div>
+          <div class="hero-stat-val amt">${fmtShort(cf.expense)}</div>
         </div>
         <div class="hero-stat-sep"></div>
         <div class="hero-stat-item">
