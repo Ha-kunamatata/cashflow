@@ -3,7 +3,7 @@
 // ════════════════════════════════════════════════
 // Vite가 매 빌드마다 hashed 파일명을 생성하므로 precache 리스트는 사용하지 않고
 // 런타임 캐싱만 합니다. HTML은 항상 네트워크 우선, 나머지는 stale-while-revalidate.
-const CACHE = 'cashflow-runtime-v28';
+const CACHE = 'cashflow-runtime-v29';
 // 알림 예약 목록 (앱이 적고 여기서 읽는다). 버전이 바뀌어도 지우지 않는다.
 const NOTE_CACHE = 'jalsalja-notif';
 
@@ -67,6 +67,21 @@ function localDay(d) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+function localTime(d) {
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+// src/notifySchedule.ts의 isDue와 같은 규칙 (바꾸면 둘 다).
+// 시각(time)이 있으면 그날 그 시각부터, 약속한 날이 지났으면 until까지 낮(08:00~21:59)에만
+function isDue(it, now, sent) {
+  if (!it || sent[it.key]) return false;
+  const today = localDay(now), hm = localTime(now);
+  if (today === it.at) return !it.time || hm >= it.time;
+  if (today < it.at || !it.until || today > it.until) return false;
+  return hm >= '08:00' && hm < '22:00';
+}
+
 async function fireDueNotes() {
   const c = await caches.open(NOTE_CACHE);
   const r = await c.match('/__notif/schedule');
@@ -74,10 +89,11 @@ async function fireDueNotes() {
   const items = await r.json().catch(() => []);
   const sentRes = await c.match('/__notif/sent');
   const sent = sentRes ? await sentRes.json().catch(() => ({})) : {};
-  const today = localDay(new Date());
+  const now = new Date();
+  const today = localDay(now);
   let changed = false;
   for (const it of items) {
-    if (!it || it.at !== today || sent[it.key]) continue;
+    if (!isDue(it, now, sent)) continue;
     try {
       await self.registration.showNotification(it.title, {
         body: it.body, icon: '/icon-192.png', tag: it.key, data: { url: it.url || '/' },

@@ -1,0 +1,31 @@
+/* ════════════════════════════════════════════════════════
+   weekly.css — 주간 잘살자 한 문장 (시트, 허브 카드, 설정)
+   틀은 결산 화면(review.css)과 링(rings.css)을 같이 쓰고, 색은 테마 토큰만 쓴다.
+   ════════════════════════════════════════════════════════ */
+#hub-weekly:empty { display: none; }
+.wk-entry .rv-entry-txt small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4; color: var(--c-text2); word-break: keep-all; }
+
+.wk-panel .rv-top { padding-bottom: 10px; }
+.wk-hero { display: grid; gap: 8px; }
+.wk-hero p { font-size: 21px; }
+.wk-hero small { font-size: 12.5px; line-height: 1.45; opacity: .82; word-break: keep-all; }
+.wk-marks { display: inline-flex; gap: 4px; }
+.wk-marks i { font-style: normal; font-family: var(--sp-han, serif); font-size: 15px; font-weight: 900; line-height: 1; padding: 5px 7px; border-radius: 8px; background: color-mix(in srgb, currentColor 14%, transparent); }
+
+.wk-lines ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wk-lines li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 11px 12px; border-radius: 14px; background: var(--c-surface2); }
+.wk-lines li span:last-child { min-width: 0; font-size: 14.5px; font-weight: 700; line-height: 1.45; color: var(--c-text); word-break: keep-all; }
+.wk-seal { --c: var(--ring-m, var(--c-accent)); flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; font-family: var(--sp-han, serif); font-size: 15px; font-weight: 900; line-height: 1; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.wk-seal.wk-g { --c: var(--ring-g, #6B4FD8); }
+.wk-seal.wk-h { --c: var(--ring-h, #B5533F); }
+.wk-seal.wk-r { font-family: inherit; font-size: 12px; font-weight: 800; --c: var(--c-text2); }
+
+.wk-rings .rg-week { margin-top: 0; padding-top: 0; border-top: 0; }
+.wk-end { gap: 6px; }
+.wk-more { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: 12px; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--c-text2); cursor: pointer; }
+.wk-more:active { background: var(--c-surface2); }
+
+/* 설정 */
+.weekly-when { display: flex; gap: 6px; flex: none; }
+.weekly-when .setting-input { width: auto; }
+#weekly-note-when[hidden] { display: none; }

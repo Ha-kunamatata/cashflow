@@ -364,19 +364,15 @@ async function onShareClick(e) {
 // ── 허브 카드 ────────────────────────────────────────────
 
 /**
- * 잘살자 홈(허브)의 결산 카드. 일요일 저녁부터 월요일까지는 "이번 주 돌아보기",
- * 매달 1~3일은 "N월 결산", 그 밖에는 작은 "결산 보기" 링크.
+ * 잘살자 홈(허브)의 결산 카드. 매달 1~3일은 "N월 결산", 그 밖에는 작은 "결산 보기" 링크.
+ * 일요일 저녁부터 월요일까지의 한 주 카드는 주간 잘살자(weeklyView.ts)가 맡는다.
  */
 export function homeReviewEntry(now = new Date()) {
   const t = dateKey(now);
-  const dow = now.getDay(), date = now.getDate();
+  const date = now.getDate();
   if (date <= 3) {
     const p = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     return { mode: 'card', kind: 'month', date: dateKey(p), title: `${p.getMonth() + 1}월 결산`, sub: '지난달을 한 장으로 돌아봐요' };
-  }
-  if ((dow === 0 && now.getHours() >= 18) || dow === 1) {
-    const d = dow === 1 ? addDays(t, -1) : t;
-    return { mode: 'card', kind: 'week', date: d, title: '이번 주 돌아보기', sub: '' };
   }
   return { mode: 'link', kind: savedKind(), date: t, title: '결산 보기' };
 }

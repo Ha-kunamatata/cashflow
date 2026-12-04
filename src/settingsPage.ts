@@ -7,6 +7,7 @@ import { openAppPage } from './space';
 import { renderHouseholdSection } from './money/settings';
 import { state } from './state';
 import { dangerHint, formatAmountInput, parseAmountInput } from './utils';
+import { initWeeklySettings, paintWeeklySettings } from './weeklyView';
 
 const $ = (id: string) => document.getElementById(id);
 
@@ -40,5 +41,7 @@ export function openSettings(): void {
   bind();
   openAppPage('page-settings', '설정');
   paintDangerInput();
+  initWeeklySettings();
+  paintWeeklySettings();
   void renderHouseholdSection();
 }

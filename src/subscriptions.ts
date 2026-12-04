@@ -10,7 +10,7 @@ import { merchantKey } from './bankImport';
 /** 이름만 보고 구독으로 알아볼 수 있는 서비스 */
 const SERVICE_RE = /넷플릭스|NETFLIX|유튜브|YOUTUBE|디즈니|DISNEY|티빙|TVING|웨이브|WAVVE|왓챠|WATCHA|쿠팡플레이|쿠팡\s*와우|와우\s*멤버십|멜론|MELON|지니뮤직|GENIE|플로|FLO|바이브|VIBE|스포티파이|SPOTIFY|애플\s*(뮤직|원|TV|아케이드)|APPLE\.COM|ITUNES|ICLOUD|아이클라우드|구글\s*원|GOOGLE\s*ONE|GOOGLE\s*PLAY|구글플레이|네이버\s*플러스|NAVER\s*PLUS|배민\s*클럽|요기패스|컬리\s*멤버스|챗\s*GPT|CHATGPT|OPENAI|CLAUDE|ANTHROPIC|노션|NOTION|어도비|ADOBE|마이크로소프트|MICROSOFT|밀리의\s*서재|리디|RIDI|윌라|DROPBOX|드롭박스|닌텐도|NINTENDO|플레이스테이션|PLAYSTATION|XBOX|라프텔|LAFTEL/i;
 /** 구독으로 보는 카테고리 */
-const SUB_CATS = new Set(['구독', '게임·앱']);
+const SUB_CATS = new Set(['구독', '게임, 앱']);
 
 export function looksLikeSubscription(name: string, category?: string) {
   return SUB_CATS.has(category || '') || SERVICE_RE.test(name || '');

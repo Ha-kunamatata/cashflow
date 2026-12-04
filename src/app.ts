@@ -25,6 +25,7 @@ import './styles/money.css';
 import { hasGeminiKey } from './ai';
 import { icon, catIcon } from './money/icons';
 import { openYearReview } from './money/yearReview';
+import { openYearStory, hasStory } from './storyView';
 import { openSubsSheet } from './money/subsSheet';
 import { initLoans } from './money/loans';
 import { initAmountHints } from './money/amountHint';
@@ -60,6 +61,7 @@ import {
   resetState,
   validateState,
 } from './state';
+import { migrateCategoryNames } from './categoryNames';
 
 import {
   renderAll,
@@ -215,6 +217,14 @@ import {
   parseAmountInput,
 } from './utils';
 import { paintDangerInput } from './settingsPage';
+import { openWeekly, refreshWeeklyNote, initWeeklySettings, paintWeeklySettings } from './weeklyView';
+
+/** 알림 주소(/?action=weekly&w=…)에서 주를 읽어 주간 잘살자 시트를 연다 */
+function openWeeklyFromUrl(url: string) {
+  let w: string | null = null;
+  try { w = new URL(url, location.origin).searchParams.get('w'); } catch { /* 무시 */ }
+  openWeekly(w);
+}
 
 
 // ── 리플 초기화 ────────────────────────────────────────
@@ -489,6 +499,8 @@ function _markNotifSent(key: string) {
 
 // 설정 탭 알림 카드 상태 갱신 (버튼 라벨 + 상태 문구)
 function _updateNotificationSettingsUI() {
+  initWeeklySettings();
+  paintWeeklySettings();
   const btn = document.getElementById('btn-enable-notifications');
   const sub = document.getElementById('notif-status-sub');
   if (!btn || !sub) return;
@@ -581,6 +593,8 @@ async function _checkNotifications() {
   }
   plan.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   void saveSchedule(plan);
+  // 주간 잘살자 한 문장: 다음 보낼 날 몫을 적고, 때가 지났는데 못 보냈으면 지금 보낸다
+  void refreshWeeklyNote();
 
   // 2. 예산 초과 경고 (80% 이상 소진 카테고리)
   const budget = getMonthBudget(state.budgets || {}, now.getFullYear(), now.getMonth());
@@ -684,10 +698,16 @@ let _launchActionDone = false;
 let _launchActionName: string | null | undefined;
 /** 다른 앱에서 공유한 글 (manifest share_target). 결제 문자면 미리보기로 연다 */
 let _sharedText: string | null = null;
+/** 주간 잘살자 알림이 연 주 (?action=weekly&w=YYYY-MM-DD) */
+let _launchWeek: string | null = null;
 function _launchAction(): string | null {
   if (_launchActionName !== undefined) return _launchActionName;
   _launchActionName = null;
-  try { _launchActionName = new URLSearchParams(location.search).get('action'); } catch { /* 무시 */ }
+  try {
+    const q = new URLSearchParams(location.search);
+    _launchActionName = q.get('action');
+    _launchWeek = q.get('w');
+  } catch { /* 무시 */ }
   try { _sharedText = sharedTextFrom(location.search); } catch { _sharedText = null; }
   if (_sharedText) _launchActionName = 'share';
   if (_launchActionName) {
@@ -708,6 +728,7 @@ function _runLaunchAction() {
     else if (action === 'forecast') navigate('forecast');
     else if (action === 'loans') navigate('loans');
     else if (action === 'share') openRecordSheet(_sharedText || '');
+    else if (action === 'weekly') openWeekly(_launchWeek);
   }, 350);
 }
 
@@ -849,9 +870,12 @@ if (!isDemo()) initAuth(
     // 폐기한다 (다른 계정 세션에 잘못 섞여 들어가는 것을 방지).
     if (myGeneration !== authGeneration) return;
 
+    // 클라우드에 예전 분류 이름(가운데 점)이 남아 있으면 고친 뒤 다시 올린다
+    let renamedCats = false;
     if (cloud) {
       if (validateState(cloud)) {
         Object.assign(state, cloud);
+        renamedCats = migrateCategoryNames(state);
         localStorage.setItem('cashflow_v21', JSON.stringify(state));
       } else {
         console.warn('클라우드 데이터 검증 실패 — 병합을 건너뜁니다.', cloud);
@@ -863,6 +887,7 @@ if (!isDemo()) initAuth(
     ensureStateFields();
     migrateLedger();
     syncLedgerToBalance();
+    if (renamedCats) save();
 
     // 첫 실행 안내: 클라우드에 아무것도 없던 새 계정만. 불러오기에 실패했을 수도 있는 오프라인은 다음에 정한다.
     if (cloud || navigator.onLine) {
@@ -906,8 +931,9 @@ if (!isDemo()) initAuth(
       const localTheme = state.theme; // 테마는 기기별 설정 유지
       Object.assign(state, cloudData);
       state.theme = localTheme;
-      ensureStateFields();
-      localStorage.setItem('cashflow_v21', JSON.stringify(state));
+      // 예전 버전이 예전 분류 이름으로 저장했으면 고쳐서 다시 올린다
+      if (ensureStateFields()) save();
+      else localStorage.setItem('cashflow_v21', JSON.stringify(state));
       applyTheme();
       renderAll();
       showBadge('다른 기기에서 업데이트됨');
@@ -2057,6 +2083,7 @@ if ('serviceWorker' in navigator) {
     if (d?.type !== 'notif-open' || !d.url) return;
     if (d.url.includes('action=forecast')) navigate('forecast');
     else if (d.url.includes('action=loans')) navigate('loans');
+    else if (d.url.includes('action=weekly')) openWeeklyFromUrl(d.url);
   });
 }
 
@@ -2169,7 +2196,9 @@ document.addEventListener('click', (e) => {
     try { localStorage.setItem('yr_banner_hidden', hide.dataset.yrHide); } catch { /* 저장소 없음 */ }
     hide.closest('.yr-banner')?.remove();
   } else if (open) {
-    openYearReview();
+    // 결산 철(12월, 1월)에 넘겨 볼 카드가 있으면 스토리를 먼저, 자세한 결산은 마지막 카드에서
+    if (hasStory()) openYearStory((y) => openYearReview(y));
+    else openYearReview();
   }
 });
 // 잔고 예측: 생활비 추정 넣기, 빼기

@@ -7,6 +7,7 @@ import { icon, catIcon } from './icons';
 import { buildYearReview, reviewYearFor } from '../yearReview';
 import { getHealth } from '../health/store';
 import { drawTileImage, shareCanvas } from './shareCanvas';
+import { hasStory } from '../storyView';
 
 const SHEET_ID = 'year-review';
 let current = null;
@@ -197,12 +198,13 @@ export function yearReviewBanner(where = 'report', today = new Date()) {
   if (where === 'home') {
     try { if (localStorage.getItem('yr_banner_hidden') === String(year)) return ''; } catch { /* 저장소 없음 */ }
   }
-  if (!hasReview(today)) return '';
+  const story = hasStory(today);
+  if (!story && !hasReview(today)) return '';
   return `
     <div class="yr-banner" data-where="${where}">
       <button type="button" class="yr-banner-main" data-yr-open>
         <span class="yr-banner-ic">${icon('sparkle', 20)}</span>
-        <span class="yr-banner-txt"><b>${year}년 결산이 준비됐어요</b><span>한 해 동안 쓴 돈과 운동을 돌아봐요</span></span>
+        <span class="yr-banner-txt"><b>${year}년 결산이 준비됐어요</b><span>${story ? '공부, 돈, 몸으로 넘겨 보는 한 해 이야기' : '한 해 동안 쓴 돈과 운동을 돌아봐요'}</span></span>
         ${icon('chev', 18)}
       </button>
       ${where === 'home' ? `<button type="button" class="yr-banner-x" data-yr-hide="${year}" aria-label="결산 배너 닫기">${icon('close', 16)}</button>` : ''}

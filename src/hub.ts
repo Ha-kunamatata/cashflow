@@ -58,6 +58,7 @@ const ACTION_VIEW: Record<string, View> = {
   weight: 'health',
   forecast: 'money',
   loans: 'money',
+  weekly: 'hub',
 };
 
 /** 로그인 직후 처음 보여 줄 곳. 지난번 공간이 아니라 늘 허브에서 시작한다 */

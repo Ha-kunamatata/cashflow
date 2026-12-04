@@ -31,6 +31,7 @@ import { yearReviewBanner } from './money/yearReview';
 import { icon } from './money/icons';
 import type { ForecastDay } from './types';
 import { renderRings, initRings } from './ringsView';
+import { renderWeeklyCard, initWeeklyHub, scheduleWeeklyRefresh } from './weeklyView';
 import { orderDoors, renderFirstInsight, startedToday } from './firstRunView';
 
 const SEAL: Record<DB.SpaceKey, string> = { growth: '智', money: '金', health: '體' };
@@ -254,7 +255,9 @@ export function renderHub() {
       ${orderDoors(ORDER).map((s) => cards[s]).filter(Boolean).map((c) => door(c!)).join('')}
     </section>`;
 
+  try { renderWeeklyCard(); } catch { /* 주간 카드는 없어도 허브는 그린다 */ }
   try { renderHomeReviewEntry(); } catch { /* 결산 카드는 없어도 허브는 그린다 */ }
+  scheduleWeeklyRefresh();
   const yr = $('hub-yr-banner');
   if (yr) yr.innerHTML = safe(() => yearReviewBanner('home'), '');
   renderFinding(dateKey(now));
@@ -387,6 +390,7 @@ export function initHub() {
   if (bound) return;
   bound = true;
   initRings();
+  initWeeklyHub();
   registerHub({
     enter: (from) => {
       renderHub();

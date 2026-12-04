@@ -76,7 +76,7 @@ export function buildDemoLife(now: Date, seed = 20261204): DemoLife {
     if (!isToday && rnd() < 0.05) add(dk, { type: 'expense', category: '택시', amount: won(between(9000, 16000)), memo: '야근 후 택시' });
   }
   // 한 달에 한 번씩 있는 것들
-  add(day(-29), { type: 'expense', category: '운동·헬스', amount: 99_000, memo: '헬스장 한 달' });
+  add(day(-29), { type: 'expense', category: '운동, 헬스', amount: 99_000, memo: '헬스장 한 달' });
   add(day(-18), { type: 'expense', category: '도서', amount: 32_400, memo: '정보처리기사 실기 책' });
   add(day(-12), { type: 'expense', category: '구독', amount: 13_900, memo: '음악 스트리밍' });
   add(day(-9), { type: 'expense', category: '경조사', amount: 100_000, memo: '대학 동기 결혼식' });

@@ -67,7 +67,7 @@ describe('reviewEntries', () => {
     const gym: Entry = { id: 'g', type: 'expense', category: '기타지출', name: '스포애니', amount: 89000, repeat: '매월', day: 3 };
     const l: LedgerData = {};
     noise(l);
-    for (const dk of ['2026-07-03', '2026-08-03', '2026-09-03']) add(l, dk, { memo: '스포애니 강남점', amount: 89000, category: '운동·헬스' });
+    for (const dk of ['2026-07-03', '2026-08-03', '2026-09-03']) add(l, dk, { memo: '스포애니 강남점', amount: 89000, category: '운동, 헬스' });
     const t = reviewEntries(l, [gym], today);
     expect(t[0]).toMatchObject({ kind: 'end', endMonth: '202609' });
   });
@@ -89,7 +89,7 @@ describe('findNewRecurring', () => {
       add(l, `2026-${m}-25`, { memo: '아파트관리비', amount: 182000 + +m * 1000, category: '관리비' });
       add(l, `2026-${m}-10`, { type: 'income', memo: '과외비', amount: 400000, category: '부수입' });
       add(l, `2026-${m}-12`, { memo: '넷플릭스', amount: 13500, category: '구독' });
-      add(l, `2026-${m}-07`, { memo: 'SKT 통신요금', amount: 55000, category: '인터넷·통신', cardId: 'c1' });
+      add(l, `2026-${m}-07`, { memo: 'SKT 통신요금', amount: 55000, category: '인터넷, 통신', cardId: 'c1' });
     }
     const t = findNewRecurring(l, [], today, cards);
     const names = t.map((x) => x.name);
@@ -104,7 +104,7 @@ describe('findNewRecurring', () => {
 
   it('skips what is already registered and what stopped long ago', () => {
     const l: LedgerData = {};
-    for (const m of ['06', '07']) add(l, `2026-${m}-15`, { memo: '필라테스', amount: 150000, category: '운동·헬스' });
+    for (const m of ['06', '07']) add(l, `2026-${m}-15`, { memo: '필라테스', amount: 150000, category: '운동, 헬스' });
     for (const m of ['10', '11']) add(l, `2026-${m}-25`, { type: 'income', category: '월급', memo: '급여', amount: 3200000 });
     expect(findNewRecurring(l, [salary], today)).toHaveLength(0);
   });
@@ -114,7 +114,7 @@ describe('findNewRecurring', () => {
     noise(l);
     for (let m = 1; m <= 11; m++) {
       const mm = String(m).padStart(2, '0');
-      add(l, `2026-${mm}-20`, { memo: 'KT 인터넷', amount: m <= 5 ? 33000 : 38500, category: '인터넷·통신' });
+      add(l, `2026-${mm}-20`, { memo: 'KT 인터넷', amount: m <= 5 ? 33000 : 38500, category: '인터넷, 통신' });
     }
     const t = findNewRecurring(l, [], today).find((x) => x.name === 'KT 인터넷')!;
     expect(t.months).toBe(11);

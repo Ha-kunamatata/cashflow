@@ -6,6 +6,7 @@ import { uid, isPastOrToday, showBadge } from './utils';
 import type { Entry, Card, LedgerData, LedgerItem, Goal, Asset, BudgetMap, WishItem, WatchlistItem, LedgerTemplate } from './types';
 import { normalizeLoans, type Loan } from './loans';
 import { normalizeNoSpendDays } from './rings';
+import { migrateCategoryNames } from './categoryNames';
 
 declare global {
   interface Window {
@@ -202,6 +203,10 @@ export function load(): void {
   if (!Array.isArray(state.subsIgnored)) state.subsIgnored = [];
   if (typeof state.forecastEstimate !== 'boolean') state.forecastEstimate = true;
   state.noSpendDays = normalizeNoSpendDays(state.noSpendDays);
+  // 예전 분류 이름(가운데 점)을 고쳤으면 이 기기 저장본도 바로 고친다
+  if (migrateCategoryNames(state)) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* 저장 불가 */ }
+  }
 }
 
 // ── checkData → ledgerData 마이그레이션 ───────────────
@@ -256,7 +261,8 @@ export function syncLedgerToBalance(): void {
 export { syncLedgerToBalance as syncCheckDataToBalance };
 
 // ── state 필드 초기화 (누락 필드 보완) ────────────────
-export function ensureStateFields(): void {
+/** 예전 분류 이름을 고쳤으면 true (클라우드에도 다시 저장할지 정할 때 쓴다) */
+export function ensureStateFields(): boolean {
   state.theme = normalizeTheme(state.theme);
   if (!state.goals)           state.goals           = [];
   if (!state.checkData)       state.checkData       = {};
@@ -277,6 +283,7 @@ export function ensureStateFields(): void {
   if (!Array.isArray(state.subsIgnored)) state.subsIgnored = [];
   if (typeof state.forecastEstimate !== 'boolean') state.forecastEstimate = true;
   state.noSpendDays = normalizeNoSpendDays(state.noSpendDays);
+  return migrateCategoryNames(state);
 }
 
 export function initDefaultData(): void {

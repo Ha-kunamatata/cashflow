@@ -6,6 +6,7 @@
 //  '확인 필요'로 돌려준다.
 // ════════════════════════════════════════════════════════
 import { looksLikePayment, parsePayment, splitMessages } from './payment';
+import { normalizeCategoryName } from '../categoryNames';
 
 export type SpaceKey = 'growth' | 'money' | 'health';
 
@@ -355,22 +356,22 @@ const EXTRA_CATS: [RegExp, string][] = [
   [/택시/, '택시'],
   [/기름|주유/, '주유'],
   [/주차/, '주차'],
-  [/영화|공연|전시|콘서트|뮤지컬/, '문화·공연'],
+  [/영화|공연|전시|콘서트|뮤지컬/, '문화, 공연'],
   [/책|교재|문제집/, '도서'],
   [/약값|약$|감기약|영양제/, '약국'],
   [/병원|진료|치과/, '병원'],
-  [/헬스|피티|PT|필라테스|요가|수영장|운동복/i, '운동·헬스'],
-  [/미용실|머리|네일/, '미용·뷰티'],
+  [/헬스|피티|PT|필라테스|요가|수영장|운동복/i, '운동, 헬스'],
+  [/미용실|머리|네일/, '미용, 뷰티'],
   [/선물/, '선물'],
   [/축의금|조의금|부조/, '경조사'],
   [/월세|관리비/, '관리비'],
-  [/통신비|폰요금|핸드폰|휴대폰/, '인터넷·통신'],
+  [/통신비|폰요금|핸드폰|휴대폰/, '인터넷, 통신'],
   [/전기세|가스비|수도세|공과금/, '공과금'],
   [/구독|넷플릭스|유튜브프리미엄/, '구독'],
   [/데이트/, '데이트'],
   [/모임|회비/, '모임'],
   [/세탁|생활용품|휴지|세제/, '생활용품'],
-  [/옷|신발|가방/, '의류·잡화'],
+  [/옷|신발|가방/, '의류, 잡화'],
 ];
 const EXTRA_INCOME: [RegExp, string][] = [
   [/월급|급여|상여|보너스|성과급/, '월급'],
@@ -385,7 +386,7 @@ function moneyCategory(memo: string, type: 'expense' | 'income', ctx: ParseConte
   const c = ctx.classify?.(memo, type);
   // 은행 내역의 '두세 글자 한글 = 사람 이름 = 이체' 짐작은 한 줄 기록에는 맞지 않는다
   const nameGuess = c && c.source === 'keyword' && c.category === '이체' && !/이체|송금|계좌|토스|카카오페이/.test(memo);
-  if (c && c.source !== 'default' && !nameGuess) return { category: c.category, sure: true };
+  if (c && c.source !== 'default' && !nameGuess) return { category: normalizeCategoryName(c.category), sure: true };
   for (const [re, cat] of type === 'income' ? EXTRA_INCOME : EXTRA_CATS) if (re.test(memo)) return { category: cat, sure: true };
   return { category: type === 'income' ? '기타수입' : '기타', sure: false };
 }

@@ -8,7 +8,7 @@ const key = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const dim = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
 
 /** 예산과 지출 비교에서 빼는 항목: 돈이 내 계좌 안에서 움직이는 것들 */
-export const NON_SPENDING = new Set(['이체', '저축·투자', '카드대금']);
+export const NON_SPENDING = new Set(['이체', '저축, 투자', '카드대금']);
 
 function monthShift(y: number, m: number, n: number) {
   const d = new Date(y, m + n, 1);
@@ -115,7 +115,7 @@ const DELIVERY_RE = /배달의민족|배민|요기요|쿠팡이츠|땡겨요|배
 const ALCOHOL_RE = /술집|호프|맥주|포차|이자카야|주점|와인|bar\b|펍|pub/i;
 
 export function isGymSpend(it: LedgerItem) {
-  return it.type === 'expense' && (it.category === '운동·헬스' || GYM_RE.test(it.memo || ''));
+  return it.type === 'expense' && (it.category === '운동, 헬스' || GYM_RE.test(it.memo || ''));
 }
 export function isTreatSpend(it: LedgerItem) {
   return it.type === 'expense' && (it.category === '배달' || it.category === '술' || DELIVERY_RE.test(it.memo || '') || ALCOHOL_RE.test(it.memo || ''));

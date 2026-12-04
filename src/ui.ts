@@ -20,6 +20,7 @@ import { classify, learnHistory, merchantKey } from './bankImport';
 import { removeWhere, restoreRemoved } from './listUndo';
 import { showUndo } from './money/undoToast';
 import { isBalanceHidden } from './balanceMask';
+import { migrateCategoryNames, migrateCategoryList, replaceOldCategoryNames } from './categoryNames';
 
 const _sameId = (a, b) => a?.id === b?.id;
 /** state[key] 목록에서 지우고 '실행 취소'를 띄운다 (확인 창 없이) */
@@ -960,7 +961,12 @@ const _RECENT_CATS_KEY = 'recentCats';
 const _RECENT_CATS_MAX = 8;
 
 function _getRecentCats(): string[] {
-  try { return JSON.parse(localStorage.getItem(_RECENT_CATS_KEY) || '[]'); } catch { return []; }
+  try {
+    const raw = localStorage.getItem(_RECENT_CATS_KEY) || '[]';
+    const list = migrateCategoryList(JSON.parse(raw));
+    if (raw !== JSON.stringify(list) && raw.includes('\u00B7')) localStorage.setItem(_RECENT_CATS_KEY, JSON.stringify(list));
+    return list;
+  } catch { return []; }
 }
 function _pushRecentCat(cat: string) {
   const arr = _getRecentCats().filter(c => c !== cat);
@@ -1204,7 +1210,9 @@ export function exportCsvData() {
     for (const item of items) {
       const type = item.type === 'income' ? '수입' : '지출';
       const memo = (item.memo || '').replace(/"/g, '""');
-      rows.push(`${dk},${dow},${type},${item.category || ''},${item.amount},"${memo}",${item.tag || ''}`);
+      // 분류 이름에 쉼표가 들어가므로(예: 운동, 헬스) 따옴표로 감싼다
+      const cat = String(item.category || '').replace(/"/g, '""');
+      rows.push(`${dk},${dow},${type},"${cat}",${item.amount},"${memo}",${item.tag || ''}`);
     }
   }
   const a = document.createElement('a');
@@ -1298,6 +1306,7 @@ export function importData(e) {
       if (!Array.isArray(imported.badges)) imported.badges = [];
       if (typeof imported.streak !== 'object' || imported.streak === null || Array.isArray(imported.streak)) imported.streak = { count: 0, lastDate: '' };
       Object.assign(state, imported);
+      migrateCategoryNames(state);
       save();
       renderModule.renderAll();
       showBadge('가져오기 완료');
@@ -1405,7 +1414,7 @@ export async function refreshHomeInsight(force = false) {
     try {
       const cached = JSON.parse(localStorage.getItem(_INSIGHT_CACHE_KEY) || 'null');
       if (cached && Date.now() - cached.ts < _INSIGHT_TTL) {
-        const rendered = `<div class="ai-content">${cached.html}</div>`;
+        const rendered = `<div class="ai-content">${replaceOldCategoryNames(cached.html)}</div>`;
         content.innerHTML = rendered;
         const fullContent = document.getElementById('ai-insight-full-content');
         if (fullContent) fullContent.innerHTML = rendered;
@@ -2047,6 +2056,7 @@ export async function joinHouseholdUI() {
     if (data === null) { toast('이 코드로 찾은 가계가 없어요. 다시 확인해 주세요'); return; }
     if (Object.keys(data).length > 0) {
       Object.assign(state, data);
+      migrateCategoryNames(state);
       renderModule.renderAll();
     }
     showBadge('가계에 참여했어요');

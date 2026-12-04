@@ -33,7 +33,7 @@ const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(pref
 const $ = (id: string) => document.getElementById(id);
 const uid = () => safe(() => localStorage.getItem('cashflow_uid') || 'local', 'local');
 
-function context(): R.RingContext {
+export function ringContext(): R.RingContext {
   return R.makeRingContext({
     growth: safe(getGrowth, null),
     health: safe(getHealth, null),
@@ -94,7 +94,8 @@ function legendRow(r: R.Ring): string {
   </button></li>`;
 }
 
-function weekStrip(week: R.WeekDay[]): string {
+/** 작은 링 일곱 개 (주간 잘살자 시트도 같이 쓴다) */
+export function weekStrip(week: R.WeekDay[]): string {
   return `<ol class="rg-week" aria-label="이번 주 링">${week.map((d) => {
     const label = `${D.label(d.date)}${d.rings ? `, ${d.rings.allClosed ? '세 링 모두 채움' : `공부 ${pct(d.rings.growth)}, 돈 기록 ${pct(d.rings.money)}, 몸 ${pct(d.rings.health)}`}` : ', 아직 오지 않은 날'}`;
     const fig = d.rings
@@ -131,7 +132,7 @@ function celebrate(day: R.DayRings) {
 export function renderRings() {
   const el = $('hub-rings');
   if (!el) return;
-  const ctx = context();
+  const ctx = ringContext();
   const tk = D.today();
   const day = R.dayRings(ctx, tk);
   const week = safe(() => R.weekRings(ctx, tk), []);
@@ -215,7 +216,7 @@ function partRow(p: R.RingPart): string {
 function paintSheet() {
   const body = $('rg-sheet-body');
   if (!body) return;
-  const day = lastDay || R.dayRings(context(), D.today());
+  const day = lastDay || R.dayRings(ringContext(), D.today());
   const r = day[sheetKey];
   document.querySelectorAll<HTMLElement>(`#${SHEET} [data-rg-tab]`).forEach((b) => {
     const on = b.dataset.rgTab === sheetKey;
@@ -239,7 +240,7 @@ function paintSheet() {
 
 export function openRingSheet(key: R.RingKey | 'first') {
   ensureSheet();
-  const day = lastDay || R.dayRings(context(), D.today());
+  const day = lastDay || R.dayRings(ringContext(), D.today());
   sheetKey = key === 'first' ? (R.RING_ORDER.find((k) => !day[k].closed) || 'growth') : key;
   paintSheet();
   openSheet(SHEET);
@@ -331,7 +332,7 @@ function ensureShare() {
 }
 
 async function paintShare() {
-  const ctx = context();
+  const ctx = ringContext();
   const tk = D.today();
   const day = R.dayRings(ctx, tk);
   const on = showAmounts();

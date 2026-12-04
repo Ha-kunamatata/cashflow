@@ -44,7 +44,7 @@ export interface YearReview {
   } | null;
 }
 
-const PLACE_SKIP = new Set(['대중교통', '택시', '주유', '주차', '공과금', '관리비', '인터넷·통신', '보험', '세금']);
+const PLACE_SKIP = new Set(['대중교통', '택시', '주유', '주차', '공과금', '관리비', '인터넷, 통신', '보험', '세금']);
 const pad = (n: number) => String(n).padStart(2, '0');
 
 function addDay(s: string) {
