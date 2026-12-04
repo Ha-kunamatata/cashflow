@@ -6,7 +6,9 @@ import './growth.css';
 import * as D from '../health/date';
 import * as A from './analytics';
 import * as V from './view';
-import { emptyGrowth, normalizeGrowth, hasContent, uid as newId, type Book, type GrowthData } from './model';
+import * as S from './scores';
+import * as C from './cards';
+import { emptyGrowth, normalizeGrowth, hasContent, uid as newId, type Book, type Grade, type GrowthData } from './model';
 import { createDocStore } from '../docStore';
 import { registerSpace, setSpace } from '../space';
 import { getHealth } from '../health/store';
@@ -43,6 +45,12 @@ const ui: V.UIState = {
   bookFilter: 'reading',
   addSubject: false,
   recordLimit: 14,
+  recView: 'study',
+  cardQuery: '',
+  cardSubject: '',
+  cardFormSubject: null,
+  scoresOpen: null,
+  review: null,
 };
 
 let loggedIn = false;
@@ -167,6 +175,14 @@ function render() {
   const root = $('growth-root');
   if (!root || !isOpen()) { syncTick(); return; }
   const data = g();
+  const r = ui.review;
+  if (r) {
+    // 다른 기기에서 지운 카드는 건너뛴다
+    while (r.i < r.ids.length && !data.cards.some((c) => c.id === r.ids[r.i])) r.i++;
+    root.innerHTML = V.viewReview(data, r, D.today());
+    syncTick();
+    return;
+  }
   const views: Record<V.Tab, () => string> = {
     today: () => V.viewToday(data, ui, getTimer()),
     records: () => V.viewRecords(data, ui),
@@ -196,6 +212,7 @@ function setTab(tab: V.Tab) {
   ui.editingGoal = null;
   ui.bookForm = false;
   ui.addSubject = false;
+  ui.review = null;
   render();
   const root = $('growth-root');
   if (root) { root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter'); }
@@ -462,19 +479,83 @@ function onClick(e: Event) {
       undoable(() => { data.books = data.books.filter((y) => y.id !== id); }, `${q(b.title)} 지웠어요`);
       break;
     }
+    case 'rec-view': ui.recView = t.dataset.v as V.UIState['recView']; render(); break;
+    case 'cards-view': ui.recView = 'cards'; setTab('records'); break;
+    case 'scores-open': ui.scoresOpen = ui.scoresOpen === id ? null : id; render(); break;
+    case 'score-del': {
+      const x = data.goals.find((y) => y.id === t.dataset.goal);
+      if (!x?.scores) break;
+      undoable(() => {
+        x.scores = (x.scores || []).filter((s) => s.id !== id);
+        if (!x.scores.length) delete x.scores;
+      }, '점수를 지웠어요');
+      break;
+    }
+    case 'card-del': {
+      undoable(() => { data.cards = data.cards.filter((c) => c.id !== id); }, '카드를 지웠어요');
+      break;
+    }
+    case 'review-start': {
+      const sub = t.dataset.subject;
+      const ids = C.dueCards(data.cards, D.today())
+        .filter((c) => sub == null || (sub === '-' ? c.subjectId == null : c.subjectId === sub))
+        .map((c) => c.id);
+      if (!ids.length) { toast('오늘 복습할 카드가 없어요'); break; }
+      ui.review = { ids, i: 0, shown: false, counts: { again: 0, hard: 0, good: 0 } };
+      render();
+      window.scrollTo({ top: 0 });
+      break;
+    }
+    case 'review-flip': if (ui.review && !ui.review.shown) { ui.review.shown = true; render(); } break;
+    case 'review-grade': gradeCurrent(t.dataset.v as Grade); break;
+    case 'review-end': ui.review = null; render(); window.scrollTo({ top: 0 }); break;
     case 'export': exportData(); break;
     case 'reset':
-      if (confirm('성장 기록(공부, 할 일, 목표, 책, 회고)을 모두 지울까요? 자금, 건강 데이터는 그대로예요.')) {
+      if (confirm('성장 기록(공부, 할 일, 목표, 점수, 복습 카드, 책, 회고)을 모두 지울까요? 자금, 건강 데이터는 그대로예요.')) {
         undoable(() => { store.replace(emptyGrowth()); }, '성장 기록을 모두 지웠어요');
       }
       break;
   }
 }
 
+function gradeCurrent(v: Grade) {
+  const r = ui.review;
+  if (!r || !r.shown || r.i >= r.ids.length) return;
+  const data = g();
+  const k = data.cards.findIndex((c) => c.id === r.ids[r.i]);
+  if (k < 0) return;
+  data.cards[k] = C.grade(data.cards[k], v, D.today());
+  r.counts[v]++;
+  r.i++;
+  r.shown = false;
+  vibrate(r.i >= r.ids.length ? [20, 40, 20] : 6);
+  commit();
+}
+
+function refreshCardList() {
+  const el = $('gr-card-list');
+  if (el) el.innerHTML = V.cardList(g(), ui, D.today());
+}
+
+function onInput(e: Event) {
+  const t = e.target as HTMLInputElement;
+  if (t.dataset.gact === 'card-search') { ui.cardQuery = t.value; refreshCardList(); }
+}
+
+function onKey(e: KeyboardEvent) {
+  const r = ui.review;
+  if (!r || !isOpen() || r.i >= r.ids.length || e.metaKey || e.ctrlKey || e.altKey) return;
+  if ((e.target as HTMLElement).closest('input, textarea, select')) return;
+  if (!r.shown && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); r.shown = true; render(); return; }
+  const v = ({ 1: 'again', 2: 'hard', 3: 'good' } as Record<string, Grade>)[e.key];
+  if (r.shown && v) { e.preventDefault(); gradeCurrent(v); }
+}
+
 function onChange(e: Event) {
   const t = e.target as HTMLInputElement;
   const data = g();
   switch (t.dataset.gact) {
+    case 'card-subject': ui.cardSubject = t.value; refreshCardList(); break;
     case 'subject-rename': {
       const s = data.subjects.find((y) => y.id === t.dataset.id);
       const name = t.value.trim().slice(0, 20);
@@ -561,13 +642,49 @@ function onSubmit(e: Event) {
       if (subjectId === '__new') subjectId = newSubject(name.slice(0, 20)).id;
       const kind = (text('kind') || 'custom') as 'exam' | 'hours' | 'custom';
       if (kind === 'hours' && !hours) return toast('목표 공부 시간을 입력해 주세요');
+      const pass = numOf(fd.get('pass'));
+      const maxIn = numOf(fd.get('max'));
+      const max = maxIn && maxIn > 0 ? maxIn : 100;
+      if (pass != null && (pass < 0 || pass > max)) return toast(`합격선은 0~${V.pts(max)}점 사이로 입력해 주세요`);
       const editing = data.goals.find((y) => y.id === ui.editingGoal);
       const patch = { kind, name, date, targetHours: hours && hours > 0 ? hours : null, subjectId };
+      const target = editing || { id: newId(), ...patch, createdOn: D.today(), status: 'active' as const, closedOn: null, steps: [] };
       if (editing) Object.assign(editing, patch);
-      else data.goals.push({ id: newId(), ...patch, createdOn: D.today(), status: 'active', closedOn: null, steps: [] });
+      else data.goals.push(target);
+      if (pass != null) target.passScore = pass; else delete target.passScore;
+      if (max !== 100) target.maxScore = max; else delete target.maxScore;
       ui.goalForm = false;
       ui.editingGoal = null;
       commit(editing ? '목표를 고쳤어요' : `'${name}' 목표를 추가했어요`);
+      break;
+    }
+    case 'score': {
+      const x = data.goals.find((y) => y.id === form.dataset.goal);
+      if (!x) return;
+      const score = numOf(fd.get('score'));
+      const maxIn = numOf(fd.get('max'));
+      const max = maxIn && maxIn > 0 ? maxIn : null;
+      const top = max ?? S.goalMax(x);
+      if (score == null || score < 0) return toast('점수를 입력해 주세요');
+      if (score > top) return toast(`만점 ${V.pts(top)}점보다 클 수 없어요`);
+      const date = text('date') || D.today();
+      if (date > D.today()) return toast('오늘 이후 날짜는 넣을 수 없어요');
+      const note = text('note').slice(0, 60);
+      (document.activeElement as HTMLElement | null)?.blur();
+      undoable(() => {
+        (x.scores ||= []).push({ id: newId(), date, score, ...(max != null && max !== S.goalMax(x) ? { max } : {}), ...(note ? { note } : {}) });
+        x.scores.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      }, `${V.pts(score)}점을 넣었어요`);
+      break;
+    }
+    case 'card': {
+      const front = text('front').slice(0, 500);
+      if (!front) return toast('문제나 개념을 입력해 주세요');
+      const subjectId = text('subject') || null;
+      data.cards.push(C.newCard(newId(), front, text('back').slice(0, 1000), subjectId, D.today()));
+      ui.cardFormSubject = subjectId;
+      commit('카드를 만들었어요. 오늘 복습에 들어가요');
+      requestAnimationFrame(() => (document.querySelector('[data-gform="card"] [name="front"]') as HTMLTextAreaElement | null)?.focus());
       break;
     }
     case 'profile': {
@@ -631,6 +748,8 @@ export function initGrowth() {
   const page = $('page-growth');
   page?.addEventListener('change', onChange);
   page?.addEventListener('submit', onSubmit);
+  page?.addEventListener('input', onInput);
+  document.addEventListener('keydown', onKey);
   // 동기화 상태 문구만 바꾼다 (화면 전체를 다시 그리면 입력 중인 폼이 지워진다)
   document.addEventListener('growth:sync', () => { const el = $('gr-sync'); if (el) el.textContent = syncText(); });
   // 공간을 오갈 때 타이머 갱신을 켜고 끈다
