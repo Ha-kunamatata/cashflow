@@ -627,33 +627,6 @@ export function viewBooks(g: GrowthData, ui: UIState) {
     </section>`;
 }
 
-// ═════════ 자금 홈 위젯 ═════════
-
-export function homeWidget(g: GrowthData) {
-  const t = D.today();
-  const min = A.minutesOn(g, t);
-  const st = A.streak(g, t);
-  const next = g.goals.filter((x) => x.status === 'active' && x.date && x.date >= t).sort((a, b) => (a.date! < b.date! ? -1 : 1))[0];
-  const book = g.books.find((b) => b.status === 'reading');
-  const due = C.reviewQueue(g, t).length;
-  if (!hasAny(g)) return '';
-  return `
-    <button class="hl-home-widget gr-home-widget" data-gact="open-growth" aria-label="성장으로 이동">
-      ${ring(Math.min(1, min / g.profile.dailyMin), 52, 6, { label: icon('cap'), cls: 'gr-ring' })}
-      <span class="txt">
-        <span class="ttl">오늘의 성장</span>
-        <span class="row">공부 ${fm(min)} / ${fm(g.profile.dailyMin)}${st.current ? `, 연속 ${st.current}일` : ''}</span>
-        <span class="row">${next ? `${esc(next.name)} ${dday(next.date!, t)}` : book ? `${esc(book.title)} ${book.totalPages ? pct(book.page / book.totalPages) : `${book.page}쪽`}` : '오늘 할 공부를 정해 보세요'}</span>
-        ${due ? `<span class="row gr-w-due">복습 카드 ${due}장이 기다려요</span>` : ''}
-      </span>
-      <span class="go">${icon('right')}</span>
-    </button>`;
-}
-
-function hasAny(g: GrowthData) {
-  return g.subjects.length > 0 || Object.keys(g.sessions).length > 0 || g.goals.length > 0 || g.books.length > 0 || g.cards.length > 0;
-}
-
 // ═════════ 모의고사 점수 ═════════
 
 /** 점수 표시: 소수 한 자리까지, .0은 뺀다 */

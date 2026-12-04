@@ -13,7 +13,7 @@ body.light-theme {
   --gr-text: #5a3fc4;
   --gr-0: #6b4fd8; --gr-1: #2563eb; --gr-2: #0d9488; --gr-3: #d97706; --gr-4: #db2777; --gr-5: #65a30d;
 }
-#page-growth, .gr-home-widget, #growth-nav {
+#page-growth, #growth-nav {
   --hl-s1: var(--gr);
   --hl-soft: var(--gr-soft);
   --accent2: var(--gr-text);
@@ -196,11 +196,6 @@ details.hl-card.gr-past summary { padding: 2px 0; }
 .gr-stars button.on .hl-i { fill: currentColor; }
 .gr-stars .hl-i { width: 22px; height: 22px; }
 
-/* 자금 홈 위젯 */
-#home-growth-widget:empty { display: none; }
-#home-growth-widget { margin-bottom: 10px; }
-.gr-home-widget:hover { border-color: var(--gr); }
-
 @media (max-width: 380px) {
   .gr-summary { gap: 12px; }
 }
@@ -302,7 +297,6 @@ details.hl-card.gr-past summary { padding: 2px 0; }
 .gr-cards .tx small { font-size: 13px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gr-cards .meta { display: flex; align-items: center; font-size: 12px; color: var(--text3); margin-top: 2px; }
 .gr-cards .meta em { font-style: normal; color: var(--gr-text); font-weight: 700; margin-left: .25em; }
-.gr-home-widget .gr-w-due { color: var(--gr-text); font-weight: 700; }
 
 /* 반복 할 일 */
 .gr-plan-form.wrap { flex-wrap: wrap; }

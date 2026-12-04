@@ -92,17 +92,12 @@
   <div class="home-grid">
     <div class="home-main">
 
-      <!-- ── 이번 주 날짜 스트립 ── -->
-      <div id="home-week-strip" style="margin-bottom:10px"></div>
-
-      <div id="home-yr-banner"></div>
-
-      <!-- ── 결산 (주간, 월간) 진입 ── -->
+      <!-- ── 지금체 대시보드: 오늘 할 일 + 智金體 공간 카드 (money/dash.ts) ── -->
+      <div id="home-dash"></div>
+      <!-- 주간, 월간 결산 진입점 (결산 화면이 채운다) -->
       <div id="home-review-entry"></div>
 
-      <!-- ── 오늘의 건강 위젯 (건강 공간 요약) ── -->
-      <div id="home-health-widget"></div>
-      <div id="home-growth-widget"></div>
+      <div id="home-yr-banner"></div>
 
       <!-- ── 잔고 히어로 카드 ── -->
       <div class="balance-card" id="btn-open-balance">
@@ -132,17 +127,6 @@
 
         <!-- 인사이트 텍스트 -->
         <div id="balance-insight" class="balance-insight-text"></div>
-
-        <!-- 이번달 수입/지출/저축률 3분할 -->
-        <div id="hero-month-stats" class="hero-month-stats">
-          <div class="hero-stats-row" id="hero-stats-skeleton">
-            <div class="hero-stat-item"><div class="skel-line" style="width:56px;height:10px;margin-bottom:5px"></div><div class="skel-line" style="width:72px;height:16px;margin-bottom:0"></div></div>
-            <div class="hero-stat-sep"></div>
-            <div class="hero-stat-item"><div class="skel-line" style="width:56px;height:10px;margin-bottom:5px"></div><div class="skel-line" style="width:72px;height:16px;margin-bottom:0"></div></div>
-            <div class="hero-stat-sep"></div>
-            <div class="hero-stat-item"><div class="skel-line" style="width:40px;height:10px;margin-bottom:5px"></div><div class="skel-line" style="width:44px;height:16px;margin-bottom:0"></div></div>
-          </div>
-        </div>
 
         <!-- 경고 -->
         <div class="balance-warning" id="balance-warning" style="display:none">
