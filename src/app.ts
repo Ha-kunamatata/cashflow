@@ -8,6 +8,8 @@ import type { Entry } from './types';
 import './styles/style.css';
 import { isBalanceHidden, setBalanceHidden } from './balanceMask';
 import { initHealth, onHealthLogin, onHealthLogout, quickWater, openWeightEntry } from './health';
+import { initGrowth, onGrowthLogin, onGrowthLogout } from './growth';
+import { initSpaces, restoreSpace } from './space';
 import './styles/theme.css';
 import { hasGeminiKey } from './ai';
 import { icon, catIcon } from './money/icons';
@@ -672,8 +674,10 @@ function _cloudComparable(obj): string {
 // 유효한지 확인한다.
 let authGeneration = 0;
 
-// 건강 공간 이벤트 바인딩 (로그인 전 1회)
+// 건강, 성장 공간 이벤트 바인딩 (로그인 전 1회)
+initSpaces();
 initHealth();
+initGrowth();
 
 // 지난번에 로그인했던 기기면 저장된 데이터로 바로 시작
 {
@@ -691,6 +695,8 @@ initHealth();
     syncLedgerToBalance();
     applyTheme();
     onHealthLogin(cachedUid);
+    onGrowthLogin(cachedUid);
+    restoreSpace();
     renderAll();
     _showAppShell();
     _runLaunchAction();
@@ -705,6 +711,8 @@ initAuth(
     const wasShown = _shellShown;
     _showAppShell();
     onHealthLogin(user.uid);
+    onGrowthLogin(user.uid);
+    restoreSpace();
     _runLaunchAction();
 
     // 아바타
@@ -808,6 +816,7 @@ initAuth(
   () => {
     authGeneration++; // 진행 중이던 로그인 콜백이 있다면 이후 결과를 폐기시킴
     onHealthLogout();
+    onGrowthLogout();
     // 로그아웃
     _shellShown = false;
     document.body.classList.remove('booting');
@@ -1262,6 +1271,7 @@ document.getElementById('btn-delete-account')?.addEventListener('click', async (
   // 삭제 도중 자동 저장이 데이터를 되살리지 않도록 동기화를 먼저 멈춘다
   window.firebaseReady = false;
   onHealthLogout();
+  onGrowthLogout();
   const result = await deleteAccount();
   if (result === 'deleted') {
     alert('계정과 데이터가 삭제됐어요. 이용해 주셔서 감사합니다.');

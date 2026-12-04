@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════
 // health/index.ts — 잘살자 '건강' 공간
-//  · 자금 ⇄ 건강 공간 전환, 건강 하단 탭, 이벤트 처리
+//  · 건강 하단 탭, 이벤트 처리 (공간 전환은 space.ts)
 //  · 데이터는 계정별 Firestore 문서(users/{uid}/data/health)와 실시간 동기화
 // ════════════════════════════════════════════════════════
 import './health.css';
@@ -12,9 +12,7 @@ import { weightChart, completionChart, type Bar } from './charts';
 import * as V from './view';
 import { linkInsights, type LinkInsight } from '../insights';
 import { state as moneyState } from '../state';
-
-type Space = 'money' | 'health';
-const SPACE_KEY = 'lifemgr_space';
+import { registerSpace, setSpace, resetSpaces } from '../space';
 
 const ui: V.UIState = {
   tab: 'today',
@@ -172,41 +170,6 @@ function setTab(tab: V.Tab) {
   window.scrollTo({ top: 0 });
 }
 
-// ---------- space ----------
-function applySpaceUI(space: Space) {
-  document.body.classList.toggle('space-health', space === 'health');
-  document.querySelectorAll<HTMLElement>('[data-space]').forEach((b) => {
-    const on = b.dataset.space === space;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', String(on));
-  });
-  const nav = $('health-nav');
-  if (nav) nav.style.display = loggedIn && space === 'health' ? 'flex' : 'none';
-}
-
-export function setSpace(space: Space) {
-  try { localStorage.setItem(SPACE_KEY, space); } catch { /* 저장 불가 */ }
-  applySpaceUI(space);
-  if (space === 'health') {
-    document.querySelectorAll('.page').forEach((p) => p.classList.remove('active', 'nav-right', 'nav-left'));
-    $('page-health')?.classList.add('active');
-    setTab(ui.tab);
-  } else {
-    $('page-health')?.classList.remove('active');
-    // 자금 공간에서 마지막으로 보던 탭(없으면 홈)으로 복귀
-    const btn = (document.querySelector('#bottom-nav .nav-btn.active') || document.querySelector('#bottom-nav .nav-btn[data-page="home"]')) as HTMLElement | null;
-    btn?.click();
-  }
-}
-
-/** 자금 화면으로 이동하는 내비게이션이 일어나면 건강 공간을 빠져나온다 (ui.ts navigate에서 호출) */
-export function exitHealthSpace() {
-  if (!document.body.classList.contains('space-health')) return;
-  try { localStorage.setItem(SPACE_KEY, 'money'); } catch { /* 저장 불가 */ }
-  applySpaceUI('money');
-  $('page-health')?.classList.remove('active');
-}
-
 // ---------- 로그인 연동 ----------
 export function onHealthLogin(uid: string) {
   loggedIn = true;
@@ -215,10 +178,6 @@ export function onHealthLogin(uid: string) {
     render();
     if (reason === 'sync') toast('다른 기기의 건강 기록을 반영했어요');
   });
-  let saved: Space = 'money';
-  try { saved = (localStorage.getItem(SPACE_KEY) as Space) || 'money'; } catch { /* 저장 불가 */ }
-  if (saved === 'health') setSpace('health');
-  else applySpaceUI('money');
   render();
 }
 
@@ -261,10 +220,7 @@ export function openWeightEntry() {
 export function onHealthLogout() {
   loggedIn = false;
   stopHealthSession();
-  document.body.classList.remove('space-health');
-  $('page-health')?.classList.remove('active');
-  const nav = $('health-nav');
-  if (nav) nav.style.display = 'none';
+  resetSpaces();
   renderHomeWidget();
 }
 
@@ -295,8 +251,6 @@ const roundTo = (v: number, step: number) => +v.toFixed((String(step).split('.')
 // ---------- events ----------
 function onClick(e: Event) {
   const target = e.target as HTMLElement;
-  const sw = target.closest<HTMLElement>('[data-space]');
-  if (sw) { setSpace(sw.dataset.space as Space); return; }
   const tabBtn = target.closest<HTMLElement>('[data-htab]');
   if (tabBtn) { setTab(tabBtn.dataset.htab as V.Tab); return; }
   const t = target.closest<HTMLElement>('[data-hact]');
@@ -551,15 +505,17 @@ async function importData(file?: File) {
 
 // ---------- init ----------
 export function initHealth() {
+  registerSpace('health', { page: 'page-health', nav: 'health-nav', enter: () => setTab(ui.tab) });
   document.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
-    if (t.closest('#page-health, #health-nav, #home-health-widget, .space-switch')) onClick(e);
+    if (t.closest('#page-health, #health-nav, #home-health-widget')) onClick(e);
   });
   const page = $('page-health');
   page?.addEventListener('input', onInput);
   page?.addEventListener('change', onChange);
   page?.addEventListener('submit', onSubmit);
-  document.addEventListener('health:sync', () => { if (ui.tab === 'goals') render(); });
+  // 동기화 상태 문구만 바꾼다 (화면 전체를 다시 그리면 입력 중인 목표 폼이 지워진다)
+  document.addEventListener('health:sync', () => { const el = $('hl-sync'); if (el) el.textContent = syncText(); });
 
   let resizeT: ReturnType<typeof setTimeout> | null = null;
   window.addEventListener('resize', () => {

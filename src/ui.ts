@@ -12,7 +12,7 @@ import { getGeminiKey, setGeminiKey, hasGeminiKey, getHomeInsight, getLedgerAnal
 import { ASSET_TYPES, ASSET_PURPOSES, PURPOSE_COLORS } from './assets';
 import { setMonthBudget, getMonthBudget, getMonthActual } from './budget';
 import { computeStreak } from './streak';
-import { exitHealthSpace } from './health';
+import { exitAltSpace } from './space';
 import { icon, catIcon, subIcon, groupIcon } from './money/icons';
 import { classify, learnHistory, merchantKey } from './bankImport';
 
@@ -113,7 +113,7 @@ function renderSectionSwitch(page: string, pageEl: HTMLElement) {
 }
 
 export function navigate(page, _btn?) {
-  exitHealthSpace(); // 자금 화면으로 이동하면 건강 공간에서 빠져나온다
+  exitAltSpace(); // 자금 화면으로 이동하면 건강, 성장 공간에서 빠져나온다
   if (!PAGE_MAP[page]) page = 'home';
   const prevIdx = groupOf(_curNavPage);
   const nextIdx = groupOf(page);

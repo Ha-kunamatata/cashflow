@@ -119,35 +119,36 @@ export function startSync(callback: (data: unknown) => void): void {
   });
 }
 
-// ── 건강 데이터 ───────────────────────────────────────
-// 가계 공유 중이어도 건강 기록은 공유하지 않는다: 항상 본인 문서(users/{uid}/data/health)에 저장.
+// ── 개인 문서 (건강, 성장) ─────────────────────────────
+// 가계 공유 중이어도 건강, 성장 기록은 공유하지 않는다: 항상 본인 문서(users/{uid}/data/{name})에 저장.
 // 기존 규칙 match /users/{uid}/data/{doc} 로 본인만 읽고 쓸 수 있다.
-function healthRef(): DocumentReference | null {
+export type PersonalDoc = 'health' | 'growth';
+function personalRef(name: PersonalDoc): DocumentReference | null {
   const user = auth.currentUser;
-  return user ? doc(db, 'users', user.uid, 'data', 'health') : null;
+  return user ? doc(db, 'users', user.uid, 'data', name) : null;
 }
 
-export async function saveHealthToFirebase(data: unknown): Promise<boolean> {
-  const ref = healthRef();
+export async function savePersonalDoc(name: PersonalDoc, data: unknown): Promise<boolean> {
+  const ref = personalRef(name);
   if (!ref) return true;
   try {
     // Firestore는 undefined 값을 거부하므로 JSON 왕복으로 제거
     await setDoc(ref, JSON.parse(JSON.stringify(data)) as Record<string, unknown>);
     return true;
   } catch (e) {
-    console.warn('건강 데이터 저장 실패:', e);
+    console.warn(`${name} 데이터 저장 실패:`, e);
     return false;
   }
 }
 
-/** 건강 문서 실시간 구독. 콜백의 exists=false면 클라우드에 아직 문서가 없음 */
-export function watchHealth(cb: (data: unknown, exists: boolean) => void): () => void {
-  const ref = healthRef();
+/** 개인 문서 실시간 구독. 콜백의 exists=false면 클라우드에 아직 문서가 없음 */
+export function watchPersonalDoc(name: PersonalDoc, cb: (data: unknown, exists: boolean) => void): () => void {
+  const ref = personalRef(name);
   if (!ref) return () => {};
   return onSnapshot(ref, (snap) => {
     if (snap.metadata.hasPendingWrites) return; // 내 기기에서 보낸 쓰기의 메아리
     cb(snap.exists() ? snap.data() : null, snap.exists());
-  }, (e) => console.warn('건강 동기화 오류:', e));
+  }, (e) => console.warn(`${name} 동기화 오류:`, e));
 }
 
 export async function publishSharedGoal(code: string, goalSnapshot: unknown): Promise<boolean> {
@@ -317,6 +318,7 @@ export async function deleteAccount(): Promise<DeleteAccountResult> {
 
     await deleteDoc(doc(db, 'users', user.uid, 'data', 'main'));
     await deleteDoc(doc(db, 'users', user.uid, 'data', 'health'));
+    await deleteDoc(doc(db, 'users', user.uid, 'data', 'growth'));
 
     await deleteUser(user);
     try { localStorage.clear(); } catch { /* 저장소 접근 불가 */ }
