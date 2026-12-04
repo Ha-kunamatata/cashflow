@@ -109,6 +109,18 @@ describe('findNewRecurring', () => {
     expect(findNewRecurring(l, [salary], today)).toHaveLength(0);
   });
 
+  it('reads the whole year and tolerates an old price change', () => {
+    const l: LedgerData = {};
+    noise(l);
+    for (let m = 1; m <= 11; m++) {
+      const mm = String(m).padStart(2, '0');
+      add(l, `2026-${mm}-20`, { memo: 'KT 인터넷', amount: m <= 5 ? 33000 : 38500, category: '인터넷·통신' });
+    }
+    const t = findNewRecurring(l, [], today).find((x) => x.name === 'KT 인터넷')!;
+    expect(t.months).toBe(11);
+    expect(t.amount).toBe(38500);
+  });
+
   it('handles payments that slide across month end', () => {
     const l: LedgerData = {};
     for (const dk of ['2026-08-31', '2026-10-01', '2026-10-31', '2026-11-30']) add(l, dk, { memo: '어머니 용돈', amount: 300000, category: '이체' });

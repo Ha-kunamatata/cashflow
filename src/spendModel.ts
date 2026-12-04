@@ -29,10 +29,27 @@ export interface SpendModel {
   billPool: Record<string, number[]>;
   /** 최근 6주 수준이 바뀌어 옮긴 비율 (0이면 그대로, 0.3이면 30% 올림) */
   shift?: number;
+  /** 1년에 한두 번 나가는 큰 지출을 하루로 나눈 몫 (daily 안에 포함) */
+  lumpy?: number;
+  /** 은행 내역에서 찾은 카드값 흐름 (예측에 결제일마다 넣는다) */
+  billStreams?: BillStream[];
   /** 서서히 늘거나 주는 추세로 옮긴 비율 */
   trend?: number;
   /** 한 달 앞 수준 예측의 로그 오차 폭 (있으면 levelPool 대신 로그정규로 뽑는다) */
   levelSigma?: number;
+}
+
+export interface BillStream { id: string; name: string; day: number; amount: number; lastPaid: string }
+
+const CARD_ISSUER = /(신한|삼성|현대|국민|KB|롯데|하나|우리|BC|비씨|NH|농협|씨티|카카오뱅크|토스)\s*카드/i;
+/** 카드값 결제로 보이는 출금이면 카드사 이름 (아니면 null) */
+export function cardPaymentIssuer(it: LedgerItem): string | null {
+  const memo = String(it.memo || '');
+  if (it.category !== '이체' && it.category !== '카드대금') return null;
+  const m = memo.toUpperCase().match(CARD_ISSUER);
+  if (m) return `${m[1].replace('비씨', 'BC').replace('KB', '국민')}카드`;
+  if (/카드\s*(대금|결제)/.test(memo) || it.category === '카드대금') return '카드';
+  return null;
 }
 
 const DAY = 86400000;
@@ -87,7 +104,8 @@ export function buildSpendModel(
   today: Date,
   opts: { lookback?: number; cardData?: Record<string, Record<string, number>> } = {},
 ): SpendModel {
-  const lookback = opts.lookback ?? 180;
+  // 올린 내역 1년치를 다 본다: 수준은 최근 6개월로, 흔들림과 추세는 1년으로
+  const lookback = opts.lookback ?? 365;
   const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const end = new Date(t0.getTime() - DAY); // 어제까지 (오늘은 아직 진행 중)
   const empty: SpendModel = { ok: false, days: 0, months: 0, daily: 0, weekday: [1, 1, 1, 1, 1, 1, 1], cardMonthly: {}, cardBill: {}, pool: [[], [], [], [], [], [], []], levelPool: [], billPool: {} };
@@ -109,9 +127,21 @@ export function buildSpendModel(
   const days = Math.round((end.getTime() - start.getTime()) / DAY) + 1;
   if (days < 28) return { ...empty, days };
 
+  // 1년에 한두 번 나가는 큰 지출 (보험료, 세금, 가전 등): 하루 생활비 흐름과 따로 센다.
+  // 먼저 기간 전체의 하루 평균을 보고 그 6배(최소 20만원) 넘는 한 건을 '큰 지출'로 본다.
+  let rawSum = 0;
+  for (const [dk, items] of Object.entries(ledger || {})) {
+    if (dk < key(start) || dk > endKey) continue;
+    for (const it of items || []) if (isVariable(it, isFixed)) rawSum += Number(it.amount) || 0;
+  }
+  const bigLine = Math.max(200000, (rawSum / days) * 6);
+  const isBig = (it: LedgerItem) => (Number(it.amount) || 0) >= bigLine;
+
   const byDay: number[] = [];
+  const bigDay: number[] = []; // 그날 큰 지출 (시뮬레이션에서 다시 섞어 뽑는다)
   const wdOf: number[] = [];
   const monthTotal = new Map<string, number>();
+  const monthBig = new Map<string, number>();
   const monthCard = new Map<string, Map<string, number>>();
   const monthDays = new Map<string, number>();
   for (let i = 0; i < days; i++) {
@@ -120,8 +150,10 @@ export function buildSpendModel(
     const mk = dk.slice(0, 7);
     monthDays.set(mk, (monthDays.get(mk) || 0) + 1);
     let sum = 0;
+    let big = 0;
     for (const it of ledger[dk] || []) {
       if (!isVariable(it, isFixed)) continue;
+      if (isBig(it)) { big += Number(it.amount) || 0; continue; }
       const amt = Number(it.amount) || 0;
       sum += amt;
       if (it.cardId && credit.has(it.cardId)) {
@@ -131,6 +163,8 @@ export function buildSpendModel(
       }
     }
     byDay.push(sum);
+    bigDay.push(big);
+    monthBig.set(mk, (monthBig.get(mk) || 0) + big);
     wdOf.push(d.getDay());
     monthTotal.set(mk, (monthTotal.get(mk) || 0) + sum);
   }
@@ -146,15 +180,17 @@ export function buildSpendModel(
   let levelSigma = 0;
   if (fullMonths.length >= 2) {
     const perDay = fullMonths.map((mk) => (monthTotal.get(mk) || 0) / (monthDays.get(mk) || 1));
-    const med = median(perDay);
+    const med = median(perDay.slice(-6));
     daily = med;
     if (med > 0) levelPool = perDay.map((v) => v / med);
     // 실제로 앞을 맞혀 본 오차로 흔들림을 잡는다: 각 달을 그 전 달들의 중앙값으로 예측했을 때의 비율.
     // 같은 달을 자기 자신과 비교하면 퍼짐이 작게 나와 (특히 꾸준히 늘거나 계절을 타면) 범위가 너무 좁았다.
+    // 흔들림은 큰 지출까지 넣은 달 합계로 본다 (큰 지출이 낀 달도 범위 안에 들어오게)
+    const allPerDay = fullMonths.map((mk) => ((monthTotal.get(mk) || 0) + (monthBig.get(mk) || 0)) / (monthDays.get(mk) || 1));
     const ahead: number[] = [];
-    for (let j = 1; j < perDay.length; j++) {
-      const p = median(perDay.slice(0, j));
-      if (p > 0) ahead.push(perDay[j] / p);
+    for (let j = 1; j < allPerDay.length; j++) {
+      const p = median(allPerDay.slice(0, j));
+      if (p > 0) ahead.push(allPerDay[j] / p);
     }
     // 몇 개 안 되는 비율을 그대로 뽑으면 들쭉날쭉하니, 로그 오차의 제곱평균으로 매끄러운 로그정규 폭을 만든다.
     // (치우침까지 폭에 넣고, 표본이 적은 만큼 √(1+1/k)로 넓힌다)
@@ -217,7 +253,9 @@ export function buildSpendModel(
   // 요일 비중: 관측이 적은 요일은 평균(1) 쪽으로 당긴다
   const wdSum = Array(7).fill(0), wdN = Array(7).fill(0);
   const pool: number[][] = [[], [], [], [], [], [], []];
-  byDay.forEach((v, i) => { wdSum[wdOf[i]] += v; wdN[wdOf[i]]++; pool[wdOf[i]].push(v); });
+  // 요일 비중은 평소 지출로, 뽑기 주머니는 큰 지출까지 넣은 실제 하루로 (가끔 크게 나가는 날도 그대로 나오게)
+  // 뽑기 주머니는 최근 반년 (요즘 쓰는 모습에 가깝게)
+  byDay.forEach((v, i) => { wdSum[wdOf[i]] += v; wdN[wdOf[i]]++; if (i >= days - 183) pool[wdOf[i]].push(v + bigDay[i]); });
   const K = 4;
   let weekday = wdSum.map((s, i) => {
     const raw = meanDaily > 0 && wdN[i] ? s / wdN[i] / meanDaily : 1;
@@ -225,6 +263,27 @@ export function buildSpendModel(
   });
   const wAvg = weekday.reduce((s, v) => s + v, 0) / 7;
   weekday = weekday.map((w) => w / wAvg);
+
+  // 큰 지출은 최근 1년(기록이 그보다 짧으면 그 기간, 최소 90일)에 나간 총액을 하루로 나눠 더한다
+  let lumpy = 0;
+  {
+    const yFrom = new Date(end.getTime() - 364 * DAY);
+    let first: string | null = null, total = 0, n = 0;
+    for (const [dk, items] of Object.entries(ledger || {})) {
+      if (dk < key(yFrom) || dk > endKey) continue;
+      for (const it of items || []) {
+        if (it.type !== 'expense') continue;
+        if (!first || dk < first) first = dk;
+        if (isVariable(it, isFixed) && isBig(it)) { total += Number(it.amount) || 0; n++; }
+      }
+    }
+    if (first && total > 0) {
+      const span = Math.round((end.getTime() - new Date(+first.slice(0, 4), +first.slice(5, 7) - 1, +first.slice(8, 10)).getTime()) / DAY) + 1;
+      // 한두 번 본 것만으로 앞으로도 똑같이 나간다고 보긴 이르다: n/(n+1)로 줄인다 (한 번이면 절반)
+      if (span >= 90) lumpy = (total / span) * (n / (n + 1));
+    }
+  }
+  daily += lumpy;
 
   // 신용카드: 가계부에 적힌 사용액 (생활비 안에서 카드가 차지하는 몫)
   const cardMonthly: Record<string, number> = {};
@@ -248,7 +307,53 @@ export function buildSpendModel(
     if (typed.length) { cardBill[id] = Math.round(median(typed)); billPool[id] = typed; }
   }
 
+  // 은행 내역에 찍힌 카드값 (현대카드 결제 등): 가계부엔 '이체'로 들어와 생활비에서 빠지므로
+  // 따로 모아 매달 결제일에 나갈 돈으로 넣는다. 고정 항목이나 카드 관리에서 이미 다루면 건너뛴다.
+  const billStreams: BillStream[] = [];
+  {
+    const yFrom = key(new Date(t0.getTime() - 364 * DAY));
+    const todayKey = key(t0);
+    const groups = new Map<string, { dk: string; amt: number }[]>();
+    for (const [dk, items] of Object.entries(ledger || {})) {
+      if (dk < yFrom || dk > todayKey) continue;
+      for (const it of items || []) {
+        if (it.type !== 'expense') continue;
+        const issuer = cardPaymentIssuer(it);
+        if (!issuer) continue;
+        if (!groups.has(issuer)) groups.set(issuer, []);
+        groups.get(issuer)!.push({ dk, amt: Number(it.amount) || 0 });
+      }
+    }
+    for (const [issuer, list] of groups) {
+      const byMonth = new Map<string, number>();
+      for (const x of list) byMonth.set(x.dk.slice(0, 7), (byMonth.get(x.dk.slice(0, 7)) || 0) + x.amt);
+      if (byMonth.size < 2) continue;
+      const lastDk = list.reduce((a, b) => (b.dk > a ? b.dk : a), '');
+      const age = (t0.getTime() - new Date(+lastDk.slice(0, 4), +lastDk.slice(5, 7) - 1, +lastDk.slice(8, 10)).getTime()) / DAY;
+      if (age > 45) continue; // 끊긴 카드
+      const months = [...byMonth.keys()].sort().slice(-6);
+      const amounts = months.map((m) => byMonth.get(m) || 0);
+      const amount = Math.round(median(amounts));
+      // 가장 흔한 결제일 (±2일 묶음)
+      const ds = list.map((x) => +x.dk.slice(8, 10));
+      const day = ds.slice().sort((a, b) => ds.filter((x) => Math.abs(x - b) <= 2).length - ds.filter((x) => Math.abs(x - a) <= 2).length)[0];
+      const ik = merchantKey(issuer);
+      const coveredByEntry = entries.some((e) => e.type === 'expense' && e.repeat === '매월' &&
+        (e.category === '카드' || /카드/.test(e.name || '')) &&
+        (merchantKey(e.name || '').includes(ik.replace('카드', '')) || Math.abs((Number(e.amount) || 0) - amount) <= amount * 0.35));
+      const coveredByCard = cards.some((c) => c.type !== 'debit' && ik.includes(merchantKey(c.name || '').replace('카드', '') || '#') &&
+        ((cardBill[c.id] || 0) > 0 || (cardMonthly[c.id] || 0) > 0));
+      if (coveredByEntry || coveredByCard) continue;
+      const id = `bill:${issuer}`;
+      cardBill[id] = amount;
+      billPool[id] = amounts;
+      billStreams.push({ id, name: issuer, day, amount, lastPaid: lastDk });
+    }
+  }
+
   return {
+    billStreams,
+    lumpy,
     ok: daily > 0 || Object.keys(cardBill).length > 0,
     days,
     months: Math.max(1, Math.round(days / AVG_MONTH)),

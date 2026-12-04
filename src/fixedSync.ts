@@ -60,7 +60,7 @@ function catFits(e: Entry, it: LedgerItem) {
  * 이름이 안 맞으면 수입은 ±30%와 ±5일, 지출은 ±8%와 ±3일 안에서 카테고리까지 맞아야 짝으로 본다.
  * 한 기록은 한 항목에만 쓴다 (큰 항목부터).
  */
-export function matchEntries(ledger: LedgerData, entries: Entry[], today: Date, months = 6): Map<string, Occ[]> {
+export function matchEntries(ledger: LedgerData, entries: Entry[], today: Date, months = 12): Map<string, Occ[]> {
   const from = key(new Date(today.getFullYear(), today.getMonth() - (months - 1), 1));
   const flat = flatten(ledger, from, key(today));
   const used = new Set<LedgerItem>();
@@ -132,7 +132,7 @@ export interface EndTip {
  * 실제 기록과 어긋난 고정 항목.
  *  금액: 수입은 최근 한 번, 지출은 최근 두 번이 같은 방향으로 2%(최소 1,000원) 넘게 다르고 서로는 5% 안이면
  *  날짜: 최근 두 번이 같은 날 근처(±2일)인데 등록한 날과 3일 넘게 다르면
- *  끝남: 6개월 안에 두 번 넘게 보였는데 마지막이 50일도 더 전이고, 그사이에도 가계부를 쓰고 있으면
+ *  끝남: 1년 안에 두 번 넘게 보였는데 마지막이 50일도 더 전이고, 그사이에도 가계부를 쓰고 있으면
  */
 export function reviewEntries(ledger: LedgerData, entries: Entry[], today: Date): (UpdateTip | EndTip)[] {
   const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
@@ -205,13 +205,14 @@ export interface NewTip {
 
 /**
  * 고정 항목으로 등록하지 않은 반복 수입과 지출.
- *  두 달 이상, 달마다 한 번쯤(한 달에 1.5번 이하), 비슷한 날(±5일, 말일 넘김 포함), 비슷한 금액
+ *  최근 1년 안에서 두 달 이상, 달마다 한 번쯤(한 달에 1.5번 이하), 비슷한 날(±5일, 말일 넘김 포함), 비슷한 금액
  *  (지출 ±15%, 수입 ±25%, 최소 1,000원), 마지막이 최근 45일 안 (끝난 건 빼고)
  *  신용카드로 긁은 것과 구독(따로 관리)은 뺀다
  */
 export function findNewRecurring(ledger: LedgerData, entries: Entry[], today: Date, cards: Card[] = []): NewTip[] {
   const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const from = key(new Date(t0.getFullYear(), t0.getMonth() - 5, 1));
+  // 올린 내역 1년치를 모두 본다
+  const from = key(new Date(t0.getFullYear(), t0.getMonth() - 11, 1));
   const credit = new Set(cards.filter((c) => c.type !== 'debit').map((c) => c.id));
   const matched = new Set<LedgerItem>();
   for (const occ of matchEntries(ledger, entries, t0).values()) for (const o of occ) matched.add(o.item);
@@ -231,12 +232,13 @@ export function findNewRecurring(ledger: LedgerData, entries: Entry[], today: Da
     if (months.size < 2 || list.length > months.size * 1.5) continue;
     const type = list[0].it.type;
     if (type === 'expense' && looksLikeSubscription(list[list.length - 1].it.memo || '', list[list.length - 1].it.category)) continue;
-    const sorted = list.map((f) => f.amount).sort((a, b) => a - b);
+    // 금액은 최근 6번으로 본다 (1년 사이 요금이 바뀐 건 괜찮다)
+    const sorted = list.slice(-6).map((f) => f.amount).sort((a, b) => a - b);
     const med = sorted[sorted.length >> 1];
     const tol = Math.max(1000, med * (type === 'income' ? 0.25 : 0.15));
     if (sorted.some((a) => Math.abs(a - med) > tol)) continue;
     // 날짜: 가장 흔한 날 기준 ±5일 (말일과 초순은 이어서 본다)
-    const days = list.map((f) => f.day);
+    const days = list.slice(-6).map((f) => f.day);
     const anchor = days.slice().sort((a, b) => days.filter((x) => dayDist(x, b) <= 2).length - days.filter((x) => dayDist(x, a) <= 2).length)[0];
     if (days.some((d) => dayDist(d, anchor) > 5)) continue;
     const last = list[list.length - 1];

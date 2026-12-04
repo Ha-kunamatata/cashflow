@@ -104,11 +104,10 @@ body[data-theme] #login-screen::before, body[data-theme] #login-screen::after { 
 }
 @keyframes lgIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .lg-mark {
-  width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center;
+  width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center;
   background: var(--c-accent); color: var(--c-on-accent);
   font-size: 30px; font-weight: 800; letter-spacing: -1px;
 }
-body[data-theme="warm"] .lg-mark { border-radius: 50%; }
 .lg-title { font-size: 34px; font-weight: 800; letter-spacing: -1.2px; margin-top: 28px; color: var(--c-text); }
 .lg-tag { font-size: 22px; line-height: 1.4; font-weight: 600; letter-spacing: -.5px; color: var(--c-text2); margin-top: 10px; }
 .lg-props { list-style: none; padding: 44px 0 0; margin: 0; display: flex; flex-direction: column; gap: 22px; }

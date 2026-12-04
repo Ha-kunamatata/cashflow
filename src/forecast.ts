@@ -133,6 +133,16 @@ export function buildForecast(
       }
     }
 
+    // ── 은행 내역에서 찾은 카드값 (현대카드 결제 등) ──────────
+    // 이번 달 몫을 이미 냈으면 다음 달부터
+    for (const b of est?.billStreams || []) {
+      if (effectiveDay(b.day, d.getFullYear(), d.getMonth()) !== dom) continue;
+      if (ym === curYm && b.lastPaid.slice(0, 7) === dk.slice(0, 7)) continue;
+      if (i === 0) continue; // 오늘 낼 돈은 내면 기록된다
+      expense += b.amount;
+      events.push({ name: `${b.name}값 예상`, amt: b.amount, type: 'expense', estimate: true, cardId: b.id });
+    }
+
     // ── 체크카드(가계부) ───────────────────────────────
     const ck = (state.checkData as Record<string, number>) || {};
     if (ck[dk]) {
