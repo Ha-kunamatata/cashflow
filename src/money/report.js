@@ -2,7 +2,8 @@
 // money/report.js — 통계 리포트
 // ════════════════════════════════════════════════════════
 import { yearReviewBanner, openYearReview } from './yearReview';
-import { buildYearReview } from '../yearReview';
+import { buildYearReview, reviewYearFor } from '../yearReview';
+import { openYearStory, hasStory } from '../storyView';
 import { CAT_COLORS, LEDGER_CAT_COLORS } from '../config';
 import { getMonthBudget, getMonthActual } from '../budget';
 import { computeStreak } from '../streak';
@@ -616,7 +617,8 @@ export function renderAnnualReview() {
       }
     });
     contentEl.addEventListener('click', e => {
-      if (e.target.closest('[data-annual-open]')) openYearReview(_annualReviewYear);
+      if (e.target.closest('[data-annual-story]')) openYearStory((y) => openYearReview(y));
+      else if (e.target.closest('[data-annual-open]')) openYearReview(_annualReviewYear);
     });
     _annualReviewListenerReady = true;
   }
@@ -641,6 +643,7 @@ export function renderAnnualReview() {
       <div><span>가장 많이 쓴 곳</span><b>${top ? escapeHtml(top.category) : '-'}</b></div>
       <div><span>가장 아낀 달</span><b>${m.bestMonth ? `${m.bestMonth.month}월` : '-'}</b></div>
     </div>
+    ${_annualReviewYear === reviewYearFor(now) && hasStory(now) ? `<button type="button" class="btn btn-primary ar-open ar-story" data-annual-story>${_annualReviewYear}년 결산 스토리 보기</button>` : ''}
     <button type="button" class="btn btn-ghost ar-open" data-annual-open>${_annualReviewYear}년 결산 자세히 보기</button>`;
 }
 

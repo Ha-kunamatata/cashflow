@@ -25,6 +25,7 @@ import './styles/money.css';
 import { hasGeminiKey } from './ai';
 import { icon, catIcon } from './money/icons';
 import { openYearReview } from './money/yearReview';
+import { openYearStory, hasStory } from './storyView';
 import { openSubsSheet } from './money/subsSheet';
 import { initLoans } from './money/loans';
 import { initAmountHints } from './money/amountHint';
@@ -2195,7 +2196,9 @@ document.addEventListener('click', (e) => {
     try { localStorage.setItem('yr_banner_hidden', hide.dataset.yrHide); } catch { /* 저장소 없음 */ }
     hide.closest('.yr-banner')?.remove();
   } else if (open) {
-    openYearReview();
+    // 결산 철(12월, 1월)에 넘겨 볼 카드가 있으면 스토리를 먼저, 자세한 결산은 마지막 카드에서
+    if (hasStory()) openYearStory((y) => openYearReview(y));
+    else openYearReview();
   }
 });
 // 잔고 예측: 생활비 추정 넣기, 빼기
