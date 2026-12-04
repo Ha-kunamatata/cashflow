@@ -916,3 +916,6 @@ body[data-theme="dark"] .hl-rest.done .ic, body[data-theme="dark"] .hl-rest.done
 #page-health .hl-sleep .hl-sleep-num .v { min-width: 70px; }
 #page-health .hl-facts dd { word-break: keep-all; }
 #page-health .hl-week-grid .d .good { color: color-mix(in srgb, var(--hl-good) 85%, var(--text)); }
+@media (prefers-reduced-motion: reduce) {
+  .hl-toast, .hl-qrow, .hl-qadd { transition: none; }
+}

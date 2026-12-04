@@ -56,6 +56,8 @@ const saveRun = () => saveLocal(RUN_KEY, ui.run);
 let loggedIn = false;
 const $ = (id: string) => document.getElementById(id);
 const h = () => getHealth();
+/** 움직임 줄이기 설정이면 바로 이동 */
+const motion = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 // ---------- toast ----------
 let toastEl: HTMLDivElement | null = null;
@@ -97,7 +99,12 @@ function checkBadges() {
 function commit(msg?: string, opts?: { undo?: () => void; tone?: 'good' }) {
   const badge = checkBadges();
   if (!commitHealth()) toast('기기 저장 공간이 부족해요.');
-  else if (badge) toast(`배지 획득: ${badge.name}`, { tone: 'good' });
+  else if (badge && opts?.undo && msg) {
+    // 되돌리기를 먼저 보여 주고, 배지 소식은 그 뒤에
+    toast(msg, opts);
+    const name = badge.name;
+    setTimeout(() => toast(`배지 획득: ${name}`, { tone: 'good' }), 5200);
+  } else if (badge) toast(`배지 획득: ${badge.name}`, { tone: 'good' });
   else if (msg) toast(msg, opts);
   render();
 }
@@ -272,20 +279,24 @@ export function openWeightEntry() {
   requestAnimationFrame(() => {
     const input = document.querySelector<HTMLInputElement>('[data-hform="weight"] input');
     if (!input) return;
-    input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    input.scrollIntoView({ block: 'center', behavior: motion() });
     input.focus({ preventScroll: true });
   });
 }
 
-/** 허브의 + 기록: 오늘 예정 운동이 있으면 오늘 체크 목록으로, 없으면 근력 세트 기록으로 */
+/** 허브의 + 기록: 오늘 예정 운동이 있으면 오늘 체크 목록으로, 없으면 운동 탭 맨 위(루틴 또는 세트 기록)로 */
 export function openWorkoutEntry() {
   if (!loggedIn) return;
   const scheduled = A.scheduledFor(h(), D.today()).length > 0;
   openHealth(scheduled ? 'today' : 'exercise');
-  requestAnimationFrame(() => {
-    const el = document.querySelector<HTMLElement>(scheduled ? '#health-root .hl-ex-card' : '#health-root #hl-lift-card');
-    el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  });
+  if (scheduled) requestAnimationFrame(() => $('hl-c-exercise')?.scrollIntoView({ block: 'start', behavior: motion() }));
+}
+
+/** 허브나 바로가기에서: 오늘 탭의 한 카드로 (물, 수면 등) */
+export function openHealthCard(card: 'weight' | 'sleep' | 'water' | 'exercise') {
+  if (!loggedIn) return;
+  openHealth('today');
+  requestAnimationFrame(() => $(`hl-c-${card}`)?.scrollIntoView({ block: 'start', behavior: motion() }));
 }
 
 export function onHealthLogout() {
@@ -405,7 +416,7 @@ function focusRoutineField(sel: string) {
   requestAnimationFrame(() => {
     const el = document.querySelector<HTMLInputElement>(`[data-hform="routine"] ${sel}`);
     el?.focus({ preventScroll: true });
-    el?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el?.scrollIntoView({ block: 'nearest', behavior: motion() });
   });
 }
 
@@ -546,7 +557,7 @@ function onClick(e: Event) {
     case 'edit-ex':
       ui.editingEx = t.dataset.id!;
       render();
-      $('hl-ex-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('hl-ex-form-card')?.scrollIntoView({ behavior: motion(), block: 'start' });
       break;
     case 'cancel-edit': ui.editingEx = null; render(); break;
     case 'tip-dismiss': V.hideTip(t.dataset.id!); render(); break;
@@ -614,7 +625,7 @@ function onClick(e: Event) {
     case 'lift-detail':
       ui.liftDetail = t.dataset.move || null;
       render();
-      $('hl-lift-detail')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      $('hl-lift-detail')?.scrollIntoView({ behavior: motion(), block: 'start' });
       break;
     case 'lift-detail-close': ui.liftDetail = null; render(); break;
     case 'rest-skip': stopRest(); break;
@@ -646,7 +657,7 @@ function onClick(e: Event) {
       if (!r) break;
       ui.routineDraft = { id: r.id, name: r.name, items: r.items.map((it) => ({ ...it })) };
       render();
-      $('hl-routines')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      $('hl-routines')?.scrollIntoView({ behavior: motion(), block: 'start' });
       break;
     }
     case 'rt-del': {
@@ -911,8 +922,6 @@ function onSubmit(e: Event) {
     }
   }
 }
-
-const motion = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 /** 세트 저장 버튼이 하단 메뉴와 휴식 바 위로 보이게 (CSS scroll-margin이 그 높이만큼 띄운다) */
 function focusLiftForm() {
