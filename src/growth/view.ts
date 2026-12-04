@@ -606,7 +606,7 @@ export function viewGoals(g: GrowthData, ui: UIState, sync: string) {
   const editing = ui.editingGoal ? g.goals.find((x) => x.id === ui.editingGoal) || null : null;
   const certs = closed.filter((x) => x.status === 'passed');
   return `
-    ${ui.goalForm || editing ? goalForm(g, editing) : `<button class="hl-btn primary block gr-add" data-gact="goal-new">${icon('plus')}시험, 자격증, 공부 목표 추가</button>`}
+    ${ui.goalForm || editing ? goalForm(g, editing) : `<button class="hl-btn ${active.length ? 'tonal' : 'primary'} block gr-add" data-gact="goal-new">${icon('plus')}시험, 자격증, 공부 목표 추가</button>`}
     ${active.map((x) => (x.id === ui.editingGoal ? '' : goalCard(g, x, t, ui))).join('')}
     ${!active.length && !ui.goalForm ? `<section class="hl-card"><div class="hl-empty-state">${icon('cap', 'big')}<p>준비 중인 시험이나 자격증을 넣어 보세요.<br>D-day, 하루에 필요한 공부 시간, 합격선까지 채울 확률을 알려 드려요.</p></div></section>` : ''}
     ${certs.length ? `
@@ -673,7 +673,7 @@ export function viewBooks(g: GrowthData, ui: UIState) {
         <label>상태<select name="status"><option value="reading">지금 읽는 중</option><option value="want">읽을 책</option><option value="done">다 읽음</option></select></label>
         <div class="hl-btn-row"><button class="hl-btn primary grow">추가</button><button type="button" class="hl-btn" data-gact="book-cancel">취소</button></div>
       </form>
-    </section>` : `<button class="hl-btn primary block gr-add" data-gact="book-new">${icon('plus')}책 추가</button>`}
+    </section>` : `<button class="hl-btn ${lists.reading.length ? 'tonal' : 'primary'} block gr-add" data-gact="book-new">${icon('plus')}책 추가</button>`}
     <div class="hl-seg" role="group" aria-label="책 목록">${seg}</div>
     <section class="hl-card">
       ${cur.length ? `<ul class="gr-books">${cur.map((b) => bookRow(b, t)).join('')}</ul>` : `<p class="hl-empty">${{ reading: '지금 읽는 책이 없어요.', want: '읽고 싶은 책을 모아 두세요.', done: '다 읽은 책이 여기에 쌓여요.' }[ui.bookFilter]}</p>`}
