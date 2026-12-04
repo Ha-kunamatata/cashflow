@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { periodOf, shiftPeriod, comparePeriod, elapsedDays, periodTitle, rangeCashflow, spaceStats, headline, weekTiles } from './review';
+import { periodOf, shiftPeriod, comparePeriod, elapsedDays, periodTitle, rangeCashflow, spaceStats, headline, weekTiles, changeOf, SPEND_FLOOR } from './review';
 import { buildPeriodReview, buildMonthReview, monthDays, type PeriodReview } from './monthReview';
 import { crossFindings, FINDING_RULES } from './crossFindings';
 import type { LedgerData } from './types';
@@ -105,6 +105,55 @@ describe('headline', () => {
     const cur = pr({ growth: G(100), health: H(3) });
     expect(headline(cur, pr({ growth: G(95), health: H(3) }), 'month', false)).toBe('지난달과 비슷하게 보냈어요. 운동 3일, 공부 1시간 40분을 기록했어요');
     expect(headline(pr({}), null, 'month', true)).toBe('이번 달은 아직 기록이 없어요');
+  });
+});
+
+describe('small baselines', () => {
+  it('turns big jumps into multiples and tiny baselines into a plain difference', () => {
+    expect(changeOf(120, 100)).toEqual({ kind: 'pct', p: 20, up: true });
+    expect(changeOf(80, 100)).toEqual({ kind: 'pct', p: 20, up: false });
+    expect(changeOf(100.2, 100)).toEqual({ kind: 'same' });
+    expect(changeOf(377, 100)).toEqual({ kind: 'times', x: '3.8' });
+    expect(changeOf(200, 100)).toEqual({ kind: 'times', x: '2' });
+    expect(changeOf(1500, 100)).toEqual({ kind: 'times', x: '15' });
+    expect(changeOf(50000, 12000, SPEND_FLOOR.week)).toEqual({ kind: 'small', diff: 38000 });
+    expect(changeOf(50000, 0, SPEND_FLOOR.week)).toEqual({ kind: 'small', diff: 50000 });
+    expect(changeOf(5, 0)).toBeNull();
+    expect(changeOf(5, null, 100)).toBeNull();
+  });
+
+  it('never says hundreds of percent in the headline when last week was tiny', () => {
+    // 지난주 1만 2천 원 → 이번 주 4만 5천 원 (예전에는 '275% 더 썼어요')
+    const cur = pr({ money: M(45000, 2.75) });
+    const prev = pr({ money: M(12000, null) });
+    const shown = headline(cur, prev, 'week', false, { showAmounts: true, fmt: (n) => `${n.toLocaleString('en-US')}원` });
+    expect(shown).toBe('지난주보다 돈은 33,000원 더 썼어요');
+    expect(shown).not.toMatch(/%/);
+    // 금액을 숨겼으면 방향만
+    expect(headline(cur, prev, 'week', false, { showAmounts: false, fmt })).toBe('지난주보다 돈은 더 썼어요');
+    expect(headline(cur, prev, 'week', false)).toBe('지난주보다 돈은 더 썼어요');
+    // 작은 차이는 이야기하지 않는다
+    expect(headline(pr({ money: M(20000, 0.6) }), pr({ money: M(12500, null) }), 'week', false)).not.toMatch(/돈/);
+  });
+
+  it('uses multiples above double when the baseline is real', () => {
+    const cur = pr({ money: M(1_130_000, 2.77) });
+    const prev = pr({ money: M(300_000, null) });
+    expect(headline(cur, prev, 'month', false)).toBe('지난달보다 돈은 3.8배 썼어요');
+    const s = spaceStats(cur, prev, 'month', false, fmt);
+    expect(s.money[0]).toMatchObject({ delta: '3.8배', tone: 'bad' });
+  });
+
+  it('shows the plain difference on the stat tile only when amounts are visible', () => {
+    const cur = pr({ money: M(45000, 2.75) });
+    const prev = pr({ money: M(12000, null) });
+    expect(spaceStats(cur, prev, 'week', true, fmt).money[0]).toMatchObject({ delta: '+3만원', tone: 'bad' });
+    expect(spaceStats(cur, prev, 'week', false, fmt).money[0].delta).toBeUndefined();
+    const hidden = weekTiles(cur, prev, false, fmt);
+    expect(hidden.some((t) => /% (더|덜)/.test(`${t.value} ${t.sub}`))).toBe(false);
+    expect(hidden.find((t) => t.label === '지출')).toBeUndefined();
+    expect(weekTiles(cur, prev, true, fmt)[0]).toMatchObject({ sub: '지난주보다 3만원 더' });
+    expect(weekTiles(pr({ money: M(113000, 2.77) }), pr({ money: M(30000, null) }), false, fmt)[0]).toMatchObject({ value: '3.8배 씀' });
   });
 });
 

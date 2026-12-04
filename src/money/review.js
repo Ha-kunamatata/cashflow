@@ -185,7 +185,7 @@ function render() {
     : `<p class="rv-empty">아직 뚜렷하게 함께 움직인 건 없어요. 기록이 쌓이면 찾아 드릴게요.</p>`;
 
   body.innerHTML = `
-    <section class="rv-hero"><p>${esc(headline(cur, prev, period.kind, partial))}</p></section>
+    <section class="rv-hero"><p>${esc(headline(cur, prev, period.kind, partial, { showAmounts, fmt: fmtShort }))}</p></section>
     ${spaces}
     <section class="rv-space rv-cross">
       <h2>${icon('link', 18)}함께 보면</h2>
