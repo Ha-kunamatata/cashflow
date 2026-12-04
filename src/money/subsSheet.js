@@ -82,7 +82,7 @@ function render() {
       <div class="subs-empty">
         <span class="cat-ic k2">${icon('ticket', 24)}</span>
         <b>아직 찾은 구독이 없어요</b>
-        <p>넷플릭스, 유튜브 같은 구독을 고정 지출에 넣거나<br>은행 내역을 불러오면 매달 나가는 결제를 찾아드려요.</p>
+        <p>넷플릭스, 유튜브 같은 구독을 고정 지출에 넣거나<br>은행 내역을 불러오면 매달 나가는 결제를 찾아 드려요.</p>
       </div>`;
     return;
   }

@@ -276,7 +276,7 @@ export async function renderWeeklyCoachingCard(force = false) {
   if (!el) return;
 
   if (!hasGeminiKey()) {
-    el.innerHTML = `<div style="font-size:12px;color:var(--text3);padding:4px 0">Gemini API 키를 설정하면 AI 소비 코칭을 받을 수 있어요. 설정 탭에서 키를 입력해주세요.</div>`;
+    el.innerHTML = `<div style="font-size:12px;color:var(--text3);padding:4px 0">Gemini API 키를 설정하면 AI 소비 코칭을 받을 수 있어요. 설정 탭에서 키를 입력해 주세요.</div>`;
     return;
   }
 
@@ -365,7 +365,7 @@ export function renderReport() {
   const netEl = document.getElementById('report-net-chart');
   const noFlow = months.every(m => !m.income && !m.expense);
   if (netEl && noFlow) {
-    netEl.innerHTML = '<div class="empty-state" style="padding:24px 0"><div class="empty-state-desc">수입이나 지출을 기록하면<br>최근 6개월 흐름을 보여드려요</div></div>';
+    netEl.innerHTML = '<div class="empty-state" style="padding:24px 0"><div class="empty-state-desc">수입이나 지출을 기록하면<br>최근 6개월 흐름을 보여 드려요</div></div>';
   } else if (netEl) {
     const isLight = document.body.classList.contains('light-theme');
     const maxAmt = Math.max(...months.flatMap(m => [m.income, m.expense]), 1);

@@ -499,7 +499,7 @@ function _updateNotificationSettingsUI() {
     sub.textContent = '알림이 켜져 있어요. 카드 결제일, 대출 상환일, 위험 기준선, 예산, 월급날, 할부 종료를 알려 드려요';
   } else if (Notification.permission === 'denied') {
     btn.style.display = 'none';
-    sub.textContent = '알림이 차단돼 있어요. 브라우저 설정에서 이 사이트의 알림 권한을 허용해주세요';
+    sub.textContent = '알림이 차단돼 있어요. 브라우저 설정에서 이 사이트의 알림 권한을 허용해 주세요';
   } else {
     btn.style.display = '';
     btn.textContent = '알림 켜기';

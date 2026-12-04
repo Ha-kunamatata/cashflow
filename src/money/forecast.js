@@ -133,7 +133,7 @@ function renderOutlook() {
       </form>
       <div id="fco-result">${_whatIf.html || ''}</div>
     </details>
-    ${o.probabilistic ? '' : '<p class="fco-note">가계부를 4주 넘게 쓰면 생활비 흔들림까지 넣어 확률로 알려드려요</p>'}`;
+    ${o.probabilistic ? '' : '<p class="fco-note">가계부를 4주 넘게 쓰면 생활비 흔들림까지 넣어 확률로 알려 드려요</p>'}`;
   if (!el.dataset.bound) {
     el.dataset.bound = '1';
     el.addEventListener('submit', (e) => {
@@ -177,7 +177,7 @@ function renderAccuracy() {
     </ol>`;
   let body;
   if (!bt) {
-    body = `<p class="fca-sum">가계부가 두 달 넘게 쌓이면 지난 예측이 실제와 얼마나 맞았는지 보여드려요.</p>`;
+    body = `<p class="fca-sum">가계부가 두 달 넘게 쌓이면 지난 예측이 실제와 얼마나 맞았는지 보여 드려요.</p>`;
   } else {
     const n = bt.windows.length;
     const inB = bt.windows.filter((w) => w.inBand).length;
@@ -453,7 +453,7 @@ export function renderMonthlyChart() {
   const el = document.getElementById('monthly-chart');
   if (!el) return;
   if (months.every((m) => !m.income && !m.expense)) {
-    el.innerHTML = '<div class="empty-state" style="padding:18px 0"><div class="empty-state-desc">월급, 월세 같은 고정 항목을 넣으면<br>달마다 들어오고 나갈 돈을 보여드려요</div></div>';
+    el.innerHTML = '<div class="empty-state" style="padding:18px 0"><div class="empty-state-desc">월급, 월세 같은 고정 항목을 넣으면<br>달마다 들어오고 나갈 돈을 보여 드려요</div></div>';
     return;
   }
 

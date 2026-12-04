@@ -75,7 +75,7 @@ async function callGemini(prompt: string, maxTokens = 2048): Promise<string> {
       });
     } catch (_) {
       if (attempt < MAX_RETRIES) continue;
-      throw new Error('네트워크 연결을 확인해주세요.');
+      throw new Error('네트워크 연결을 확인해 주세요.');
     }
 
     if ((res.status === 503 || res.status === 500 || res.status === 529) && attempt < MAX_RETRIES) {
@@ -93,7 +93,7 @@ async function callGemini(prompt: string, maxTokens = 2048): Promise<string> {
       const text: string = candidate?.content?.parts?.[0]?.text || '';
 
       if (candidate?.finishReason === 'MAX_TOKENS') {
-        return text + '\n\n*(내용이 길어 일부만 표시됩니다. 더 자세한 분석은 다시 시도해주세요.)*';
+        return text + '\n\n*(내용이 길어 일부만 표시됩니다. 더 자세한 분석은 다시 시도해 주세요.)*';
       }
 
       return text || '응답을 받지 못했습니다.';
@@ -105,11 +105,11 @@ async function callGemini(prompt: string, maxTokens = 2048): Promise<string> {
     let userMsg: string;
 
     if (status === 503 || rawMsg.toLowerCase().includes('demand') || rawMsg.toLowerCase().includes('overload')) {
-      userMsg = 'Gemini가 현재 과부하 상태입니다. 잠시 후 다시 시도해주세요. 🔄';
+      userMsg = 'Gemini가 현재 과부하 상태입니다. 잠시 후 다시 시도해 주세요. 🔄';
     } else if (status === 429 || rawMsg.toLowerCase().includes('quota') || rawMsg.toLowerCase().includes('rate')) {
-      userMsg = 'API 사용량 한도에 도달했어요. 잠시 후 다시 시도해주세요.';
+      userMsg = 'API 사용량 한도에 도달했어요. 잠시 후 다시 시도해 주세요.';
     } else if (status === 401 || status === 403 || (status === 400 && rawMsg.toLowerCase().includes('api key'))) {
-      userMsg = 'API 키가 올바르지 않아요. 설정에서 키를 확인해주세요.';
+      userMsg = 'API 키가 올바르지 않아요. 설정에서 키를 확인해 주세요.';
     } else {
       userMsg = rawMsg || `오류가 발생했어요. (HTTP ${status})`;
     }

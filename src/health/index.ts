@@ -774,8 +774,8 @@ function onSubmit(e: Event) {
   switch (form.dataset.hform) {
     case 'weight': {
       const w = numOf(fd.get('w'));
-      if (w == null) return toast('체중을 입력해주세요');
-      if (w < 20 || w > 400) return toast('20~400kg 사이로 입력해주세요');
+      if (w == null) return toast('체중을 입력해 주세요');
+      if (w < 20 || w > 400) return toast('20~400kg 사이로 입력해 주세요');
       const had = data.weights[ui.date] != null;
       data.weights[ui.date] = Math.round(w * 10) / 10;
       (document.activeElement as HTMLElement | null)?.blur();
@@ -785,7 +785,7 @@ function onSubmit(e: Event) {
     }
     case 'body': {
       const fat = numOf(fd.get('fat')), muscle = numOf(fd.get('muscle')), waist = numOf(fd.get('waist'));
-      if (fat != null && (fat < 2 || fat > 70)) return toast('체지방률은 2~70% 사이로 입력해주세요');
+      if (fat != null && (fat < 2 || fat > 70)) return toast('체지방률은 2~70% 사이로 입력해 주세요');
       if (fat == null && muscle == null && waist == null) delete data.body[ui.date];
       else data.body[ui.date] = { fat, muscle, waist };
       commit('체성분을 저장했어요');
@@ -795,9 +795,9 @@ function onSubmit(e: Event) {
       const name = String(fd.get('name') || '').trim();
       const target = numOf(fd.get('target'));
       const days = fd.getAll('days').map(Number);
-      if (!name) return toast('운동 이름을 입력해주세요');
-      if (!target || target <= 0) return toast('하루 목표량을 입력해주세요');
-      if (!days.length) return toast('요일을 하나 이상 선택해주세요');
+      if (!name) return toast('운동 이름을 입력해 주세요');
+      if (!target || target <= 0) return toast('하루 목표량을 입력해 주세요');
+      if (!days.length) return toast('요일을 하나 이상 선택해 주세요');
       const patch = { name, target, unit: String(fd.get('unit')), days };
       const editing = data.exercises.find((x) => x.id === ui.editingEx);
       if (editing) Object.assign(editing, patch);
@@ -809,7 +809,7 @@ function onSubmit(e: Event) {
     }
     case 'lift-move': {
       const name = cleanMove(fd.get('move'));
-      if (!name) return toast('종목 이름을 입력해주세요');
+      if (!name) return toast('종목 이름을 입력해 주세요');
       const known = L.movesFromHistory(data).find((m) => L.moveKey(m.name) === L.moveKey(name))
         || L.COMMON_MOVES.map((m) => ({ name: m })).find((m) => L.moveKey(m.name) === L.moveKey(name));
       ui.liftMove = known ? known.name : name;
@@ -822,9 +822,9 @@ function onSubmit(e: Event) {
       if (!move) return;
       const kgV = numOf(fd.get('kg'));
       const reps = numOf(fd.get('reps'));
-      if (kgV == null) return toast('무게를 입력해주세요 (맨몸은 0)');
-      if (kgV < 0 || kgV > LIFT_LIMITS.kg) return toast(`무게는 0~${LIFT_LIMITS.kg}kg 사이로 입력해주세요`);
-      if (reps == null || reps < 1 || reps > LIFT_LIMITS.reps || Math.round(reps) !== reps) return toast(`횟수는 1~${LIFT_LIMITS.reps}회 사이 정수로 입력해주세요`);
+      if (kgV == null) return toast('무게를 입력해 주세요 (맨몸은 0)');
+      if (kgV < 0 || kgV > LIFT_LIMITS.kg) return toast(`무게는 0~${LIFT_LIMITS.kg}kg 사이로 입력해 주세요`);
+      if (reps == null || reps < 1 || reps > LIFT_LIMITS.reps || Math.round(reps) !== reps) return toast(`횟수는 1~${LIFT_LIMITS.reps}회 사이 정수로 입력해 주세요`);
       const date = ui.date;
       if ((data.lifts[date]?.length || 0) >= LIFT_LIMITS.setsPerDay) return toast('하루에 기록할 수 있는 세트가 꽉 찼어요');
       const set: LiftSet = { id: newId(), move, kg: Math.round(kgV * 100) / 100, reps };
@@ -874,12 +874,12 @@ function onSubmit(e: Event) {
       if (!d) return;
       syncDraft(form);
       const name = d.name.replace(/\s+/g, ' ').trim();
-      if (!name) return toast('루틴 이름을 입력해주세요');
+      if (!name) return toast('루틴 이름을 입력해 주세요');
       const rows = d.items.filter((it) => cleanMove(it.move));
-      if (!rows.length) return toast('종목을 하나 이상 넣어주세요');
+      if (!rows.length) return toast('종목을 하나 이상 넣어 주세요');
       const bad = rows.find((it) => !(Number(it.sets) >= 1 && Number(it.sets) <= ROUTINE_LIMITS.sets && Number.isInteger(Number(it.sets)))
         || !(Number(it.reps) >= 1 && Number(it.reps) <= LIFT_LIMITS.reps && Number.isInteger(Number(it.reps))));
-      if (bad) return toast(`세트는 1~${ROUTINE_LIMITS.sets}, 횟수는 1~${LIFT_LIMITS.reps} 사이 정수로 입력해주세요`);
+      if (bad) return toast(`세트는 1~${ROUTINE_LIMITS.sets}, 횟수는 1~${LIFT_LIMITS.reps} 사이 정수로 입력해 주세요`);
       const r = normalizeRoutine({ id: d.id ?? newId(), name, items: rows });
       if (!r) return toast('루틴을 저장하지 못했어요');
       const i = data.routines.findIndex((x) => x.id === d.id);
@@ -893,8 +893,8 @@ function onSubmit(e: Event) {
     case 'profile': {
       const g = numOf(fd.get('goalWeight')), hgt = numOf(fd.get('height')), s = numOf(fd.get('startWeight'));
       const water = numOf(fd.get('waterGoal')), step = numOf(fd.get('milestoneStep')), sleepG = numOf(fd.get('sleepGoal'));
-      if ((g != null && (g < 20 || g > 400)) || (s != null && (s < 20 || s > 400))) return toast('체중은 20~400kg 사이로 입력해주세요');
-      if (hgt != null && (hgt < 100 || hgt > 250)) return toast('키는 100~250cm 사이로 입력해주세요');
+      if ((g != null && (g < 20 || g > 400)) || (s != null && (s < 20 || s > 400))) return toast('체중은 20~400kg 사이로 입력해 주세요');
+      if (hgt != null && (hgt < 100 || hgt > 250)) return toast('키는 100~250cm 사이로 입력해 주세요');
       Object.assign(data.profile, {
         goalWeight: g, height: hgt, startWeight: s,
         startDate: (fd.get('startDate') as string) || null,
