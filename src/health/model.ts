@@ -37,6 +37,30 @@ export interface LiftSet {
 
 export const LIFT_LIMITS = { kg: 1000, reps: 100, move: 30, note: 100, setsPerDay: 200 };
 
+/** 루틴 속 종목 하나: 목표 세트 수와 세트당 횟수 */
+export interface RoutineItem {
+  move: string;
+  sets: number; // 1~10
+  reps: number; // 1~100
+}
+
+/** 이름 붙인 운동 루틴 (예: 상체 A) */
+export interface Routine {
+  id: string;
+  name: string;
+  items: RoutineItem[];
+}
+
+export const ROUTINE_LIMITS = { name: 20, items: 12, sets: 10, routines: 20 };
+
+/** 근육 부위 (주간 세트 수 집계용) */
+export const MUSCLE_GROUPS = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'glutes', 'calves', 'core'] as const;
+export type MuscleGroup = typeof MUSCLE_GROUPS[number];
+export const isMuscleGroup = (v: unknown): v is MuscleGroup => typeof v === 'string' && (MUSCLE_GROUPS as readonly string[]).includes(v);
+
+/** 세트 사이 휴식 시간 범위 (초) */
+export const REST_LIMITS = { min: 15, max: 600 };
+
 export interface HealthProfile {
   height: number | null;
   startWeight: number | null;
@@ -60,6 +84,9 @@ export interface HealthData {
   sleep: Record<string, number>; // 잠잔 시간 (시간, 0.5 단위)
   journal: Record<string, JournalEntry>;
   lifts: Record<string, LiftSet[]>; // 날짜별 근력 운동 세트 (기록 순서대로)
+  routines: Routine[]; // 운동 루틴 (없던 예전 데이터는 빈 목록)
+  moveGroups: Record<string, MuscleGroup>; // 종목 키(moveKey) → 사용자가 고른 부위
+  liftRest: Record<string, number>; // 종목 키 → 사용자가 맞춘 휴식 시간(초)
   prefs: { onboardingDismissed: boolean; seenBadges: string[] };
 }
 
@@ -79,6 +106,9 @@ export function emptyHealth(): HealthData {
     sleep: {},
     journal: {},
     lifts: {},
+    routines: [],
+    moveGroups: {},
+    liftRest: {},
     prefs: { onboardingDismissed: false, seenBadges: [] },
   };
 }
@@ -120,6 +150,68 @@ function normalizeLifts(raw: unknown): HealthData['lifts'] {
   return out;
 }
 
+/** 종목 비교용 키: 공백과 대소문자 차이를 무시 (lifts.moveKey와 같다) */
+const keyOf = (s: string): string => s.replace(/\s+/g, '').toLowerCase();
+
+/** 루틴 하나를 검증. 이름이 없거나 쓸 종목이 하나도 없으면 null */
+export function normalizeRoutine(raw: unknown): Routine | null {
+  if (!isObj(raw)) return null;
+  const name = String(raw.name ?? '').replace(/\s+/g, ' ').trim().slice(0, ROUTINE_LIMITS.name);
+  if (!name) return null;
+  const items: RoutineItem[] = [];
+  for (const it of Array.isArray(raw.items) ? raw.items : []) {
+    if (!isObj(it)) continue;
+    const move = cleanMove(it.move);
+    const sets = Math.round(Number(it.sets));
+    const reps = Math.round(Number(it.reps));
+    if (!move || !Number.isFinite(sets) || !Number.isFinite(reps)) continue;
+    items.push({
+      move,
+      sets: Math.max(1, Math.min(ROUTINE_LIMITS.sets, sets)),
+      reps: Math.max(1, Math.min(LIFT_LIMITS.reps, reps)),
+    });
+    if (items.length >= ROUTINE_LIMITS.items) break;
+  }
+  if (!items.length) return null;
+  return { id: typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 40) : uid(), name, items };
+}
+
+function normalizeRoutines(raw: unknown): Routine[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: Routine[] = [];
+  for (const r of raw) {
+    const n = normalizeRoutine(r);
+    if (!n) continue;
+    if (seen.has(n.id)) n.id = uid();
+    seen.add(n.id);
+    out.push(n);
+    if (out.length >= ROUTINE_LIMITS.routines) break;
+  }
+  return out;
+}
+
+function normalizeMoveGroups(raw: unknown): Record<string, MuscleGroup> {
+  const out: Record<string, MuscleGroup> = {};
+  if (!isObj(raw)) return out;
+  for (const [k, v] of Object.entries(raw)) {
+    const key = keyOf(k).slice(0, LIFT_LIMITS.move);
+    if (key && isMuscleGroup(v)) out[key] = v;
+  }
+  return out;
+}
+
+function normalizeLiftRest(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!isObj(raw)) return out;
+  for (const [k, v] of Object.entries(raw)) {
+    const key = keyOf(k).slice(0, LIFT_LIMITS.move);
+    const n = Math.round(Number(v));
+    if (key && Number.isFinite(n) && n >= REST_LIMITS.min && n <= REST_LIMITS.max) out[key] = n;
+  }
+  return out;
+}
+
 /** 저장/클라우드/백업 데이터를 현재 형식으로 맞춤 (체중 관리 v1 백업도 허용) */
 export function normalizeHealth(raw: unknown): HealthData {
   const base = emptyHealth();
@@ -157,6 +249,9 @@ export function normalizeHealth(raw: unknown): HealthData {
       : {},
     journal: isObj(r.journal) ? (r.journal as HealthData['journal']) : {},
     lifts: normalizeLifts(r.lifts),
+    routines: normalizeRoutines(r.routines),
+    moveGroups: normalizeMoveGroups(r.moveGroups),
+    liftRest: normalizeLiftRest(r.liftRest),
     prefs: {
       ...base.prefs,
       ...(isObj(r.prefs) ? r.prefs : {}),
@@ -167,7 +262,7 @@ export function normalizeHealth(raw: unknown): HealthData {
 
 export function hasContent(d: HealthData): boolean {
   return Object.keys(d.weights).length > 0 || d.exercises.length > 0 || Object.keys(d.water).length > 0 || Object.keys(d.sleep || {}).length > 0
-    || Object.keys(d.journal).length > 0 || Object.keys(d.lifts || {}).length > 0 || d.profile.goalWeight != null;
+    || Object.keys(d.journal).length > 0 || Object.keys(d.lifts || {}).length > 0 || (d.routines || []).length > 0 || d.profile.goalWeight != null;
 }
 
 export const uid = (): string => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
