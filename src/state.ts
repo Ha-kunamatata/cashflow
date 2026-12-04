@@ -4,7 +4,7 @@
 import { STORAGE_KEY } from './config';
 import { uid, isPastOrToday, showBadge } from './utils';
 import type { Entry, Card, LedgerData, LedgerItem, Goal, Asset, BudgetMap, WishItem, WatchlistItem, LedgerTemplate } from './types';
-import type { Loan } from './loans';
+import { normalizeLoans, type Loan } from './loans';
 
 declare global {
   interface Window {
@@ -49,7 +49,8 @@ export interface StateShape {
   watchlist: WatchlistItem[];
   geminiKey: string;
   ledgerTemplates: LedgerTemplate[];
-  netWorthHistory: { ym: number; total: number }[];
+  /** 순자산 기록. assets, debt 가 있으면 total 은 대출을 뺀 순자산 (예전 기록엔 없다) */
+  netWorthHistory: { ym: number; total: number; assets?: number; debt?: number }[];
   lastSeenMonth: number;
   budgetCarryover: Record<string, number>;
   dismissedRecurringMemos: string[];
@@ -58,6 +59,16 @@ export interface StateShape {
   subsIgnored: string[];
   /** 잔고 예측에 가계부 기반 생활비 추정을 넣을지 */
   forecastEstimate: boolean;
+  /** 여윳돈 비교에 쓰는 세후 예금 금리 (연 %, 예전 데이터엔 없다) */
+  depositRate: number;
+}
+
+/** 세후 예금 금리 기본값 (연 %) */
+export const DEFAULT_DEPOSIT_RATE = 3;
+/** 세후 예금 금리: 0~20 사이 숫자만, 아니면 기본값 */
+export function normalizeDepositRate(v: unknown): number {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+  return Number.isFinite(n) && n >= 0 && n <= 20 ? Math.round(n * 100) / 100 : DEFAULT_DEPOSIT_RATE;
 }
 
 export const DEFAULT_CARDS: Card[] = [];
@@ -89,6 +100,7 @@ export const state: StateShape = {
   catRules: {},
   subsIgnored: [],
   forecastEstimate: true,
+  depositRate: DEFAULT_DEPOSIT_RATE,
 };
 
 // ── 상태 완전 초기화 (계정 전환 시 메모리 상태 리셋) ──
@@ -119,6 +131,7 @@ export function resetState(): void {
   state.catRules = {};
   state.subsIgnored = [];
   state.forecastEstimate = true;
+  state.depositRate = DEFAULT_DEPOSIT_RATE;
 }
 
 // ── 저장 ──────────────────────────────────────────────
@@ -173,7 +186,8 @@ export function load(): void {
   } catch (_) {}
   if (!state.wishlist)        state.wishlist        = [];
   if (!state.watchlist)       state.watchlist       = [];
-  if (!Array.isArray(state.loans)) state.loans = [];
+  state.loans = normalizeLoans(state.loans);
+  state.depositRate = normalizeDepositRate(state.depositRate);
   if (!state.ledgerTemplates) state.ledgerTemplates = [];
   if (!state.netWorthHistory) state.netWorthHistory = [];
   if (!state.budgetCarryover) state.budgetCarryover = {};
@@ -242,7 +256,8 @@ export function ensureStateFields(): void {
   if (!state.checkData)       state.checkData       = {};
   if (!state.ledgerData)      state.ledgerData      = {};
   if (!state.assets)          state.assets          = [];
-  if (!Array.isArray(state.loans)) state.loans = [];
+  state.loans = normalizeLoans(state.loans);
+  state.depositRate = normalizeDepositRate(state.depositRate);
   if (!state.budgets)         state.budgets         = {};
   if (!state.badges)          state.badges          = [];
   if (!state.streak)          state.streak          = { count: 0, lastDate: '' };

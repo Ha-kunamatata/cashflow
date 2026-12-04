@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getTotalAssets, getUsableMoney, runway, monthlyFixedExpense, liquidAssets } from './assets';
+import { getTotalAssets, getUsableMoney, runway, monthlyFixedExpense, liquidAssets, negativeAssets, upsertNetWorth, netWorthSeries } from './assets';
 import type { Asset, Entry } from './types';
 
 function makeAsset(overrides: Partial<Asset>): Asset {
@@ -69,5 +69,38 @@ describe('runway', () => {
       { id: 'b', type: 'investment', purpose: '투자금', name: '', amount: 900 },
       { id: 'c', type: 'savings', purpose: '저축', name: '', amount: 50 },
     ] as Asset[])).toBe(150);
+  });
+});
+
+describe('net worth with loans', () => {
+  const loan = {
+    id: 'l', name: '전세대출', principal: 100_000_000, balance: 100_000_000, rate: 4, method: '원리금균등' as const,
+    startDate: '2025-12-26', balanceDate: '2025-12-26', months: 360, payDay: 25,
+  };
+  it('finds assets written as negative amounts', () => {
+    const a = [makeAsset({ id: '1', amount: 1000 }), makeAsset({ id: '2', name: '마통', amount: -500 })];
+    expect(negativeAssets(a).map((x) => x.id)).toEqual(['2']);
+    expect(negativeAssets(undefined)).toEqual([]);
+  });
+  it('upserts this month with assets and debt and keeps 24 months', () => {
+    const h = Array.from({ length: 24 }, (_, i) => ({ ym: 202401 + (i % 12) + Math.floor(i / 12) * 100, total: i }));
+    const out = upsertNetWorth(h, 202601, 5_000_000, 3_000_000);
+    expect(out).toHaveLength(24);
+    expect(out[out.length - 1]).toEqual({ ym: 202601, total: 2_000_000, assets: 5_000_000, debt: 3_000_000 });
+    expect(h).toHaveLength(24);
+    expect(upsertNetWorth(out, 202601, 6_000_000, 0).filter((p) => p.ym === 202601)).toEqual([{ ym: 202601, total: 6_000_000, assets: 6_000_000, debt: 0 }]);
+  });
+  it('subtracts estimated debt from old records only', () => {
+    const now = new Date(2026, 3, 15);
+    const s = netWorthSeries([
+      { ym: 202511, total: 50_000_000 },
+      { ym: 202602, total: 52_000_000 },
+      { ym: 202604, total: -40_000_000, assets: 55_000_000, debt: 95_000_000 },
+    ], [loan], now);
+    expect(s[0]).toEqual({ ym: 202511, net: 50_000_000, estimated: false }); // 빌리기 전
+    expect(s[1].estimated).toBe(true);
+    expect(s[1].net).toBeLessThan(52_000_000 - 99_000_000);
+    expect(s[2]).toEqual({ ym: 202604, net: -40_000_000, estimated: false });
+    expect(netWorthSeries([{ ym: 202602, total: 1 }], [], now)).toEqual([{ ym: 202602, net: 1, estimated: false }]);
   });
 });

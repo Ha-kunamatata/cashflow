@@ -6,6 +6,7 @@ import {
   ensureStateFields,
   migrateLedger,
   syncLedgerToBalance,
+  normalizeDepositRate,
 } from './state';
 import type { LedgerItem } from './types';
 
@@ -172,5 +173,29 @@ describe('loans field', () => {
     state.loans = [{ id: 'x' } as never];
     resetState();
     expect(state.loans).toEqual([]);
+  });
+});
+
+describe('loan fields from old data', () => {
+  it('normalizes saved loans: keeps good ones, drops broken entries and bad rate changes', () => {
+    resetState();
+    const good = { id: 'a', name: '전세', principal: 1e8, balance: 9e7, rate: 4, method: '원리금균등', startDate: '2025-01-10', months: 360, payDay: 10 };
+    (state as unknown as Record<string, unknown>).loans = [good, null, { name: 'no id' }, { ...good, id: 'b', rateChanges: [{ from: 'bad', rate: 3 }, { from: '2026-01-01', rate: 5 }] }];
+    ensureStateFields();
+    expect(state.loans).toHaveLength(2);
+    expect(state.loans[0]).toEqual(good);
+    expect(state.loans[1].rateChanges).toEqual([{ from: '2026-01-01', rate: 5 }]);
+  });
+  it('depositRate defaults to 3 and only keeps 0~20', () => {
+    resetState();
+    expect(state.depositRate).toBe(3);
+    (state as unknown as Record<string, unknown>).depositRate = undefined;
+    ensureStateFields();
+    expect(state.depositRate).toBe(3);
+    expect(normalizeDepositRate(2.5)).toBe(2.5);
+    expect(normalizeDepositRate('4')).toBe(4);
+    expect(normalizeDepositRate(-1)).toBe(3);
+    expect(normalizeDepositRate(50)).toBe(3);
+    expect(normalizeDepositRate('abc')).toBe(3);
   });
 });
