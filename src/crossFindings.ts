@@ -137,7 +137,7 @@ export function crossFindings(
     if (r && pct) {
       out.push({
         id: 'workout-treat', marks: ['體', '金'],
-        text: `운동한 날은 배달과 술에 평균 ${pct}% ${r.ma < r.mb ? '덜' : '더'} 썼어요`,
+        text: r.ma === 0 ? '운동한 날은 배달과 술에 거의 안 썼어요' : `운동한 날은 배달과 술에 평균 ${pct}% ${r.ma < r.mb ? '덜' : '더'} 썼어요`,
         amountDetail: `하루 평균 ${won(r.ma)}, 안 한 날은 ${won(r.mb)}`,
         basis: basisW, p: r.p, rel: r.rel, ma: r.ma, mb: r.mb,
       });
@@ -186,7 +186,7 @@ export function crossFindings(
     if (r && pct) {
       out.push({
         id: 'sleep-treat', marks: ['體', '金'],
-        text: `${R.sleepCut}시간 이상 잔 날은 배달과 술에 평균 ${pct}% ${r.ma < r.mb ? '덜' : '더'} 썼어요`,
+        text: r.ma === 0 ? `${R.sleepCut}시간 이상 잔 날은 배달과 술에 거의 안 썼어요` : `${R.sleepCut}시간 이상 잔 날은 배달과 술에 평균 ${pct}% ${r.ma < r.mb ? '덜' : '더'} 썼어요`,
         amountDetail: `하루 평균 ${won(r.ma)}, 덜 잔 날은 ${won(r.mb)}`,
         basis: `${R.sleepCut}시간 이상 잔 날 ${g2.length}일, 덜 잔 날 ${s2.length}일`, p: r.p, rel: r.rel, ma: r.ma, mb: r.mb,
       });
