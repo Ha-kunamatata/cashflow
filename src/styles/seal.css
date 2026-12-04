@@ -55,8 +55,10 @@ body[data-theme="dark"] {
 /* 예전 이름: 공간 색(--sp-*)과 링 색(--ring-*)은 같은 잉크다 */
 body {
   --sp-growth: var(--seal-ink-growth); --sp-money: var(--seal-ink-money); --sp-health: var(--seal-ink-health);
-  --ring-g: var(--seal-ink-growth); --ring-m: var(--seal-ink-money); --ring-h: var(--seal-ink-health);
+  --ring-g: var(--seal-ink-growth); --ring-m: var(--seal-fill-money, var(--seal-ink-money)); --ring-h: var(--seal-ink-health);
 }
+/* 링 같은 그림은 3:1이면 충분하다: 밝은 테마에서 金 링만 글자 잉크보다 밝은 금색으로 */
+body:not([data-theme="dark"]) { --seal-fill-money: #C27C00; }
 
 /* ── 3. 어느 공간의 도장인지: data-seal 또는 공간 클래스에서 --seal-ink를 고른다 ── */
 [data-seal="growth"] { --seal-ink: var(--seal-ink-growth); }
