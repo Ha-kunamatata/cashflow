@@ -7,6 +7,8 @@ import { state } from '../state';
 import { buildForecast, getSpendModel, estimateOn } from '../forecast';
 import { simulateBalance, fixedMatcher } from '../spendModel';
 import { cashOutlook, simDays } from '../cashOutlook';
+import { backtestSpend } from '../backtest';
+import { getCards } from '../forecast';
 import { NON_SPENDING } from '../insights';
 import { save } from '../state';
 
@@ -46,6 +48,7 @@ export function renderForecast() {
   if (dl && document.activeElement !== dl) dl.value = state.dangerLine || '';
   renderOutlook();
   renderForecastChart();
+  renderAccuracy();
   renderMonthlyChart();
   renderForecastTable();
 }
@@ -144,6 +147,54 @@ function renderOutlook() {
 }
 
 const _whatIf = { open: false, amt: 0, html: '' };
+
+// ── 예측 정확도: 과거 시점에서 예측했다면 얼마나 맞았을까 ──
+let _accCache = null;
+let _accOpen = false;
+function renderAccuracy() {
+  const el = document.getElementById('fc-accuracy');
+  if (!el) return;
+  const ld = state.ledgerData || {};
+  const key = `${Object.keys(ld).length}|${(state.entries || []).length}|${dateKey(today())}`;
+  if (_accCache?.key !== key) {
+    let bt = null;
+    try { bt = backtestSpend(ld, state.entries || [], getCards(), today()); } catch { bt = null; }
+    _accCache = { key, bt };
+  }
+  const bt = _accCache.bt;
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  const md = (dk) => `${+dk.slice(5, 7)}/${+dk.slice(8)}`;
+  const how = `
+    <ol class="fca-how">
+      <li><b>정해진 돈</b> 월급, 월세, 구독, 카드값처럼 고정 항목에 넣은 돈은 그 날짜에 그 금액 그대로 넣어요.</li>
+      <li><b>생활비</b> 지난 6개월 가계부에서 고정 항목을 뺀 지출로 하루 평균을 구해요. 달마다 합계의 중앙값을 써서 한 번 크게 쓴 달에 덜 흔들려요. 주말에 더 쓰는 것처럼 요일별 차이도 반영해요.</li>
+      <li><b>범위와 확률</b> 지난 기록의 하루하루를 같은 요일끼리 무작위로 다시 뽑아 앞날을 400번 굴려 봐요. 그중 가운데 80%가 차트의 띠이고, 위험 기준선 아래로 간 비율이 위험 확률이에요.</li>
+    </ol>`;
+  let body;
+  if (!bt) {
+    body = `<p class="fca-sum">가계부가 두 달 넘게 쌓이면 지난 예측이 실제와 얼마나 맞았는지 보여드려요.</p>`;
+  } else {
+    const n = bt.windows.length;
+    const inB = bt.windows.filter((w) => w.inBand).length;
+    const grade = bt.typicalError <= 0.1 ? '잘 맞는 편이에요' : bt.typicalError <= 0.2 ? '대체로 맞아요' : '오차가 큰 편이에요';
+    const vsNaive = bt.naiveError != null && bt.naiveError > bt.typicalError + 0.02
+      ? `<p class="fca-note">"지난달만큼 또 쓴다"고 단순히 볼 때(오차 ${pct(bt.naiveError)})보다 정확해요.</p>` : '';
+    const rows = bt.windows.slice(0, 4).map((w) => `
+      <li><span>${md(w.from)}~${md(w.to)}</span><span>예측 ${fmtShort(w.predicted)}</span><span>실제 <b>${fmtShort(w.actual)}</b></span><em class="${Math.abs(w.error) > 0.2 ? 'off' : ''}">${w.error >= 0 ? '+' : ''}${pct(w.error)}</em></li>`).join('');
+    body = `
+      <p class="fca-sum">생활비 예측 오차는 보통 <b>${pct(bt.typicalError)}</b>, ${grade}</p>
+      <p class="fca-sub">지난 ${n}번(30일씩) 그때까지의 가계부만으로 예측해 실제와 비교했어요. 실제 지출이 80% 범위 안에 든 건 ${n}번 중 ${inB}번이에요.</p>
+      ${vsNaive}
+      <ul class="fca-list">${rows}</ul>`;
+  }
+  el.innerHTML = `
+    <div class="card-title">예측은 얼마나 맞나요?</div>
+    ${body}
+    <details class="fca-details" ${_accOpen ? 'open' : ''}><summary>어떻게 계산하나요?</summary>${how}
+      <p class="fca-note">고정 항목에 안 넣은 큰 지출(경조사, 병원비 등)과 수입 변화는 예측하지 못해요. 가계부를 꾸준히 적고 고정 항목을 최신으로 두면 더 정확해져요.</p>
+    </details>`;
+  el.querySelector('details')?.addEventListener('toggle', (e) => { _accOpen = e.target.open; });
+}
 
 function runWhatIf() {
   const inp = document.getElementById('fco-amt');

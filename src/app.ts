@@ -2,7 +2,9 @@
 // app.ts — 진입점. 이벤트 바인딩 & Firebase 초기화
 // ════════════════════════════════════════════════════════
 // @ts-nocheck
+import './balanceMask';
 import './styles/style.css';
+import { isBalanceHidden, setBalanceHidden } from './balanceMask';
 import { initHealth, onHealthLogin, onHealthLogout, quickWater, openWeightEntry } from './health';
 import './styles/theme.css';
 import { hasGeminiKey } from './ai';
@@ -847,38 +849,9 @@ document.addEventListener('keydown', (e) => {
 });
 
 
-// 잔고 숨기기/보이기 토글
-// 기본값: 숨김 (명시적으로 '0' 저장 시에만 표시)
-let _balHidden = localStorage.getItem('balanceHidden') !== '0';
-function _applyBalanceVisibility() {
-  const balEl = document.getElementById('balance-display');
-  const maskEl = document.getElementById('balance-hidden-mask');
-  const eyeOpen = document.getElementById('balance-eye-open');
-  const eyeClosed = document.getElementById('balance-eye-closed');
-  const topbarBal = document.getElementById('topbar-balance');
-  if (!balEl) return;
-  document.body.classList.toggle('bal-hidden', _balHidden);
-  if (_balHidden) {
-    balEl.style.display = 'none';
-    if (maskEl) maskEl.style.display = '';
-    if (eyeOpen) eyeOpen.style.display = 'none';
-    if (eyeClosed) eyeClosed.style.display = '';
-    if (topbarBal) topbarBal.textContent = '●●●';
-  } else {
-    balEl.style.display = '';
-    if (maskEl) maskEl.style.display = 'none';
-    if (eyeOpen) eyeOpen.style.display = '';
-    if (eyeClosed) eyeClosed.style.display = 'none';
-    // 잔고 복원: balEl에서 현재 텍스트 가져옴
-    if (topbarBal) topbarBal.textContent = balEl.textContent || '-';
-  }
-}
-window._applyBalanceVisibility = _applyBalanceVisibility;
 document.getElementById('btn-toggle-balance')?.addEventListener('click', (e) => {
   e.stopPropagation();
-  _balHidden = !_balHidden;
-  localStorage.setItem('balanceHidden', _balHidden ? '1' : '0');
-  _applyBalanceVisibility();
+  setBalanceHidden(!isBalanceHidden());
 });
 
 // 리포트 카테고리 팝업 모달

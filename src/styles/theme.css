@@ -1129,3 +1129,22 @@ body[data-theme] .home-outlook.lv-danger { --lv: var(--c-neg); background: color
 .home-outlook .hoc-safe b { font-size: 12.5px; color: var(--c-text); }
 .home-outlook .hoc-chev { flex: none; color: var(--c-text3); }
 .home-outlook:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+
+/* 잔고 숨김: 스크립트가 늦게 돌아도 첫 화면부터 숫자를 가린다 */
+body.bal-hidden #balance-display { display: none !important; }
+body.bal-hidden #balance-hidden-mask { display: flex !important; }
+
+/* 예측 정확도 */
+.fc-acc { margin-bottom: 12px; }
+.fca-sum { font-size: 15px; color: var(--c-text); margin: 4px 0 4px; line-height: 1.5; }
+.fca-sum b { font-size: 17px; }
+.fca-sub, .fca-note { font-size: 13px; color: var(--c-text2); line-height: 1.55; margin: 0 0 8px; }
+.fca-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.fca-list li { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; gap: 6px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--c-surface2); font-size: 12.5px; color: var(--c-text2); font-variant-numeric: tabular-nums; }
+.fca-list b { color: var(--c-text); }
+.fca-list em { font-style: normal; font-weight: 700; color: var(--c-pos); text-align: right; min-width: 42px; }
+.fca-list em.off { color: var(--c-warn); }
+.fca-details { margin-top: 12px; border-top: 1px solid var(--c-line); padding-top: 10px; }
+.fca-details summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--c-accent-text); padding: 4px 0; }
+.fca-how { margin: 8px 0 8px 18px; padding: 0; display: grid; gap: 8px; font-size: 13px; color: var(--c-text2); line-height: 1.6; }
+.fca-how b { display: block; color: var(--c-text); }

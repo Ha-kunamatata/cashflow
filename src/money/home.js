@@ -9,6 +9,7 @@ import { today, dateKey, yyyymm, p2, fmtFull, fmtShort, fmtSigned, animateNumber
 import { state, save } from '../state';
 import { buildForecast } from '../forecast';
 import { getCashOutlook, outlookHeadline } from './forecast';
+import { isBalanceHidden, applyBalanceVisibility } from '../balanceMask';
 import { paceAlerts, unusualPayments } from '../insights';
 import { fixedMatcher } from '../spendModel';
 import { yearReviewBanner } from './yearReview';
@@ -103,7 +104,7 @@ export function renderHome() {
   balEl.className = 'balance-amount' + (state.balance < state.dangerLine && !_isFreshStart() ? ' danger' : '');
 
   const tb = document.getElementById('topbar-balance');
-  const balHidden = localStorage.getItem('balanceHidden') === '1';
+  const balHidden = isBalanceHidden();
   if (tb) {
     if (balHidden) {
       tb.textContent = '●●●';
@@ -114,9 +115,7 @@ export function renderHome() {
   }
 
   // 잔고 숨김 상태 적용
-  if (typeof window._applyBalanceVisibility === 'function') {
-    window._applyBalanceVisibility();
-  }
+  applyBalanceVisibility();
 
   const todayYm = yyyymm(today());
 
