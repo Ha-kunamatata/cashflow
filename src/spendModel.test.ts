@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSpendModel, simulateBalance, median, fixedMatcher, type SimDayInput } from './spendModel';
+import { buildSpendModel, simulateBalance, median, fixedMatcher, kendallP, type SimDayInput } from './spendModel';
 import type { Card, Entry, LedgerData } from './types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -75,6 +75,27 @@ describe('buildSpendModel', () => {
     expect(m.daily).toBeGreaterThan(17000);
   });
 
+  it('follows a steady monthly climb', () => {
+    // 6개월 동안 달마다 8%씩 늘어난다 (계단이 아니라 비탈)
+    const l = ledgerFor(new Date(2026, 5, 1), new Date(2026, 11, 2), (d) => {
+      const m = (d.getFullYear() - 2026) * 12 + d.getMonth() - 5;
+      return [{ amount: Math.round(20000 * 1.08 ** m * (0.8 + ((d.getDate() * 7) % 5) / 10)) }];
+    });
+    const m = buildSpendModel(l, [], [], today);
+    // 최근 6주가 뚜렷이 높으면 수준 변화가, 아니면 추세가 맡는다
+    expect((m.shift || 0) + (m.trend || 0)).toBeGreaterThan(0.05);
+    // 가장 최근 달(11월) 수준 근처까지 따라온다
+    expect(m.daily).toBeGreaterThan(20000 * 1.08 ** 4.5);
+  });
+
+  it('leaves a flat spender without a trend and with a narrow level spread', () => {
+    const l = ledgerFor(new Date(2026, 5, 1), new Date(2026, 11, 2), (d) => [{ amount: 15000 + ((d.getDate() * 13) % 7) * 1000 }]);
+    const m = buildSpendModel(l, [], [], today);
+    expect(m.trend).toBe(0);
+    expect(m.levelSigma).toBeGreaterThan(0);
+    expect(m.levelSigma).toBeLessThan(0.15);
+  });
+
   it('does not chase one big week', () => {
     const l = ledgerFor(new Date(2026, 5, 1), new Date(2026, 11, 2), (d) => [{ amount: d >= new Date(2026, 10, 20) && d < new Date(2026, 10, 25) ? 200000 : 10000 }]);
     const m = buildSpendModel(l, [], cards, today);
@@ -97,6 +118,17 @@ describe('buildSpendModel', () => {
     const cardData = { '202609': { c1: 400000 }, '202610': { c1: 500000 }, '202611': { c1: 450000 } };
     const m = buildSpendModel(l, [], cards, today, { cardData });
     expect(m.cardBill.c1).toBe(450000);
+  });
+});
+
+describe('kendallP', () => {
+  it('matches the exact rank test', () => {
+    // 4개가 완전히 한 방향: 24가지 중 양쪽 2가지
+    expect(kendallP(4, 0)).toBeCloseTo(2 / 24);
+    // 3개는 완전히 한 방향이어도 1/3이라 근거가 못 된다
+    expect(kendallP(3, 0)).toBeCloseTo(1 / 3);
+    // 6개에서 뒤집힌 쌍 2개 이하: (1+5+14)/720 × 2
+    expect(kendallP(6, 2)).toBeCloseTo(40 / 720);
   });
 });
 

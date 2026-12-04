@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import * as D from './date';
 import { emptyHealth, type HealthData } from './model';
-import { patterns, targetTips, goalChance, niceStep } from './coach';
+import { patterns, targetTips, goalChance, niceStep, bhQ } from './coach';
+import { slopeFit } from './analytics';
 
 const T = '2026-12-04';
 let seed = 3;
@@ -47,6 +48,30 @@ describe('patterns', () => {
     for (const d of D.range(D.add(T, -6), T)) { h.sleep[d] = 8; h.journal[d] = { mood: 5 }; }
     h.sleep[T] = 4; h.journal[T] = { mood: 1 };
     expect(patterns(h, T)).toHaveLength(0);
+  });
+
+  it('gives a range for the difference', () => {
+    const h = base();
+    for (const d of D.range(D.add(T, -89), T)) {
+      const good = rnd() < 0.5;
+      h.sleep[d] = good ? 7.5 : 5.5;
+      h.journal[d] = { mood: good ? (rnd() < 0.8 ? 4 : 3) : (rnd() < 0.8 ? 2 : 3) };
+    }
+    const s = patterns(h, T).find((x) => x.id === 'sleep-mood')!;
+    expect(s.range).toMatch(/^차이 \d\.\d점~\d\.\d점$/);
+    expect(s.q).toBeGreaterThanOrEqual(s.p);
+  });
+
+  it('notices better sleep on nights after a workout', () => {
+    const h = base();
+    for (const d of D.range(D.add(T, -89), T)) {
+      const did = rnd() < 0.6;
+      if (did) h.logs[d] = { sq: { done: true } };
+      h.sleep[D.add(d, 1)] = (did ? 7.6 : 6.6) + (rnd() - 0.5) * 0.8;
+    }
+    const e = patterns(h, T).find((x) => x.id === 'ex-sleep');
+    expect(e).toBeDefined();
+    expect(e!.title).toContain('더 오래');
   });
 
   it('notices weekend catch-up sleep', () => {
@@ -115,5 +140,31 @@ describe('goalChance', () => {
     const h = losing(-0.1);
     h.profile.goalDate = null;
     expect(goalChance(h, T)).toBeNull();
+  });
+});
+
+describe('bhQ', () => {
+  it('adjusts p-values by rank and keeps them monotone', () => {
+    const q = bhQ([0.01, 0.04, 0.03, 0.5]);
+    // 정렬: 0.01(1), 0.03(2), 0.04(3), 0.5(4) → 0.04, 0.0533, 0.0533, 0.5
+    expect(q[0]).toBeCloseTo(0.04);
+    expect(q[2]).toBeCloseTo(0.16 / 3);
+    expect(q[1]).toBeCloseTo(0.16 / 3);
+    expect(q[3]).toBeCloseTo(0.5);
+  });
+});
+
+describe('slopeFit', () => {
+  const pts = (ws: number[]) => ws.map((w, i) => ({ date: D.add(T, i - ws.length + 1), w }));
+  it('ignores a single typo', () => {
+    const ws = Array.from({ length: 20 }, (_, i) => 80 - 0.1 * i);
+    ws[12] = 8.0;
+    expect(slopeFit(pts(ws))!.k).toBeCloseTo(-0.1, 2);
+  });
+  it('widens the error when swings last several days', () => {
+    // 같은 크기의 흔들림이라도 며칠씩 이어지면 정보가 적다
+    const wave = Array.from({ length: 28 }, (_, i) => 80 + 0.6 * Math.sin(i / 3));
+    const jitter = Array.from({ length: 28 }, (_, i) => 80 + 0.6 * (i % 2 ? 1 : -1) * Math.abs(Math.sin(i / 3)));
+    expect(slopeFit(pts(wave))!.se).toBeGreaterThan(slopeFit(pts(jitter))!.se);
   });
 });

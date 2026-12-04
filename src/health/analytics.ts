@@ -148,21 +148,43 @@ export interface Projection {
 /** 단순회귀 기울기와 그 표준오차 (하루당 kg) */
 export function slopeFit(points: WPoint[]): { k: number; se: number; n: number } | null {
   if (points.length < 3) return null;
-  const xs = points.map((p) => D.toNum(p.date));
-  const ys = points.map((p) => p.w);
-  const n = xs.length;
-  const mx = xs.reduce((a, b) => a + b, 0) / n;
-  const my = ys.reduce((a, b) => a + b, 0) / n;
-  let sxx = 0, sxy = 0;
-  for (let i = 0; i < n; i++) { sxx += (xs[i] - mx) ** 2; sxy += (xs[i] - mx) * (ys[i] - my); }
-  if (!sxx) return null;
-  const k = sxy / sxx;
-  const b0 = my - k * mx;
-  let sse = 0;
-  for (let i = 0; i < n; i++) sse += (ys[i] - (b0 + k * xs[i])) ** 2;
+  const fit = (pts: WPoint[]) => {
+    const xs = pts.map((p) => D.toNum(p.date));
+    const ys = pts.map((p) => p.w);
+    const n = xs.length;
+    const mx = xs.reduce((a, b) => a + b, 0) / n;
+    const my = ys.reduce((a, b) => a + b, 0) / n;
+    let sxx = 0, sxy = 0;
+    for (let i = 0; i < n; i++) { sxx += (xs[i] - mx) ** 2; sxy += (xs[i] - mx) * (ys[i] - my); }
+    if (!sxx) return null;
+    const k = sxy / sxx;
+    const b0 = my - k * mx;
+    const res = ys.map((y, i) => y - (b0 + k * xs[i]));
+    return { k, sxx, res, n };
+  };
+  let f = fit(points);
+  if (!f) return null;
+  // 잘못 적은 값(70을 7.0으로) 하나가 기울기를 끌고 가지 않게: 잔차가 중앙절대편차의 4배(최소 1.5kg)를 넘는 점은 빼고 다시 맞춘다
+  if (f.n >= 6) {
+    const absR = f.res.map(Math.abs).sort((a, b) => a - b);
+    const mad = absR[absR.length >> 1] * 1.4826;
+    const cut = Math.max(1.5, 4 * mad);
+    const kept = points.filter((_, i) => Math.abs(f!.res[i]) <= cut);
+    if (kept.length >= 3 && kept.length < points.length) {
+      const g = fit(kept);
+      if (g) f = g;
+    }
+  }
+  const { k, sxx, res, n } = f;
+  const sse = res.reduce((a, r) => a + r * r, 0);
   // 몸무게는 하루에도 0.3kg쯤 오르내리니 잔차가 0이어도 그 정도는 흔들린다고 본다
   const s2 = Math.max(sse / (n - 2), 0.09);
-  return { k, se: Math.sqrt(s2 / sxx), n };
+  // 붓기는 며칠씩 이어져 잔차가 서로 닮는다 (자기상관). 그만큼 실제 정보가 적으니
+  // 1차 자기상관 ρ로 표준오차를 √((1+ρ)/(1-ρ))배 넓힌다
+  let num = 0, den = 0;
+  for (let i = 0; i < n; i++) { den += res[i] ** 2; if (i) num += res[i] * res[i - 1]; }
+  const rho = den > 0 ? Math.max(0, Math.min(0.8, num / den)) : 0;
+  return { k, se: Math.sqrt(s2 / sxx) * Math.sqrt((1 + rho) / (1 - rho)), n };
 }
 
 /** t분포 90% 분위수 (양쪽 80% 구간) */

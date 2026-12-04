@@ -29,6 +29,10 @@ export interface SpendModel {
   billPool: Record<string, number[]>;
   /** 최근 6주 수준이 바뀌어 옮긴 비율 (0이면 그대로, 0.3이면 30% 올림) */
   shift?: number;
+  /** 서서히 늘거나 주는 추세로 옮긴 비율 */
+  trend?: number;
+  /** 한 달 앞 수준 예측의 로그 오차 폭 (있으면 levelPool 대신 로그정규로 뽑는다) */
+  levelSigma?: number;
 }
 
 const DAY = 86400000;
@@ -139,17 +143,31 @@ export function buildSpendModel(
   const meanDaily = byDay.reduce((s, v) => s + v, 0) / days;
   let daily = meanDaily;
   let levelPool: number[] = [];
+  let levelSigma = 0;
   if (fullMonths.length >= 2) {
     const perDay = fullMonths.map((mk) => (monthTotal.get(mk) || 0) / (monthDays.get(mk) || 1));
     const med = median(perDay);
     daily = med;
     if (med > 0) levelPool = perDay.map((v) => v / med);
+    // 실제로 앞을 맞혀 본 오차로 흔들림을 잡는다: 각 달을 그 전 달들의 중앙값으로 예측했을 때의 비율.
+    // 같은 달을 자기 자신과 비교하면 퍼짐이 작게 나와 (특히 꾸준히 늘거나 계절을 타면) 범위가 너무 좁았다.
+    const ahead: number[] = [];
+    for (let j = 1; j < perDay.length; j++) {
+      const p = median(perDay.slice(0, j));
+      if (p > 0) ahead.push(perDay[j] / p);
+    }
+    // 몇 개 안 되는 비율을 그대로 뽑으면 들쭉날쭉하니, 로그 오차의 제곱평균으로 매끄러운 로그정규 폭을 만든다.
+    // (치우침까지 폭에 넣고, 표본이 적은 만큼 √(1+1/k)로 넓힌다)
+    if (ahead.length >= 2) {
+      const ms = ahead.reduce((s2, r) => s2 + Math.log(r) ** 2, 0) / ahead.length;
+      levelSigma = Math.min(0.8, Math.sqrt(ms * (1 + 1 / ahead.length)));
+    }
   }
 
   // 최근 수준 변화: 최근 6주가 그 전과 뚜렷이 다르면 (이사, 이직, 생활 변화) 최근 쪽으로 옮긴다.
   // 한 번 크게 쓴 날에 흔들리지 않게 상위 5%를 잘라 비교하고, 웰치 t가 충분히 클 때만 움직인다.
   const R = 42;
-  let shift = 0;
+  let shift = 0, shiftSe = 0;
   if (days >= R + 28) {
     const cap = quantile([...byDay].sort((x, y) => x - y), 0.95);
     const clip = byDay.map((v) => Math.min(v, cap));
@@ -165,6 +183,34 @@ export function buildSpendModel(
       const ratio = a.m / b.m;
       shift = ratio - 1;
       daily *= ratio;
+      // 6주로 잡은 새 수준도 확실하지 않다: 로그 비율의 표준오차(델타법)만큼 폭을 더 넓힌다
+      shiftSe = Math.sqrt(a.v / (rec.length * a.m ** 2) + b.v / (old.length * b.m ** 2));
+    }
+  }
+
+  if (shiftSe) levelSigma = Math.min(0.8, Math.sqrt(levelSigma ** 2 + shiftSe ** 2));
+
+  // 서서히 늘거나 주는 추세: 달마다 수준의 로그 기울기를 테일-센(쌍별 기울기의 중앙값)으로 잡는다.
+  // 석 달짜리 무작위 값도 셋 중 하나는 한 방향으로 줄 서기 때문에, 4개월 이상에서
+  // 켄달 순위검정의 정확한 p값이 0.1 아래일 때만 다음 달로 감쇠(0.6)해 늘린다.
+  // 계단처럼 한 번에 바뀐 경우는 위 수준 변화가 이미 맡으니 겹쳐 쓰지 않는다.
+  let trend = 0;
+  if (!shift && fullMonths.length >= 4 && daily > 0) {
+    const lv = fullMonths.map((mk) => Math.log(Math.max(1, (monthTotal.get(mk) || 0) / (monthDays.get(mk) || 1))));
+    const k = lv.length;
+    const slopes: number[] = [];
+    let inv = 0, up = 0;
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) {
+      const sl = (lv[j] - lv[i]) / (j - i);
+      slopes.push(sl);
+      if (sl > 0) up++; else if (sl < 0) inv++;
+    }
+    if (kendallP(k, Math.min(inv, up)) <= 0.1) {
+      const b = median(slopes);
+      // 중앙값은 가운데 달 수준이니, 다음 달까지 (k-1)/2+1 달을 감쇠 0.6으로 늘린다
+      const t = Math.max(-0.4, Math.min(0.6, Math.exp(b * ((k - 1) / 2 + 1) * 0.6) - 1));
+      // 3%도 안 되는 움직임은 순서만 맞았을 뿐 의미가 없다
+      if (Math.abs(t) >= 0.03) { trend = t; daily *= 1 + t; }
     }
   }
 
@@ -214,7 +260,26 @@ export function buildSpendModel(
     levelPool,
     billPool,
     shift,
+    trend,
+    levelSigma,
   };
+}
+
+/**
+ * 켄달 순위검정의 정확한 양쪽 p값: 무작위 순서 k개에서 뒤집힌 쌍이 inv개 이하로 나올 확률 × 2.
+ * (마호니안 수로 뒤집힌 쌍 개수의 분포를 센다)
+ */
+export function kendallP(k: number, inv: number): number {
+  let dist = [1];
+  for (let n = 2; n <= k; n++) {
+    const next = Array(dist.length + n - 1).fill(0);
+    for (let i = 0; i < dist.length; i++) for (let j = 0; j < n; j++) next[i + j] += dist[i];
+    dist = next;
+  }
+  const total = dist.reduce((a, b) => a + b, 0);
+  let tail = 0;
+  for (let i = 0; i <= inv && i < dist.length; i++) tail += dist[i];
+  return Math.min(1, (2 * tail) / total);
 }
 
 /** 같은 입력이면 같은 결과가 나오는 난수 (차트가 그릴 때마다 흔들리지 않게) */
@@ -286,7 +351,12 @@ export function simulateBalance(
   for (const [id, p] of Object.entries(model.billPool)) billMed[id] = median(p);
   let below = 0, neg = 0;
   for (let r = 0; r < runs; r++) {
-    const level = model.levelPool.length >= 3 ? model.levelPool[Math.floor(rand() * model.levelPool.length)] : 1;
+    let level = 1;
+    if (model.levelSigma && model.levelSigma > 0) {
+      // 박스-뮬러 정규난수, 평균이 1이 되게 -σ²/2로 맞춘다
+      const z = Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
+      level = Math.exp(model.levelSigma * z - model.levelSigma ** 2 / 2);
+    } else if (model.levelPool.length >= 3) level = model.levelPool[Math.floor(rand() * model.levelPool.length)];
     let bal = start, hitBelow = false, hitNeg = false, lo = Infinity;
     for (let i = 0; i < n; i++) {
       const d = daysIn[i];
