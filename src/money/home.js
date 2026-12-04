@@ -115,7 +115,7 @@ export function renderHome() {
         ? '주의가 필요해요. 잔고가 위험 기준선 아래예요.'
         : net > 0
           ? '좋아요. 매달 남는 돈이 플러스를 유지하고 있어요.'
-          : '고정 지출 비중이 높아요. 지출 구조를 점검해보세요.';
+          : '고정 지출 비중이 높아요. 지출 구조를 점검해 보세요.';
   }
 
   // ── 이번달 가계부 통계 (잔고 카드 내 3분할) ──────────────
@@ -238,7 +238,9 @@ export function renderHome() {
 
   const warningEl = document.getElementById('balance-warning');
   if (warningEl) {
-    const show = o && o.level !== 'ok';
+    // 아래 잔고 진단 카드가 같은 이야기를 (누를 수 있게) 하므로, 그 카드가 보이면 히어로 줄은 숨긴다
+    const outlookCard = !!document.getElementById('alert-banner');
+    const show = o && o.level !== 'ok' && !outlookCard;
     warningEl.style.display = show ? 'flex' : 'none';
     const warningText = document.getElementById('balance-warning-text');
     if (warningText && show) {
@@ -303,18 +305,22 @@ export function renderHome() {
       const rows = recent.map((item, i) => {
         const label = item.memo || item.category || '기타';
         const dateStr = _relDay(item._dk);
-        return `<div class="recent-tx-row stagger-item" style="${i > 0 ? 'border-top:1px solid var(--border);' : ''}--stagger-idx:${i}">
+        return `<button type="button" class="recent-tx-row stagger-item" data-edit-dk="${item._dk}" data-edit-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(label)} ${fmtFull(item.amount)}, ${dateStr} 고치기" style="${i > 0 ? 'border-top:1px solid var(--border);' : ''}--stagger-idx:${i}">
           ${catIcon(item.category, item.memo, item.type)}
           <div class="recent-tx-info">
             <div class="recent-tx-name">${escapeHtml(label)}</div>
             <div class="recent-tx-meta">${dateStr}<span class="meta-gap"></span>${escapeHtml((item.category || '').split('/')[0])}</div>
           </div>
           <div class="recent-tx-amount ${item.type === 'income' ? 'green' : 'red'}">${item.type === 'income' ? '+' : '-'}${fmtFull(item.amount)}</div>
-        </div>`;
+        </button>`;
       }).join('');
       recentEl.innerHTML = `
-        <div class="home-section-hdr sec-link" data-action="ledger" data-home-act="ledger">최근 지출 <span class="sec-more">가계부 ${icon('chev', 14)}</span></div>
-        <div class="card" style="padding:0;overflow:hidden">${rows}</div>`;
+        <div class="home-section-hdr sec-link" data-action="ledger" data-home-act="ledger" role="link" tabindex="0">최근 기록 <span class="sec-more">가계부 ${icon('chev', 14)}</span></div>
+        <div class="card recent-tx-card" style="padding:0;overflow:hidden">${rows}</div>`;
+      recentEl.onclick = (e) => {
+        const r = e.target.closest('[data-edit-id]');
+        if (r) { e.stopPropagation(); window._openLedgerEdit?.(r.dataset.editDk, r.dataset.editId); }
+      };
     }
   }
 
@@ -324,7 +330,11 @@ export function renderHome() {
   if (!ul) return;
 
   if (!upcoming.length) {
-    ul.innerHTML = '<div class="empty-state">앞 30일 이벤트 없음</div>';
+    const noFixed = !(state.entries || []).length;
+    ul.innerHTML = noFixed
+      ? `<div class="empty-state up-empty"><div class="empty-state-desc">월급, 월세처럼 매달 들어오고 나가는 돈을 넣으면<br>잔고가 모자랄 날을 미리 알려 드려요</div><button type="button" class="btn btn-primary up-empty-btn" data-up-act="add-fixed">고정 항목 넣기</button></div>`
+      : '<div class="empty-state">앞으로 30일 동안 잡힌 입출금이 없어요</div>';
+    ul.onclick = (e) => { if (e.target.closest('[data-up-act="add-fixed"]')) window._openEntryForm?.(); };
     return;
   }
 
@@ -355,7 +365,7 @@ export function renderHome() {
           <div class="event-right">
             ${f.income > 0 ? `<div class="event-delta money-strong" style="color:var(--green2)">${fmtSigned(f.income)}</div>` : ''}
             ${f.expense - (f.est || 0) > 0 ? `<div class="event-delta money-strong" style="color:var(--red2)">${fmtSigned(-(f.expense - (f.est || 0)))}</div>` : ''}
-            <div class="event-bal" style="color:${isDanger ? 'var(--orange)' : 'var(--text3)'}">→ ${fmtShort(f.balance)}</div>
+            <div class="event-bal" style="color:${isDanger ? 'var(--orange)' : 'var(--text3)'}">→ <span class="bal-amt">${fmtShort(f.balance)}</span></div>
           </div>
         </div>
       `;
@@ -523,6 +533,10 @@ export function renderHomeBudgetBars() {
 
   const cats = Object.keys(budget).filter(c => budget[c] > 0);
   const pace = _unusualHtml(now); // 예산 페이스 경고는 맨 위 '오늘 할 일'로 옮겼다
+  el.onclick = (e) => {
+    const r = e.target.closest('[data-edit-id]');
+    if (r) { e.stopPropagation(); window._openLedgerEdit?.(r.dataset.editDk, r.dataset.editId); }
+  };
   if (!cats.length) {
     el.innerHTML = pace + `
       <button type="button" class="card empty-cta" id="home-budget-widget-card">
@@ -591,12 +605,15 @@ function _unusualHtml(now) {
   const rows = list.slice(0, 2).map((u) => {
     const name = u.memo ? escapeHtml(u.memo.slice(0, 18)) : escapeHtml(u.category);
     const r = u.ratio >= 10 ? Math.round(u.ratio) : Math.round(u.ratio * 10) / 10;
-    return `<li>${catIcon(u.category, '', 'expense', 18)}<span class="pace-txt"><b>${name} ${fmtShort(u.amount)}</b><span>${_relDay(u.date)}, ${escapeHtml(u.category)} 한 건은 보통 ${fmtShort(u.usual)}이라 ${r}배예요</span></span></li>`;
+    const txt = `${catIcon(u.category, '', 'expense', 18)}<span class="pace-txt"><b>${name} ${fmtShort(u.amount)}</b><span>${_relDay(u.date)}, ${escapeHtml(u.category)} 한 건은 보통 ${fmtShort(u.usual)}이라 ${r}배예요</span></span>`;
+    return u.id
+      ? `<li><button type="button" class="unusual-row" data-edit-dk="${u.date}" data-edit-id="${escapeHtml(u.id)}" aria-label="${name} 고치기">${txt}${icon('chev', 16)}</button></li>`
+      : `<li>${txt}</li>`;
   }).join('');
   return `<div class="card pace-card unusual-card" role="status">
     <div class="pace-head">${icon('alert', 16)}<span>평소보다 큰 결제가 있었어요</span></div>
     <ul>${rows}</ul>
-    <div class="pace-more">맞게 적었는지 한 번 확인해 보세요${list.length > 2 ? `, 외 ${list.length - 2}건` : ''}</div>
+    <div class="pace-more">잘못 적었으면 눌러서 고칠 수 있어요${list.length > 2 ? `, 외 ${list.length - 2}건` : ''}</div>
   </div>`;
 }
 

@@ -7,6 +7,7 @@ import { state } from '../state';
 import { NON_SPENDING } from '../insights';
 import { goalOdds } from '../goalMath';
 import { fixedMatcher } from '../spendModel';
+import { emptyState } from '../emptyState';
 
 /**
  * 지난 n개월 동안 달마다 모은 돈 (가계부 기록이 있는 달만, 오래된 달부터).
@@ -68,15 +69,9 @@ export function renderGoals() {
 
   const goals = state.goals || [];
   if (!goals.length) {
-    container.innerHTML = `<div class="empty-state">
-      <div class="empty-state-illu">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    container.innerHTML = `${emptyState({ icon: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
-        </svg>
-      </div>
-      <div class="empty-state-title">목표가 없습니다</div>
-      <div class="empty-state-desc">저축 목표를 설정하면 달성률과<br>예상 완료일을 자동으로 계산해드려요</div>
-    </div>`;
+        </svg>`, title: '아직 목표가 없어요', body: '저축 목표를 정하면 달성률과 예상 완료일을 계산해 드려요' })}`;
     return;
   }
 
@@ -205,11 +200,11 @@ export function renderGoals() {
             <div style="font-family:var(--mono);font-size:14px;font-weight:900;color:var(--text)">${monthsLeft}개월</div>
           </div>
         </div>
-        ${urgency === 'urgent' ? `<div style="font-size:11px;color:var(--red2);padding:8px 10px;border-radius:10px;background:color-mix(in srgb, var(--red2) 8%, transparent);border:1px solid color-mix(in srgb, var(--red2) 20%, transparent);margin-bottom:8px">목표 기간이 얼마 남지 않았습니다</div>` : ''}
+        ${urgency === 'urgent' ? `<div style="font-size:11px;color:var(--red2);padding:8px 10px;border-radius:10px;background:color-mix(in srgb, var(--red2) 8%, transparent);border:1px solid color-mix(in srgb, var(--red2) 20%, transparent);margin-bottom:8px">목표 날짜가 얼마 남지 않았어요</div>` : ''}
         ${paceHtml}
         ` : pct >= 100 ? `
         <div style="font-size:13px;color:var(--green2);padding:10px;border-radius:10px;background:color-mix(in srgb, var(--green2) 8%, transparent);border:1px solid color-mix(in srgb, var(--green2) 20%, transparent);margin-bottom:10px;text-align:center">
-          목표를 달성했어요! 훌륭합니다!
+          목표를 달성했어요. 정말 잘했어요!
         </div>
         ` : paceHtml ? paceHtml : ''}
 

@@ -24,6 +24,11 @@ let fromHub = false;
 /** 머리의 잘살자를 눌러 기록을 되감는 중: 그 popstate는 무조건 허브로 */
 let forceHub = false;
 let hubHooks: { enter: (from: Space | null) => void } | null = null;
+/**
+ * 공간에 속하지 않는 앱 화면(설정)이 떠 있으면 그 화면과 돌아갈 곳.
+ * 어느 공간에서 열든 뒤로가기는 연 곳으로 돌아간다.
+ */
+let appPage: { id: string; back: { hub: boolean; space: Space; page: string | null; y: number } } | null = null;
 
 const $ = (id: string) => document.getElementById(id);
 
@@ -67,8 +72,56 @@ function pushSpaceEntry() {
   } catch { /* 기록 불가 환경 */ }
 }
 
+/** 앱 화면(설정)의 표시만 걷는다 (기록은 건드리지 않는다) */
+function dropAppPage() {
+  if (!appPage) return;
+  $(appPage.id)?.classList.remove('active');
+  appPage = null;
+  document.body.classList.remove('at-app-page');
+  const title = document.querySelector('#btn-topbar-home .topbar-title');
+  if (title) title.textContent = '잘살자';
+  $('btn-topbar-home')?.setAttribute('aria-label', '잘살자 홈으로');
+}
+
+/**
+ * 공간 밖의 앱 화면(설정)을 연다. 탑바에는 뒤로와 제목만 남기고, 공간 전환과 하단 탭은 감춘다.
+ * 뒤로가기(와 탑바의 뒤로)는 연 곳(허브나 공간의 그 화면)으로 돌아간다.
+ */
+export function openAppPage(id: string, title: string) {
+  if (!loggedIn || appPage?.id === id) return;
+  const page = document.querySelector('.page.active')?.id || null;
+  if (appPage) dropAppPage();
+  appPage = { id, back: { hub: atHub, space: currentSpace(), page, y: window.scrollY } };
+  document.querySelectorAll('.page').forEach((p) => p.classList.remove('active', 'nav-right', 'nav-left'));
+  $(id)?.classList.add('active');
+  document.body.classList.remove('at-hub');
+  document.body.classList.add('at-app-page');
+  for (const s of ALT) { const nav = defs[s] && $(defs[s]!.nav); if (nav) nav.style.display = 'none'; }
+  const t = document.querySelector('#btn-topbar-home .topbar-title');
+  if (t) t.textContent = title;
+  $('btn-topbar-home')?.setAttribute('aria-label', `${title} 닫고 돌아가기`);
+  try { history.pushState({ jl: 'app' }, ''); } catch { /* 기록 불가 환경 */ }
+  window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+}
+
+export function isAppPageOpen(): boolean {
+  return !!appPage;
+}
+
+/** 앱 화면을 닫고 연 곳으로 돌아간다 (뒤로가기가 부른다) */
+function closeAppPage() {
+  if (!appPage) return;
+  const back = appPage.back;
+  dropAppPage();
+  if (back.hub) { showHub(); return; }
+  if (back.page) $(back.page)?.classList.add('active');
+  applySpaceUI(back.space);
+  window.scrollTo({ top: back.y, behavior: 'instant' as ScrollBehavior });
+}
+
 /** 허브를 떠나 공간으로: 허브 페이지를 감추고 뒤로가기 기록을 남긴다 */
 function leaveHub() {
+  dropAppPage();
   if (!atHub) return;
   atHub = false;
   fromHub = true;
@@ -111,6 +164,7 @@ export function exitAltSpace() {
 
 /** 허브를 보여 준다 (기록은 건드리지 않는다) */
 function showHub() {
+  dropAppPage();
   const from = atHub ? null : currentSpace();
   atHub = true;
   fromHub = false;
@@ -123,7 +177,10 @@ function showHub() {
 
 /** 머리의 잘살자: 어느 공간에서든 허브로 올라간다 */
 export function goHub() {
-  if (atHub || !loggedIn) return;
+  if (!loggedIn) return;
+  // 설정 같은 앱 화면에서 머리의 뒤로는 연 곳으로
+  if (appPage) { history.back(); return; }
+  if (atHub) return;
   const st = history.state as { jl?: string } | null;
   if (st?.jl === 'space') {
     // 공간에 들어올 때 남긴 기록을 되감아, 허브에서 한 번 더 뒤로가면 앱을 나가게 한다
@@ -150,6 +207,7 @@ function goSpaceRoot() {
 /** 열린 시트가 없을 때의 뒤로가기 (utils.ts의 popstate가 부른다) */
 function handleBack() {
   if (!loggedIn) return;
+  if (appPage) { closeAppPage(); return; }
   if (forceHub) { forceHub = false; showHub(); return; }
   const to = backTarget({ view: currentView(), atRoot: atSpaceRoot(), fromHub });
   if (to === 'hub') showHub();
@@ -171,6 +229,7 @@ export function restoreSpace(view: View = 'hub') {
 }
 
 export function resetSpaces() {
+  dropAppPage();
   loggedIn = false;
   atHub = false;
   fromHub = false;
@@ -261,11 +320,25 @@ export function showSpaceIntro(space: Space) {
   }, 1500 + line.length * 28);
 }
 
+/** 하단 탭의 지금 탭을 화면 읽기 프로그램에도 알린다 (active 클래스를 따라 aria-current) */
+function syncNavCurrent() {
+  const sync = (btn: Element) => {
+    if (btn.classList.contains('active')) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  };
+  const navs = document.querySelectorAll('.bottom-nav');
+  navs.forEach((nav) => nav.querySelectorAll('.nav-btn').forEach(sync));
+  if (typeof MutationObserver === 'undefined') return;
+  const mo = new MutationObserver((list) => list.forEach((m) => sync(m.target as Element)));
+  navs.forEach((nav) => mo.observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] }));
+}
+
 let bound = false;
 export function initSpaces() {
   if (bound) return;
   bound = true;
   onPlainBack(handleBack);
+  syncNavCurrent();
   document.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
     // 사람이 공간 안에서 탭을 옮기면 뒤로가기는 먼저 그 공간의 오늘로 간다

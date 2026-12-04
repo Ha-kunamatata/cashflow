@@ -7,12 +7,13 @@
 // ════════════════════════════════════════════════════════
 import './styles/hub.css';
 import * as D from './health/date';
+import { fmtHours } from './health/analytics';
 import * as DB from './dashboard';
 import * as H from './hub';
 import { state } from './state';
 import { getHealth } from './health/store';
 import { getGrowth, openGrowth, openStudyTimer } from './growth';
-import { openHealth, openWeightEntry, openWorkoutEntry, healthRunInfo } from './health';
+import { openHealth, openHealthCard, openWeightEntry, openWorkoutEntry, healthRunInfo } from './health';
 import { buildForecast } from './forecast';
 import { upcomingCardBills } from './cardBills';
 import { upcomingLoanPayments } from './loans';
@@ -323,18 +324,30 @@ interface RecordOpt { id: string; space: DB.SpaceKey; title: string; sub: string
 
 function recordOptions(): RecordOpt[] {
   const g = safe(getGrowth, null);
+  const hd = safe(getHealth, null);
+  const todayKey = D.today();
+  const water = hd?.water?.[todayKey] || 0;
+  const sleep = hd?.sleep?.[todayKey] ?? null;
   const timerOn = (() => { try { return !!localStorage.getItem(`jalsalja_growth_timer_${localStorage.getItem('cashflow_uid') || 'local'}`); } catch { return false; } })();
   return [
     {
       id: 'money', space: 'money', title: '지출, 수입', sub: '가계부에 한 줄',
       run: () => openLedgerItemForm(D.today(), null),
     },
-    { id: 'weight', space: 'health', title: '체중', sub: '오늘 몸무게', run: openWeightEntry },
     {
       id: 'study', space: 'growth', title: '공부', sub: timerOn ? '재는 중인 타이머로' : (g?.subjects.length ? '타이머로 시간 재기' : '타이머로 시작하기'),
       run: openStudyTimer,
     },
     { id: 'workout', space: 'health', title: '운동', sub: '체크나 세트 기록', run: openWorkoutEntry },
+    { id: 'weight', space: 'health', title: '체중', sub: '오늘 몸무게', run: openWeightEntry },
+    {
+      id: 'water', space: 'health', title: '물', sub: water ? `오늘 ${water}잔 마셨어요` : '한 잔씩 더하기',
+      run: () => openHealthCard('water'),
+    },
+    {
+      id: 'sleep', space: 'health', title: '수면', sub: sleep != null ? `어젯밤 ${fmtHours(sleep)}` : '어젯밤 잔 시간',
+      run: () => openHealthCard('sleep'),
+    },
   ];
 }
 

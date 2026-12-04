@@ -132,13 +132,56 @@ function deltaOf(cur: number, prev: number | null | undefined, unit: string, upG
   return { delta: signed(Math.round(d * 10) / 10, unit), tone };
 }
 
-function pctDelta(cur: number, prev: number | null | undefined, upGood: boolean | null): Pick<Stat, 'delta' | 'tone'> {
-  if (prev == null || prev <= 0) return {};
+// ── 늘고 준 정도를 사람 말로 ─────────────────────────────
+
+/** 지출 비교의 바닥: 지난 기간에 이보다 적게 썼으면 %로 비교하지 않는다 (1만 원 → 3만 원이 '200% 더'가 되지 않게) */
+export const SPEND_FLOOR: Record<ReviewKind, number> = { week: 30000, month: 100000 };
+
+export type Change =
+  | { kind: 'same' }
+  | { kind: 'pct'; p: number; up: boolean }
+  /** 2배 넘게 늘었으면 %(예: 277% 더) 대신 배수(3.8배) */
+  | { kind: 'times'; x: string }
+  /** 지난 기간 값이 바닥보다 작아 비율이 부풀어 보일 때: 차이만 */
+  | { kind: 'small'; diff: number };
+
+/**
+ * 이번 값과 지난 값을 비교한다. floor가 있으면 지난 값이 그보다 작을 때 차이(diff)로,
+ * 2배 넘게 늘었으면 배수로, 아니면 %로. 비교할 지난 값이 없으면 null.
+ */
+export function changeOf(cur: number, prev: number | null | undefined, floor = 0): Change | null {
+  if (prev == null || !Number.isFinite(prev)) return null;
+  if (floor > 0 && prev < floor) return { kind: 'small', diff: cur - prev };
+  if (prev <= 0) return null;
   const c = (cur - prev) / prev;
   const p = Math.round(Math.abs(c) * 100);
-  if (p === 0) return { delta: '비슷해요', tone: 'flat' };
-  const tone: Tone = upGood == null ? 'flat' : (c > 0) === upGood ? 'good' : 'bad';
-  return { delta: c > 0 ? `${p}% 더` : `${p}% 덜`, tone };
+  if (p === 0) return { kind: 'same' };
+  const r = cur / prev;
+  if (r >= 2) return { kind: 'times', x: r >= 10 ? String(Math.round(r)) : String(Math.round(r * 10) / 10) };
+  return { kind: 'pct', p, up: c > 0 };
+}
+
+/** 지난 기간에 쓴 돈. 지난 기간 기록이 있으면 그 값, 없으면 이번 값과 변화율로 되짚는다 */
+function prevSpend(m: NonNullable<PeriodReview['money']>, pm: PeriodReview['money'] | undefined): number | null {
+  if (pm) return pm.expense;
+  const c = m.expenseChange;
+  return c != null && 1 + c > 0 ? m.expense / (1 + c) : null;
+}
+
+function pctDelta(
+  cur: number, prev: number | null | undefined, upGood: boolean | null,
+  floor = 0, abs?: ((n: number) => string) | null,
+): Pick<Stat, 'delta' | 'tone'> {
+  const ch = changeOf(cur, prev, floor);
+  if (!ch) return {};
+  if (ch.kind === 'same') return { delta: '비슷해요', tone: 'flat' };
+  const up = ch.kind === 'pct' ? ch.up : ch.kind === 'times' ? true : ch.diff > 0;
+  const tone: Tone = upGood == null ? 'flat' : up === upGood ? 'good' : 'bad';
+  if (ch.kind === 'times') return { delta: `${ch.x}배`, tone };
+  if (ch.kind === 'pct') return { delta: ch.up ? `${ch.p}% 더` : `${ch.p}% 덜`, tone };
+  // 바닥 아래: 금액을 보여도 되면 차이를, 아니면 비교하지 않는다
+  if (!abs || ch.diff === 0) return {};
+  return { delta: `${ch.diff > 0 ? '+' : '-'}${abs(Math.abs(ch.diff))}`, tone };
 }
 
 /**
@@ -183,7 +226,7 @@ export function spaceStats(
     out.money.push({
       label: '쓴 돈', value: hide(fmt(exp)),
       sub: kind === 'month' ? '고정 지출 포함' : '가계부 지출',
-      ...pctDelta(exp, prev ? pm?.expense ?? 0 : null, false),
+      ...pctDelta(exp, prev ? pm?.expense ?? 0 : null, false, SPEND_FLOOR[kind], showAmounts ? fmt : null),
     });
     if (kind === 'month' && m?.savingsRate != null) {
       out.money.push({
@@ -231,7 +274,10 @@ interface Clause { weight: number; mid: string; end: string }
  * 기간을 한 문장으로. 지난 기간과 비교해 눈에 띄게 달라진 것 두 가지까지,
  * 나빠진 것도 그대로 말한다. 달라진 게 없으면 비슷했다고, 기록이 없으면 없다고 한다.
  */
-export function headline(cur: PeriodReview, prev: PeriodReview | null, kind: ReviewKind, partial: boolean): string {
+export function headline(
+  cur: PeriodReview, prev: PeriodReview | null, kind: ReviewKind, partial: boolean,
+  money: { showAmounts: boolean; fmt: (n: number) => string } | null = null,
+): string {
   const unit = kind === 'week' ? '주' : '달';
   const prevName = kind === 'week' ? '지난주' : '지난달';
   const g = cur.growth, h = cur.health, m = cur.money;
@@ -247,11 +293,20 @@ export function headline(cur: PeriodReview, prev: PeriodReview | null, kind: Rev
         ? { weight: Math.abs(dMin) / Math.max(min, pMin), mid: `공부를 ${hm(dMin)} 더 했고`, end: `공부를 ${hm(dMin)} 더 했어요` }
         : { weight: Math.abs(dMin) / Math.max(min, pMin), mid: `공부는 ${hm(dMin)} 줄었고`, end: `공부는 ${hm(dMin)} 줄었어요` });
     }
-    if (m?.expenseChange != null && Math.abs(m.expenseChange) >= 0.1) {
-      const p = Math.round(Math.abs(m.expenseChange) * 100);
-      clauses.push(m.expenseChange < 0
-        ? { weight: Math.abs(m.expenseChange), mid: `돈은 ${p}% 덜 썼고`, end: `돈은 ${p}% 덜 썼어요` }
-        : { weight: Math.abs(m.expenseChange), mid: `돈은 ${p}% 더 썼고`, end: `돈은 ${p}% 더 썼어요` });
+    const ch = m ? changeOf(m.expense, prevSpend(m, prev.money), SPEND_FLOOR[kind]) : null;
+    if (ch?.kind === 'pct' && ch.p >= 10) {
+      clauses.push(!ch.up
+        ? { weight: ch.p / 100, mid: `돈은 ${ch.p}% 덜 썼고`, end: `돈은 ${ch.p}% 덜 썼어요` }
+        : { weight: ch.p / 100, mid: `돈은 ${ch.p}% 더 썼고`, end: `돈은 ${ch.p}% 더 썼어요` });
+    } else if (ch?.kind === 'times') {
+      // 몇 배로 늘었는지만 (가장 큰 변화로 치되 다른 이야기를 다 밀어내지는 않게)
+      clauses.push({ weight: 1, mid: `돈은 ${ch.x}배 썼고`, end: `돈은 ${ch.x}배 썼어요` });
+    } else if (ch?.kind === 'small' && Math.abs(ch.diff) >= SPEND_FLOOR[kind] / 2) {
+      // 지난 기간에 거의 안 썼으면 %가 부풀어 보인다: 금액으로 (숨겼으면 방향만)
+      const amt = money?.showAmounts ? `${money.fmt(Math.abs(ch.diff))} ` : '';
+      clauses.push(ch.diff > 0
+        ? { weight: 0.3, mid: `돈은 ${amt}더 썼고`, end: `돈은 ${amt}더 썼어요` }
+        : { weight: 0.3, mid: `돈은 ${amt}덜 썼고`, end: `돈은 ${amt}덜 썼어요` });
     }
     const wd = h?.workoutDays || 0, pwd = prev.health?.workoutDays || 0;
     if ((h || prev.health) && Math.abs(wd - pwd) >= (kind === 'week' ? 1 : 2)) {
@@ -290,10 +345,15 @@ export function weekTiles(r: PeriodReview, prev: PeriodReview | null, showAmount
   const money: ShareTile[] = [], growth: ShareTile[] = [], health: ShareTile[] = [];
   const m = r.money;
   if (m) {
-    const c = m.expenseChange;
-    const cTxt = c == null ? '' : Math.round(Math.abs(c) * 100) === 0 ? '지난주만큼' : `지난주보다 ${Math.round(Math.abs(c) * 100)}% ${c < 0 ? '덜' : '더'}`;
+    const ch = changeOf(m.expense, prevSpend(m, prev?.money), SPEND_FLOOR.week);
+    const cTxt = !ch ? ''
+      : ch.kind === 'same' ? '지난주만큼'
+      : ch.kind === 'pct' ? `지난주보다 ${ch.p}% ${ch.up ? '더' : '덜'}`
+      : ch.kind === 'times' ? `지난주의 ${ch.x}배`
+      : ch.diff ? `지난주보다 ${fmt(Math.abs(ch.diff))} ${ch.diff > 0 ? '더' : '덜'}` : '지난주만큼';
+    const short = !ch ? '' : ch.kind === 'same' ? '지난주만큼' : ch.kind === 'pct' ? `${ch.p}% ${ch.up ? '더 씀' : '덜 씀'}` : ch.kind === 'times' ? `${ch.x}배 씀` : '';
     if (showAmounts) money.push({ mark: '金', label: '쓴 돈', value: fmt(m.expense), sub: cTxt || '가계부 지출' });
-    else if (c != null) money.push({ mark: '金', label: '지출', value: Math.round(Math.abs(c) * 100) === 0 ? '지난주만큼' : `${Math.round(Math.abs(c) * 100)}% ${c < 0 ? '덜 씀' : '더 씀'}`, sub: '지난주와 비교' });
+    else if (short) money.push({ mark: '金', label: '지출', value: short, sub: '지난주와 비교' });
     if (m.topCat) money.push({ mark: '金', label: '가장 많이 쓴 곳', value: m.topCat.category, sub: showAmounts ? `${Math.round(m.topCat.share * 100)}%, ${fmt(m.topCat.amount)}` : `가계부의 ${Math.round(m.topCat.share * 100)}%` });
     if (m.recordDays) money.push({ mark: '金', label: '가계부 쓴 날', value: `${m.recordDays}일`, sub: '7일 중' });
   }

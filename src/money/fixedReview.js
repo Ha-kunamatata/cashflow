@@ -2,6 +2,7 @@
 // money/fixedReview.js — 고정 항목을 실제 기록에 맞추는 카드
 //  바뀐 금액, 날짜 반영 / 끝난 항목 종료 / 새 반복 항목 등록을 한 번에, 되돌리기 가능
 // ════════════════════════════════════════════════════════
+import { showUndo as _showUndo } from './undoToast';
 import { icon } from './icons';
 import { fmtShort, fmtFull, escapeHtml as esc, uid, today } from '../utils';
 import { state, save } from '../state';
@@ -154,22 +155,8 @@ function label(t) {
   return `${t.name}${eul(t.name)} ${fmtShort(t.to.amount)}, 매월 ${t.to.day}일로 고쳤어요`;
 }
 
-let _undoTimer = null;
 function showUndo(text, run) {
-  let el = document.getElementById('fx-toast');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'fx-toast';
-    el.className = 'fx-toast';
-    el.setAttribute('role', 'status');
-    el.setAttribute('aria-live', 'polite');
-    document.body.appendChild(el);
-  }
-  el.innerHTML = `<span>${esc(text)}</span>${run ? '<button type="button">실행 취소</button>' : ''}`;
-  if (run) el.querySelector('button').onclick = () => { run(); el.classList.remove('show'); commit(); };
-  requestAnimationFrame(() => el.classList.add('show'));
-  clearTimeout(_undoTimer);
-  _undoTimer = setTimeout(() => el.classList.remove('show'), 6000);
+  _showUndo(text, run ? () => { run(); commit(); } : null);
 }
 
 function commit() {

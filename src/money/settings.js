@@ -16,7 +16,7 @@ export async function renderHouseholdSection() {
         커플이나 가족과 같은 가계부를 공유하세요.<br>한 명이 코드를 생성하면 다른 사람이 참여할 수 있어요.
       </div>
       <div style="display:flex;flex-direction:column;gap:8px">
-        <button class="btn" id="btn-create-household" style="padding:12px;background:var(--accent);color:var(--c-on-accent,#fff);border-radius:12px;font-size:13px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>공유 코드 만들기</button>
+        <button class="btn btn-primary" id="btn-create-household" style="min-height:44px;padding:12px;font-size:14px;font-family:var(--font);display:flex;align-items:center;gap:8px;justify-content:center"><div class="ripple-container"></div>공유 코드 만들기</button>
         <div style="display:flex;gap:8px">
           <input class="form-input" id="household-join-code" placeholder="코드 입력 (6자리)" maxlength="6" style="flex:1;text-transform:uppercase;font-family:var(--mono);font-size:14px;text-align:center;letter-spacing:3px">
           <button class="btn btn-ghost" id="btn-join-household" style="padding:12px 16px;font-size:13px;white-space:nowrap">참여</button>

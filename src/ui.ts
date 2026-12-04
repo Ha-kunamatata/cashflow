@@ -4,7 +4,7 @@
 // @ts-nocheck
 import { effectiveDay } from './fixedSync';
 import { INCOME_CATS, EXPENSE_CATS, LEDGER_CATEGORIES, LEDGER_INCOME_CATEGORIES, LEDGER_CAT_COLORS } from './config';
-import { uid, today, dateKey, fmtFull, fmtShort, fmtSigned, escapeHtml, showBadge, openSheet, closeSheet } from './utils';
+import { uid, today, dateKey, fmtFull, fmtShort, fmtSigned, escapeHtml, showBadge, toast, confirmDialog, openSheet, closeSheet } from './utils';
 import { publishSharedGoal, fetchSharedGoalByCode, createHousehold, joinHousehold, leaveHousehold, getCurrentHouseholdCode } from './cloud';
 import { state, save, syncLedgerToBalance, DEFAULT_CARDS, normalizeTheme, THEMES, type ThemeName } from './state';
 import * as renderModule from './render';
@@ -14,8 +14,27 @@ import { setMonthBudget, getMonthBudget, getMonthActual } from './budget';
 import { computeStreak } from './streak';
 import { markForecastSeen } from './onboard';
 import { exitAltSpace } from './space';
+import { openSettings } from './settingsPage';
 import { icon, catIcon, subIcon, groupIcon } from './money/icons';
 import { classify, learnHistory, merchantKey } from './bankImport';
+import { removeWhere, restoreRemoved } from './listUndo';
+import { showUndo } from './money/undoToast';
+import { isBalanceHidden } from './balanceMask';
+
+const _sameId = (a, b) => a?.id === b?.id;
+/** state[key] 목록에서 지우고 '실행 취소'를 띄운다 (확인 창 없이) */
+function _deleteWithUndo(key, pred, text, rerender) {
+  const r = removeWhere(state[key] || [], pred);
+  if (!r.removed.length) return;
+  state[key] = r.list;
+  save();
+  rerender();
+  showUndo(text, () => {
+    state[key] = restoreRemoved(state[key] || [], r.removed, key === 'watchlist' ? (a, b) => a.symbol === b.symbol : _sameId);
+    save();
+    rerender();
+  });
+}
 
 // ── 목표 관련 ────────────────────────────────────────────
 let _editGoalId = null;
@@ -43,11 +62,11 @@ export function saveGoal() {
   const rawDate = document.getElementById('goal-date').value.trim();
   const dm = rawDate.match(/(\d{4})\D*(\d{1,2})/);
   const targetDate = dm && +dm[2] >= 1 && +dm[2] <= 12 ? `${dm[1]}${dm[2].padStart(2, '0')}` : '';
-  if (rawDate && !targetDate) { alert('목표 시기는 202612처럼 연도와 월로 적어 주세요'); return; }
+  if (rawDate && !targetDate) { toast('목표 시기는 202612처럼 연도와 월로 적어 주세요'); return; }
   const savedAmount = Number(document.getElementById('goal-saved').value) || 0;
 
-  if (!name) { alert('목표명을 입력하세요'); return; }
-  if (!targetAmount) { alert('목표 금액을 입력하세요'); return; }
+  if (!name) { toast('목표 이름을 적어 주세요'); return; }
+  if (!targetAmount) { toast('목표 금액을 적어 주세요'); return; }
 
   if (!state.goals) state.goals = [];
 
@@ -66,11 +85,7 @@ export function saveGoal() {
 }
 
 export function deleteGoal(id) {
-  if (!confirm('목표를 삭제할까요?')) return;
-  state.goals = (state.goals || []).filter((g) => g.id !== id);
-  save();
-  renderModule.renderGoals();
-  showBadge('목표 삭제됨');
+  _deleteWithUndo('goals', (g) => g.id === id, '목표를 지웠어요', () => renderModule.renderGoals());
 }
 
 // ── 네비게이션 ─────────────────────────────────────────
@@ -115,6 +130,8 @@ function renderSectionSwitch(page: string, pageEl: HTMLElement) {
 }
 
 export function navigate(page, _btn?) {
+  // 설정은 공간 밖의 앱 화면이다: 연 곳으로 돌아오게 따로 연다 (settingsPage.ts)
+  if (page === 'settings') { openSettings(); return; }
   exitAltSpace(); // 자금 화면으로 이동하면 건강, 성장 공간에서 빠져나온다
   if (!PAGE_MAP[page]) page = 'home';
   if (page === 'forecast') markForecastSeen();
@@ -190,19 +207,46 @@ export function setTheme(t: ThemeName) {
 }
 
 // ── 잔고 시트 ──────────────────────────────────────────
+// 잔고를 숨겨 둔 상태면 시트에서도 금액을 가리고, '보기'를 눌러야 보여 준다
+let _balanceSheetMasked = false;
+
+export function revealBalanceSheet() {
+  const cur = document.getElementById('balance-sheet-current');
+  const inp = document.getElementById('balance-sheet-input');
+  const btn = document.getElementById('btn-balance-sheet-reveal');
+  _balanceSheetMasked = false;
+  if (cur) cur.textContent = fmtFull(state.balance);
+  if (btn) btn.hidden = true;
+  if (inp && !inp.value) {
+    inp.value = state.balance || '';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  inp?.focus();
+}
+
 export function openBalanceSheet() {
   const cur = document.getElementById('balance-sheet-current');
   const inp = document.getElementById('balance-sheet-input');
+  const btn = document.getElementById('btn-balance-sheet-reveal');
+  _balanceSheetMasked = isBalanceHidden();
 
-  if (cur) cur.textContent = fmtFull(state.balance);
-  if (inp) inp.value = state.balance || '';
+  if (cur) cur.textContent = _balanceSheetMasked ? '●●●●●원' : fmtFull(state.balance);
+  if (btn) btn.hidden = !_balanceSheetMasked;
+  if (inp) {
+    inp.value = _balanceSheetMasked ? '' : (state.balance || '');
+    inp.placeholder = _balanceSheetMasked ? '새 잔고 입력' : '수정할 잔고 입력';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  }
 
   openSheet('balance-sheet');
   setTimeout(() => inp?.focus(), 80);
 }
 
 export function submitBalanceSheet() {
-  state.balance = Number(document.getElementById('balance-sheet-input')?.value) || 0;
+  const raw = document.getElementById('balance-sheet-input')?.value ?? '';
+  // 가린 채로 빈칸이면 잔고를 0으로 바꾸지 않는다 (지금 금액을 보지 않았으니)
+  if (_balanceSheetMasked && String(raw).trim() === '' && state.balance) { toast('새 잔고를 적어 주세요'); return; }
+  state.balance = Number(raw) || 0;
 
   save();
   renderModule.renderHome();
@@ -363,7 +407,7 @@ export function saveEntry() {
   const amount = Number(document.getElementById('f-amount').value);
 
   if (!name || !amount) {
-    alert('항목명과 금액을 입력해주세요');
+    toast('항목 이름과 금액을 적어 주세요');
     return;
   }
 
@@ -398,11 +442,8 @@ export function editEntry(id) {
 }
 
 export function deleteEntry(id) {
-  if (!confirm('삭제할까요?')) return;
-
-  state.entries = state.entries.filter((e) => e.id !== id);
-  save();
-  renderModule.renderAll();
+  const e = (state.entries || []).find((x) => x.id === id);
+  _deleteWithUndo('entries', (x) => x.id === id, `${e?.name || '항목'}을(를) 지웠어요`, () => renderModule.renderAll());
 }
 
 // ── 카드 데이터 ────────────────────────────────────────
@@ -494,7 +535,7 @@ function _renderDaySheet() {
       <div class="bs-day-empty">
         <div class="bs-day-empty-icon">${icon('inbox', 30, 1.5)}</div>
         <div class="bs-day-empty-title">기록이 없어요</div>
-        <div class="bs-day-empty-sub">아래 버튼으로 첫 항목을 추가해보세요</div>
+        <div class="bs-day-empty-sub">아래 버튼으로 첫 항목을 추가해 보세요</div>
       </div>`;
     return;
   }
@@ -508,7 +549,7 @@ function _renderDaySheet() {
     const amtCls = item.type === 'expense' ? 'red' : 'green';
     const cardInfo = item.cardId && cardMap[item.cardId];
     return `
-      <div class="bs-tx-card" data-id="${item.id}" style="animation-delay:${idx * 40}ms">
+      <div class="bs-tx-card" data-id="${item.id}" role="button" tabindex="0" aria-label="${escapeHtml(item.memo || item.category)} ${fmtFull(item.amount)} 고치기" style="animation-delay:${idx * 40}ms">
         ${catIcon(item.category, item.memo, item.type)}
         <div class="bs-tx-body">
           <div class="bs-tx-name">${escapeHtml(item.memo || item.category)}</div>
@@ -520,8 +561,7 @@ function _renderDaySheet() {
         <div class="bs-tx-right">
           <span class="bs-tx-amount ${amtCls}">${sign}${fmtShort(item.amount)}</span>
           <div class="bs-tx-actions">
-            <button class="bs-tx-btn lday-edit-btn" data-id="${item.id}">수정</button>
-            <button class="bs-tx-btn bs-tx-btn-del lday-del-btn" data-id="${item.id}">삭제</button>
+            <button type="button" class="bs-tx-btn bs-tx-btn-del lday-del-btn" data-id="${item.id}" aria-label="${escapeHtml(item.memo || item.category)} 지우기">삭제</button>
           </div>
         </div>
       </div>`;
@@ -560,8 +600,10 @@ export function openLedgerItemForm(dateStr, itemId) {
   const titleEl = document.getElementById('ledger-item-sheet-title');
   if (titleEl) {
     const d = new Date(_ledgerItemDate);
-    titleEl.textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${existing ? '수정' : ''}`;
+    titleEl.textContent = `${d.getMonth() + 1}월 ${d.getDate()}일${existing ? ' 기록 고치기' : ''}`;
   }
+  const delBtn = document.getElementById('btn-ledger-item-delete');
+  if (delBtn) delBtn.hidden = !existing;
 
   const memoEl = document.getElementById('ledger-item-memo') as HTMLInputElement;
   if (memoEl) memoEl.value = existing?.memo || '';
@@ -576,6 +618,14 @@ export function openLedgerItemForm(dateStr, itemId) {
   _renderItemFormType();
   renderLedgerTemplates();
   openSheet('ledger-item-sheet');
+}
+
+/** 고치는 중인 기록을 지운다 (시트 위 '삭제') */
+export function deleteCurrentLedgerItem() {
+  const dk = _ledgerItemDate, id = _ledgerItemId;
+  if (!dk || !id) return;
+  closeLedgerItemForm();
+  deleteLedgerItem(dk, id);
 }
 
 export function closeLedgerItemForm() {
@@ -1045,30 +1095,38 @@ export function saveLedgerItem() {
   if (_ledgerDayDate === _ledgerItemDate) _renderDaySheet();
   renderModule.renderLedger();
   renderModule.renderHome();
+  if (document.getElementById('page-report')?.classList.contains('active')) renderModule.renderReport?.();
   showBadge('가계부 저장됨');
 }
 
-export function deleteLedgerItem(dateStr, itemId) {
-  if (!confirm('항목을 삭제할까요?')) return;
-  if (!state.ledgerData?.[dateStr]) return;
-
-  const deleted = state.ledgerData[dateStr].find(i => i.id === itemId);
-  state.ledgerData[dateStr] = state.ledgerData[dateStr].filter(i => i.id !== itemId);
-  if (state.ledgerData[dateStr].length === 0) delete state.ledgerData[dateStr];
-
-  // Auto-sync card spending on delete
-  if (deleted?.type === 'expense' && deleted?.cardId) {
-    const ym = dateStr.slice(0, 7).replace('-', '');
-    _syncCardDataFromLedger(ym, deleted.cardId);
+function _afterLedgerChange(dateStr, item) {
+  // 카드 결제면 카드 사용액도 다시 맞춘다
+  if (item?.type === 'expense' && item?.cardId) {
+    _syncCardDataFromLedger(dateStr.slice(0, 7).replace('-', ''), item.cardId);
   }
-
   syncLedgerToBalance();
   save();
-
   _renderDaySheet();
   renderModule.renderLedger();
   renderModule.renderHome();
-  showBadge('항목 삭제됨');
+  if (document.getElementById('page-report')?.classList.contains('active')) renderModule.renderReport?.();
+}
+
+/** 가계부 항목 지우기: 확인 창 없이 바로 지우고 6초 동안 되돌릴 수 있다 */
+export function deleteLedgerItem(dateStr, itemId) {
+  if (!state.ledgerData?.[dateStr]) return;
+  const r = removeWhere(state.ledgerData[dateStr], (i) => i.id === itemId);
+  if (!r.removed.length) return;
+  const deleted = r.removed[0].item;
+  if (r.list.length) state.ledgerData[dateStr] = r.list;
+  else delete state.ledgerData[dateStr];
+  _afterLedgerChange(dateStr, deleted);
+  const label = deleted.memo || deleted.category || '항목';
+  showUndo(`${label} ${fmtShort(deleted.amount)}을(를) 지웠어요`, () => {
+    if (!state.ledgerData) state.ledgerData = {};
+    state.ledgerData[dateStr] = restoreRemoved(state.ledgerData[dateStr] || [], r.removed, _sameId);
+    _afterLedgerChange(dateStr, deleted);
+  });
 }
 
 // 날짜 시트에서 항목 삭제 (현재 열려있는 날짜 기준)
@@ -1195,7 +1253,7 @@ export function importData(e) {
       renderModule.renderAll();
       showBadge('가져오기 완료');
     } catch (err) {
-      alert('파일 형식 오류');
+      toast('파일 형식이 맞지 않아요. 백업 파일인지 확인해 주세요');
     }
   };
 
@@ -1429,7 +1487,7 @@ function _renderChatMessages() {
       <div class="ai-chat-empty">
         <div style="display:flex;justify-content:center;color:var(--c-accent-text,var(--accent2));margin-bottom:10px">${icon('sparkle', 30)}</div>
         <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:6px">AI 재무 도우미</div>
-        <div style="font-size:12px;color:var(--text3);line-height:1.7">재무 관련 궁금한 점을 물어보세요.<br>지출 패턴, 저축 방법, 예산 조언 등<br>무엇이든 도와드려요</div>
+        <div style="font-size:12px;color:var(--text3);line-height:1.7">재무 관련 궁금한 점을 물어보세요.<br>지출 패턴, 저축 방법, 예산 조언 등<br>무엇이든 도와 드려요</div>
       </div>`;
     return;
   }
@@ -1505,8 +1563,8 @@ export function saveAsset() {
   const purpose = document.getElementById('asset-purpose')?.value || '자유';
   const memo    = document.getElementById('asset-memo')?.value.trim() || '';
 
-  if (!name)   { alert('자산명을 입력하세요'); return; }
-  if (!amount) { alert('금액을 입력하세요'); return; }
+  if (!name)   { toast('자산 이름을 적어 주세요'); return; }
+  if (!amount) { toast('금액을 적어 주세요'); return; }
 
   if (!state.assets) state.assets = [];
 
@@ -1525,11 +1583,7 @@ export function saveAsset() {
 }
 
 export function deleteAsset(id) {
-  if (!confirm('자산을 삭제할까요?')) return;
-  state.assets = (state.assets || []).filter(a => a.id !== id);
-  save();
-  renderModule.renderAssets();
-  showBadge('자산 삭제됨');
+  _deleteWithUndo('assets', (a) => a.id === id, '자산을 지웠어요', () => renderModule.renderAssets());
 }
 
 // ════════════════════════════════════════════════════════
@@ -1619,7 +1673,7 @@ export function openGoalJoinSheet() {
 
 export async function joinGoalByCode() {
   const code = document.getElementById('goal-join-code-input')?.value.trim().toUpperCase();
-  if (!code || code.length < 6) { alert('6자리 초대 코드를 입력하세요'); return; }
+  if (!code || code.length < 6) { toast('6자리 초대 코드를 적어 주세요'); return; }
 
   // 1) 내 로컬 목표에서 먼저 검색
   const localMatch = (state.goals || []).find(g => g.sharedCode === code);
@@ -1632,7 +1686,7 @@ export async function joinGoalByCode() {
   try {
     const sharedData = await fetchSharedGoalByCode(code);
     if (!sharedData) {
-      alert('해당 코드를 찾을 수 없습니다.\n코드를 다시 확인해주세요.');
+      toast('이 코드로 찾은 목표가 없어요. 코드를 다시 확인해 주세요');
       return;
     }
 
@@ -1716,8 +1770,8 @@ export function saveCard() {
   const color  = document.getElementById('cf-color').value;
   const payDay = parseInt(document.getElementById('cf-payday').value, 10) || 1;
 
-  if (!name) { alert('카드명을 입력해주세요'); return; }
-  if (payDay < 1 || payDay > 31) { alert('결제일은 1~31일 사이여야 합니다'); return; }
+  if (!name) { toast('카드 이름을 적어 주세요'); return; }
+  if (payDay < 1 || payDay > 31) { toast('결제일은 1일에서 31일 사이로 적어 주세요'); return; }
 
   if (!state.cards) {
     state.cards = [];
@@ -1745,15 +1799,29 @@ export function saveCard() {
 }
 
 export function deleteCard(id) {
-  if (!confirm('카드를 삭제하면 해당 카드의 변동 지출 데이터도 사라집니다.\n계속할까요?')) return;
   if (!state.cards) state.cards = [];
-  state.cards = state.cards.filter(c => c.id !== id);
-  // 해당 카드 데이터도 정리
-  for (const ym of Object.keys(state.cardData)) {
-    delete state.cardData[ym][id];
+  const { list, removed } = removeWhere(state.cards, c => c.id === id);
+  if (!removed.length) return;
+  state.cards = list;
+  // 해당 카드 데이터도 정리 (되돌릴 수 있게 따로 둔다)
+  const kept = {};
+  for (const ym of Object.keys(state.cardData || {})) {
+    if (state.cardData[ym] && id in state.cardData[ym]) {
+      kept[ym] = state.cardData[ym][id];
+      delete state.cardData[ym][id];
+    }
   }
   save();
   renderModule.renderCards();
+  showUndo('카드를 지웠어요', () => {
+    state.cards = restoreRemoved(state.cards, removed, (a, b) => a.id === b.id);
+    for (const [ym, v] of Object.entries(kept)) {
+      if (!state.cardData[ym]) state.cardData[ym] = {};
+      state.cardData[ym][id] = v;
+    }
+    save();
+    renderModule.renderCards();
+  });
 }
 
 // ════════════════════════════════════════════════════════
@@ -1784,7 +1852,7 @@ export function hideWishForm() {
 export function saveWishItem() {
   const name = document.getElementById('wf-name').value.trim();
   const price = Number(document.getElementById('wf-price').value) || 0;
-  if (!name) { alert('아이템명을 입력해주세요'); return; }
+  if (!name) { toast('아이템 이름을 적어 주세요'); return; }
 
   const item = {
     id: _editWishId || uid(),
@@ -1813,10 +1881,7 @@ export function saveWishItem() {
 }
 
 export function deleteWishItem(id) {
-  if (!confirm('위시 아이템을 삭제할까요?')) return;
-  state.wishlist = (state.wishlist || []).filter(w => w.id !== id);
-  save();
-  renderModule.renderWishlist();
+  _deleteWithUndo('wishlist', (w) => w.id === id, '위시 아이템을 지웠어요', () => renderModule.renderWishlist());
 }
 
 export function toggleWishBought(id) {
@@ -1866,7 +1931,7 @@ export function hideWatchlistForm() {
 
 export async function saveWatchlistItem() {
   const symbol = document.getElementById('wl-symbol').value.trim().toUpperCase();
-  if (!symbol) { alert('종목코드를 입력해주세요'); return; }
+  if (!symbol) { toast('종목 코드를 적어 주세요'); return; }
 
   const isHolding = document.querySelector('.fin-form-type-btn.active')?.dataset?.wltype === 'holding';
   const item = {
@@ -1889,7 +1954,7 @@ export async function saveWatchlistItem() {
     state.watchlist = state.watchlist.map(w => w.symbol === _editWatchSymbol ? item : w);
   } else {
     if (state.watchlist.some(w => w.symbol === symbol)) {
-      alert('이미 추가된 종목입니다');
+      toast('이미 추가한 종목이에요');
       return;
     }
     state.watchlist.push(item);
@@ -1902,10 +1967,7 @@ export async function saveWatchlistItem() {
 }
 
 export function deleteWatchlistItem(symbol) {
-  if (!confirm(`${symbol}을 관심종목에서 삭제할까요?`)) return;
-  state.watchlist = (state.watchlist || []).filter(w => w.symbol !== symbol);
-  save();
-  renderModule.renderFinance();
+  _deleteWithUndo('watchlist', (w) => w.symbol === symbol, `${symbol}을(를) 관심종목에서 뺐어요`, () => renderModule.renderFinance());
 }
 
 // ── 가계 공유 (커플/가족) ────────────────────────────────
@@ -1917,7 +1979,7 @@ export async function createHouseholdUI() {
     const { geminiKey: _g, ...shared } = state as typeof state & { alphaVantageKey?: string };
     delete (shared as Record<string, unknown>).alphaVantageKey;
     const code = await createHousehold(shared);
-    if (!code) { alert('가계 생성에 실패했어요. 다시 시도해주세요.'); return; }
+    if (!code) { toast('가계를 만들지 못했어요. 다시 해 주세요'); return; }
     showBadge(`공유 코드: ${code}`);
     await renderModule.renderHouseholdSection();
   } finally {
@@ -1928,12 +1990,12 @@ export async function createHouseholdUI() {
 export async function joinHouseholdUI() {
   const input = document.getElementById('household-join-code');
   const code = input?.value.trim().toUpperCase();
-  if (!code || code.length !== 6) { alert('6자리 코드를 입력해주세요'); return; }
+  if (!code || code.length !== 6) { toast('6자리 코드를 적어 주세요'); return; }
   const btn = document.getElementById('btn-join-household');
   if (btn) { btn.disabled = true; btn.textContent = '참여 중...'; }
   try {
     const data = await joinHousehold(code);
-    if (data === null) { alert('코드를 찾을 수 없어요. 다시 확인해주세요.'); return; }
+    if (data === null) { toast('이 코드로 찾은 가계가 없어요. 다시 확인해 주세요'); return; }
     if (Object.keys(data).length > 0) {
       Object.assign(state, data);
       renderModule.renderAll();
@@ -1947,7 +2009,7 @@ export async function joinHouseholdUI() {
 
 export async function leaveHouseholdUI() {
   const code = getCurrentHouseholdCode();
-  if (!confirm(`공유 모드(${code})를 종료할까요? 내 개인 데이터로 돌아갑니다.`)) return;
+  if (!(await confirmDialog({ title: `공유 모드(${code})를 끝낼까요?`, body: '내 개인 데이터로 돌아가요.', ok: '끝내기' }))) return;
   await leaveHousehold();
   showBadge('공유 모드 종료됨');
   await renderModule.renderHouseholdSection();
@@ -2042,7 +2104,10 @@ function _hideOcrOverlay() {
 export async function handleReceiptOCR(file) {
   if (!file) return;
   const { analyzeReceipt, hasGeminiKey } = await import('./ai');
-  if (!hasGeminiKey()) { alert('영수증 분석을 사용하려면 Gemini API 키가 필요합니다.\n설정 탭에서 키를 등록해주세요.'); return; }
+  if (!hasGeminiKey()) {
+    await confirmDialog({ title: 'Gemini API 키가 필요해요', body: '영수증을 읽으려면 설정에서 키를 먼저 넣어 주세요.', cancel: null });
+    return;
+  }
 
   const btn = document.getElementById('btn-receipt-ocr');
   const origText = btn?.innerHTML || '';

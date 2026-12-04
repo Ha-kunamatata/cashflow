@@ -16,11 +16,13 @@ import { initLock } from './lock';
 import { decideOnboard, setOnboard } from './onboard';
 import { initLockSettings } from './lockSettings';
 import './styles/theme.css';
+import './styles/money.css';
 import { hasGeminiKey } from './ai';
 import { icon, catIcon } from './money/icons';
 import { openYearReview } from './money/yearReview';
 import { openSubsSheet } from './money/subsSheet';
 import { initLoans } from './money/loans';
+import { initAmountHints } from './money/amountHint';
 // 내역 불러오기 화면은 처음 열 때 불러온다
 const openImportSheet = (mode?: string) => import('./money/importSheet').then((m) => m.openImportSheet(mode));
 import { normalizeTheme, type ThemeName } from './state';
@@ -98,6 +100,7 @@ import {
   THEME_CACHE_KEY,
   openBalanceSheet,
   submitBalanceSheet,
+  revealBalanceSheet,
   openProfileSheet,
   confirmSignOut,
   showForm,
@@ -120,6 +123,7 @@ import {
   selectLedgerTag,
   saveLedgerItem,
   deleteLedgerItem,
+  deleteCurrentLedgerItem,
   deleteLedgerCurrentDayItem,
   saveSetting,
   onDangerLineChange,
@@ -201,7 +205,11 @@ import {
   fmtShort,
   escapeHtml,
   dateKey,
+  toast,
+  confirmDialog,
+  parseAmountInput,
 } from './utils';
+import { paintDangerInput } from './settingsPage';
 
 
 // ── 리플 초기화 ────────────────────────────────────────
@@ -491,7 +499,7 @@ function _updateNotificationSettingsUI() {
     sub.textContent = '알림이 켜져 있어요. 카드 결제일, 대출 상환일, 위험 기준선, 예산, 월급날, 할부 종료를 알려 드려요';
   } else if (Notification.permission === 'denied') {
     btn.style.display = 'none';
-    sub.textContent = '알림이 차단돼 있어요. 브라우저 설정에서 이 사이트의 알림 권한을 허용해주세요';
+    sub.textContent = '알림이 차단돼 있어요. 브라우저 설정에서 이 사이트의 알림 권한을 허용해 주세요';
   } else {
     btn.style.display = '';
     btn.textContent = '알림 켜기';
@@ -760,6 +768,19 @@ initGrowth();
   }
 }
 
+// 로그인 확인이 오래 걸리면(느리거나 막힌 연결) 스플래시에서 멈춘 것처럼 보이지 않게 알린다
+setTimeout(() => {
+  if (!document.body.classList.contains('booting')) return;
+  const hero = document.querySelector('#login-screen .lg-hero');
+  if (!hero || hero.querySelector('.lg-slow')) return;
+  const p = document.createElement('p');
+  p.className = 'lg-slow';
+  p.setAttribute('role', 'status');
+  p.innerHTML = '<span>연결이 느려요. 인터넷 연결을 확인해 주세요.</span><button type="button">다시 시도</button>';
+  p.querySelector('button')?.addEventListener('click', () => location.reload());
+  hero.appendChild(p);
+}, 8000);
+
 initAuth(
   async (user) => {
     const myGeneration = ++authGeneration;
@@ -930,6 +951,7 @@ document.getElementById('btn-toggle-balance')?.addEventListener('click', (e) => 
 
 // 리포트 카테고리 팝업 모달
 document.getElementById('report-cat-card')?.addEventListener('click', () => {
+  if (!window._reportCatData?.total) return;
   const modal = document.getElementById('report-cat-modal');
   renderReportCatModal();
   if (modal) modal.classList.add('open');
@@ -1096,7 +1118,7 @@ function _renderInlinePanel(dk) {
   }).join('') : `<div class="lday-empty-state">
     <div style="margin-bottom:8px;color:var(--text3)">${icon('inbox', 32, 1.5)}</div>
     <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:4px">기록이 없어요</div>
-    <div style="font-size:11px;color:var(--text3)">+ 버튼으로 추가해보세요</div>
+    <div style="font-size:11px;color:var(--text3)">+ 버튼으로 추가해 보세요</div>
   </div>`;
 
   // 카테고리 미니 요약
@@ -1140,10 +1162,8 @@ function _renderInlinePanel(dk) {
   );
   panel.querySelectorAll('.lday-del-btn').forEach(btn =>
     btn.addEventListener('click', () => {
-      if (confirm('삭제할까요?')) {
-        deleteLedgerItem(dk, btn.dataset.id);
-        _renderInlinePanel(dk);
-      }
+      deleteLedgerItem(dk, btn.dataset.id);
+      _renderInlinePanel(dk);
     })
   );
 
@@ -1253,10 +1273,14 @@ document.getElementById('btn-ledger-add-item')?.addEventListener('click', () =>
   openLedgerItemForm(null, null)
 );
 document.getElementById('ledger-day-items-list')?.addEventListener('click', (e) => {
-  const editBtn = e.target.closest('.lday-edit-btn');
   const delBtn  = e.target.closest('.lday-del-btn');
-  if (editBtn?.dataset.id) openLedgerItemForm(null, editBtn.dataset.id);
-  if (delBtn?.dataset.id)  deleteLedgerCurrentDayItem(delBtn.dataset.id);
+  if (delBtn?.dataset.id) { deleteLedgerCurrentDayItem(delBtn.dataset.id); return; }
+  // 줄 전체를 누르면 고치기
+  const row = e.target.closest('.lday-edit-btn, .bs-tx-card');
+  if (row?.dataset.id) openLedgerItemForm(null, row.dataset.id);
+});
+document.getElementById('ledger-day-items-list')?.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('bs-tx-card')) { e.preventDefault(); e.target.click(); }
 });
 
 // 항목 폼 시트
@@ -1282,6 +1306,10 @@ document.getElementById('btn-ledger-item-save')?.addEventListener('click', () =>
   saveLedgerItem(); // _renderDaySheet() 내부에서 자동 갱신
 });
 document.getElementById('btn-ledger-item-cancel')?.addEventListener('click', closeLedgerItemForm);
+document.getElementById('btn-ledger-item-delete')?.addEventListener('click', deleteCurrentLedgerItem);
+// 어디서든 가계부 기록 하나를 바로 고치는 창으로 연다 (자금 오늘의 최근 기록, 통계의 큰 지출 등)
+window._openLedgerEdit = (dk, id) => openLedgerItemForm(dk, id);
+window._openEntryForm = () => showForm(null);
 document.getElementById('ledger-item-sheet')?.addEventListener('click', (e) => {
   if (e.target?.id === 'ledger-item-sheet') closeLedgerItemForm();
 });
@@ -1307,17 +1335,50 @@ document.getElementById('ledger-payment-list')?.addEventListener('click', (e) =>
 
 // 설정 탭
 document.getElementById('btn-settings-signout')?.addEventListener('click', () => openSheet('signout-sheet'));
-document.getElementById('setting-danger')?.addEventListener('change', (e) => saveSetting('dangerLine', e.target.value));
+document.getElementById('setting-danger')?.addEventListener('change', (e) => {
+  const v = parseAmountInput(e.target.value);
+  if (v === (Number(state.dangerLine) || 0)) { paintDangerInput(v); return; }
+  saveSetting('dangerLine', v);
+  paintDangerInput(v);
+  toast('위험 기준선을 바꿨어요');
+});
 document.getElementById('btn-export')?.addEventListener('click', exportData);
 document.getElementById('btn-export-csv')?.addEventListener('click', exportCsvData);
 document.getElementById('btn-import')?.addEventListener('click', importDataClick);
 document.getElementById('import-file')?.addEventListener('change', importData);
-document.getElementById('btn-reset')?.addEventListener('click', () => {
-  if (confirm('모든 데이터를 초기화할까요?')) resetAll();
+// 자금 기록 초기화: 확인 창을 거치고, 지운 뒤에도 잠깐 되돌릴 수 있다
+const RESET_KEYS = ['entries', 'cardData', 'checkData', 'ledgerData', 'appliedCheckData', 'balance', 'assets', 'loans', 'budgets', 'badges', 'streak'];
+document.getElementById('btn-reset')?.addEventListener('click', async () => {
+  const ok = await confirmDialog({
+    title: '자금 기록을 모두 지울까요?',
+    body: '잔고, 가계부, 고정 지출, 자산, 대출, 예산이 지워져요. 건강과 성장 기록은 그대로예요.',
+    ok: '모두 지우기',
+    danger: true,
+  });
+  if (!ok) return;
+  const snapshot = JSON.parse(JSON.stringify(Object.fromEntries(RESET_KEYS.map((k) => [k, state[k]]))));
+  resetAll();
+  toast('자금 기록을 지웠어요', {
+    action: {
+      label: '되돌리기',
+      run: () => {
+        Object.assign(state, snapshot);
+        save();
+        renderAll();
+        toast('자금 기록을 되돌렸어요');
+      },
+    },
+  });
 });
 document.getElementById('btn-delete-account')?.addEventListener('click', async () => {
-  const typed = prompt('계정과 모든 데이터를 영구히 삭제해요. 되돌릴 수 없어요.\n계속하려면 "삭제"라고 입력하세요.');
-  if (typed?.trim() !== '삭제') return;
+  const sure = await confirmDialog({
+    title: '계정을 삭제할까요?',
+    body: '계정과 자금, 건강, 성장 기록이 모두 영구히 지워지고 되돌릴 수 없어요. 계속하려면 아래에 삭제라고 적어 주세요.',
+    ok: '계정 삭제',
+    danger: true,
+    typeToConfirm: '삭제',
+  });
+  if (!sure) return;
   const btn = document.getElementById('btn-delete-account') as HTMLButtonElement | null;
   if (btn) { btn.disabled = true; btn.textContent = '삭제 중...'; }
   // 삭제 도중 자동 저장이 데이터를 되살리지 않도록 동기화를 먼저 멈춘다
@@ -1327,13 +1388,20 @@ document.getElementById('btn-delete-account')?.addEventListener('click', async (
   void import('./notifySchedule').then(m => m.clearSchedule());
   const result = await deleteAccount();
   if (result === 'deleted') {
-    alert('계정과 데이터가 삭제됐어요. 이용해 주셔서 감사합니다.');
+    await confirmDialog({ title: '계정과 데이터를 삭제했어요', body: '그동안 이용해 주셔서 고마워요.', ok: '확인', cancel: null });
     location.reload();
     return;
   }
   window.firebaseReady = true;
   if (btn) { btn.disabled = false; btn.textContent = '계정 삭제'; }
-  if (result === 'failed') alert('계정을 삭제하지 못했어요. 다시 로그인한 뒤 한 번 더 시도해 주세요.\n계속 안 되면 개인정보처리방침의 문의처로 요청해 주세요.');
+  if (result === 'failed') {
+    void confirmDialog({
+      title: '계정을 삭제하지 못했어요',
+      body: '다시 로그인한 뒤 한 번 더 해 주세요. 계속 안 되면 개인정보처리방침의 문의처로 알려 주세요.',
+      ok: '확인',
+      cancel: null,
+    });
+  }
 });
 
 // 잔고 시트
@@ -1344,6 +1412,7 @@ document.getElementById('wish-analyze-sheet')?.addEventListener('click', (e) => 
 document.querySelectorAll<HTMLElement>('[data-close-sheet]').forEach((b) =>
   b.addEventListener('click', () => closeSheet(b.dataset.closeSheet!)),
 );
+document.getElementById('btn-balance-sheet-reveal')?.addEventListener('click', revealBalanceSheet);
 document.getElementById('balance-sheet-input')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') submitBalanceSheet();
 });
@@ -1391,6 +1460,7 @@ document.getElementById('goal-join-sheet')?.addEventListener('click', (e) => clo
 
 // 자산 탭
 initLoans();
+initAmountHints();
 document.getElementById('btn-add-asset')?.addEventListener('click', () => openAssetForm(null));
 document.getElementById('btn-asset-save')?.addEventListener('click', saveAsset);
 document.getElementById('btn-asset-cancel')?.addEventListener('click', () => closeSheet('asset-form-sheet'));
@@ -2022,9 +2092,22 @@ document.getElementById('home-recent-tx')?.addEventListener('click', (e) => {
   function closeDial() { dial.classList.remove('open'); backdrop.style.display = 'none'; }
   function toggleDial() { dial.classList.contains('open') ? closeDial() : openDial(); }
 
-  document.getElementById('btn-fab-main')?.addEventListener('click', (e) => {
+  // 가장 잦은 일(지출 적기)은 한 번에: AI를 안 쓰면 + 버튼이 바로 입력 창을 연다.
+  // 불러오기는 오늘, 기록 화면의 카드에도 있고, 길게 누르면 메뉴가 열린다.
+  let _lp = null, _lpFired = false;
+  const fab = document.getElementById('btn-fab-main');
+  fab?.addEventListener('pointerdown', () => {
+    _lpFired = false;
+    clearTimeout(_lp);
+    _lp = setTimeout(() => { _lpFired = true; openDial(); }, 480);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => fab?.addEventListener(t, () => clearTimeout(_lp)));
+  fab?.addEventListener('contextmenu', (e) => e.preventDefault());
+  fab?.addEventListener('click', (e) => {
     e.stopPropagation();
-    toggleDial();
+    if (_lpFired) { _lpFired = false; return; }
+    if (dial.classList.contains('open') || !document.body.classList.contains('no-ai')) { toggleDial(); return; }
+    openLedgerItemForm(_todayKey(), null);
   });
 
   document.getElementById('btn-fab-ledger')?.addEventListener('click', () => {

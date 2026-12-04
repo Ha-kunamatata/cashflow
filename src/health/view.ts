@@ -5,7 +5,9 @@ import * as A from './analytics';
 import * as Coach from './coach';
 import * as L from './lifts';
 import * as T from './training';
+import * as Today from './today';
 import { MUSCLE_GROUPS, ROUTINE_LIMITS, type Exercise, type HealthData, type MuscleGroup, type Routine } from './model';
+import { emptyState } from '../emptyState';
 
 export type Tab = 'today' | 'records' | 'stats' | 'goals' | 'exercise';
 
@@ -72,7 +74,7 @@ const P: Record<string, string> = {
   trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/>',
   edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
   close: '<path d="M18 6L6 18M6 6l12 12"/>',
-  scale: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 9a5 5 0 018 0l-2.5 2.5M12 12l1.5-1.5"/>',
+  scale: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M7 12a5 5 0 0110 0"/><path d="M12 12l2.2-3"/>',
   dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
   drop: '<path d="M12 2.7s6 6.3 6 11.3a6 6 0 01-12 0c0-5 6-11.3 6-11.3z"/>',
   heart: '<path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z"/>',
@@ -125,22 +127,23 @@ export function ring(rate: number | null, size = 22, stroke = 3, opts: { label?:
     </svg>${opts.label ? `<span class="ring-label">${opts.label}</span>` : ''}</span>`;
 }
 
-/** 오늘의 3대 목표 링 (체중 기록 / 운동 / 물) */
-export function dailyRings(h: HealthData, date: string, size = 116) {
+/** 오늘 목표 링: 바깥부터 체중, 수면, 물, 운동 (todayRows와 같은 순서) */
+export function dailyRings(h: HealthData, date: string, size = 104) {
   const c = A.dayCompletion(h, date);
-  const goal = h.profile.waterGoal || 8;
+  const sleep = h.sleep?.[date];
   const rings = [
     { key: 'w', rate: h.weights[date] != null ? 1 : 0 },
+    { key: 's', rate: sleep != null ? Math.min(1, sleep / (h.profile.sleepGoal || 7)) : 0 },
+    { key: 'd', rate: Math.min(1, (h.water[date] || 0) / (h.profile.waterGoal || 8)) },
     { key: 'e', rate: c.scheduled ? c.done / c.scheduled : null },
-    { key: 'd', rate: Math.min(1, (h.water[date] || 0) / goal) },
   ];
-  const stroke = Math.round(size * 0.1);
+  const stroke = Math.round(size * 0.085);
   const gap = 3;
   const circles = rings.map((rg, i) => {
     const r = size / 2 - stroke / 2 - i * (stroke + gap);
     const C = 2 * Math.PI * r;
     const rate = rg.rate ?? 0;
-    return `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="dr-bg dr-${rg.key}" stroke-width="${stroke}"/>
+    return `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="dr-bg dr-${rg.key}${rg.rate == null ? ' rest' : ''}" stroke-width="${stroke}"/>
       ${rate > 0 ? `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="dr-fg dr-${rg.key}" stroke-width="${stroke}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - Math.min(1, rate))}" transform="rotate(-90 ${size / 2} ${size / 2})"/>` : ''}`;
   }).join('');
   return `<svg class="hl-drings" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">${circles}</svg>`;
@@ -204,23 +207,25 @@ function onboarding(h: HealthData) {
     </section>`;
 }
 
+const ROW_KEY: Record<Today.RowKey, string> = { weight: 'w', sleep: 's', water: 'd', exercise: 'e' };
+
+/** 오늘 한눈에: 줄을 누르면 그 카드로, 물은 바로 한 잔 추가 */
 function ringsCard(h: HealthData, ui: UIState) {
-  const date = ui.date;
-  const c = A.dayCompletion(h, date);
-  const goal = h.profile.waterGoal || 8;
-  const water = h.water[date] || 0;
-  const w = h.weights[date];
-  const allDone = w != null && (!c.scheduled || c.done === c.scheduled) && water >= goal;
+  const rows = Today.todayRows(h, ui.date);
+  const by = Object.fromEntries(rows.map((r) => [r.key, r])) as Record<Today.RowKey, Today.TodayRow>;
+  const allDone = by.weight.done && by.water.done && (by.exercise.done || by.exercise.value === '쉬는 날');
+  const li = rows.map((r) => `
+    <li class="${r.done ? 'done' : ''}">
+      <button type="button" class="hl-qrow" data-hact="jump" data-to="${r.key}" aria-label="${r.label} ${r.value}, ${r.key === 'weight' && r.empty ? '기록하러 가기' : '카드로 이동'}">
+        <i class="dr-key dr-${ROW_KEY[r.key]}"></i><span class="l">${r.label}</span>
+        <b class="${r.empty ? 'empty' : ''}">${r.done && r.key !== 'water' ? icon('check', 'ok') : ''}${r.value}</b>
+      </button>
+      ${r.key === 'water' ? `<button type="button" class="hl-qadd" data-hact="water-add" data-n="1" aria-label="물 한 잔 추가">${icon('plus')}<span>1잔</span></button>` : ''}
+    </li>`).join('');
   return `
-    <section class="hl-card hl-rings-card ${allDone ? 'complete' : ''}">
-      ${dailyRings(h, date)}
-      <ul class="hl-ring-legend">
-        <li><i class="dr-key dr-w"></i><span>체중 기록</span><b>${w != null ? `${kg(w)}kg` : '아직'}</b></li>
-        <li><i class="dr-key dr-e"></i><span>운동</span><b>${c.scheduled ? `${c.done}/${c.scheduled}` : '쉬는 날'}</b></li>
-        <li><i class="dr-key dr-d"></i><span>물</span><b>${water}/${goal}잔</b></li>
-        ${h.sleep?.[date] != null ? `<li><i class="dr-key dr-s"></i><span>수면</span><b>${A.fmtHours(h.sleep[date])}</b></li>` : ''}
-        ${allDone ? '<li class="all-done">오늘 목표를 모두 채웠어요</li>' : ''}
-      </ul>
+    <section class="hl-card hl-rings-card ${allDone ? 'complete' : ''}" aria-label="오늘 요약">
+      ${dailyRings(h, ui.date)}
+      <ul class="hl-ring-legend">${li}</ul>
     </section>`;
 }
 
@@ -238,23 +243,23 @@ function weightCard(h: HealthData, ui: UIState) {
     </span>`;
   let hint: string;
   if (w != null && goal != null) hint = Math.abs(w - goal) < 0.05 ? '목표 체중에 도달했어요' : `목표 ${kg(goal)}kg까지 <b>${kg(Math.abs(w - goal))}kg</b>`;
-  else if (w != null) hint = '목표 탭에서 목표 체중을 정하면 남은 양을 알려드려요.';
+  else if (w != null) hint = '목표 탭에서 목표 체중을 정하면 남은 양을 알려 드려요.';
   else if (prev) hint = `마지막 기록 ${D.short(prev.date)}, ${kg(prev.w)}kg`;
   else hint = '매일 같은 시간(아침 공복 등)에 재면 추세를 보기 좋아요.';
 
   const b = h.body[date] || {};
   const hasBody = b.fat != null || b.muscle != null || b.waist != null;
   const field = (name: string, lbl: string, unit: string, v: number | null | undefined, step: string) => `
-    <label>${lbl}<span class="hl-field"><input name="${name}" type="number" inputmode="decimal" step="${step}" min="0" value="${v ?? ''}" placeholder="—"><span class="unit">${unit}</span></span></label>`;
+    <label>${lbl}<span class="hl-field"><input name="${name}" type="number" inputmode="decimal" step="${step}" min="0" value="${v ?? ''}" placeholder="—" enterkeyhint="${name === 'waist' ? 'done' : 'next'}"><span class="unit">${unit}</span></span></label>`;
 
   return `
-    <section class="hl-card hl-weight ${w != null ? 'saved' : ''}">
+    <section class="hl-card hl-weight ${w != null ? 'saved' : ''}" id="hl-c-weight">
       <div class="hl-head"><h2>${icon('scale')}체중</h2>${chip}</div>
       <form class="hl-weight-form" data-hform="weight" data-saved="${w ?? ''}">
         <button type="button" class="hl-step" data-hact="w-step" data-n="-0.1" aria-label="0.1kg 빼기">${icon('minus')}</button>
         <label class="hl-w-field">
           <input name="w" type="number" inputmode="decimal" step="0.1" min="20" max="400" enterkeyhint="done"
-            value="${w ?? ''}" placeholder="${prev ? kg(prev.w) : '0.0'}" aria-label="체중 (kg)" autocomplete="off">
+            value="${w ?? ''}" placeholder="${prev ? kg(prev.w) : '—'}" aria-label="체중 (kg)${prev ? `, 마지막 기록 ${kg(prev.w)}kg` : ''}" autocomplete="off">
           <span class="w-unit">kg</span>
         </label>
         <button type="button" class="hl-step" data-hact="w-step" data-n="0.1" aria-label="0.1kg 더하기">${icon('plus')}</button>
@@ -284,12 +289,14 @@ function exerciseCard(h: HealthData, ui: UIState) {
   if (!list.length) {
     const hasAny = h.exercises.some((e) => !e.archivedOn);
     return `
-      <section class="hl-card">
+      <section class="hl-card" id="hl-c-exercise">
         <div class="hl-head"><h2>${icon('dumbbell')}운동</h2></div>
-        <div class="hl-empty-state">
-          <p>${hasAny ? '이 날은 쉬는 날이에요. 푹 쉬어요' : '매일 할 운동을 정하고 체크해보세요.'}</p>
-          <button class="hl-btn" data-hact="tab" data-tab="exercise">${icon('plus')}${hasAny ? '운동 관리' : '운동 추가하기'}</button>
-        </div>
+        ${emptyState({
+          compact: true, icon: icon(hasAny ? 'moon' : 'dumbbell'),
+          title: hasAny ? '이 날은 쉬는 날이에요' : '아직 정한 운동이 없어요',
+          body: hasAny ? '푹 쉬고 내일 다시 해요.' : '매일 할 운동을 정하고 체크해 보세요.',
+          action: `<button class="hl-btn" data-hact="tab" data-tab="exercise">${icon('plus')}${hasAny ? '운동 관리' : '운동 추가하기'}</button>`,
+        })}
       </section>`;
   }
   const rate = done / list.length;
@@ -310,7 +317,7 @@ function exerciseCard(h: HealthData, ui: UIState) {
       </li>`;
   }).join('');
   return `
-    <section class="hl-card hl-ex-card ${rate >= 1 ? 'complete' : ''}">
+    <section class="hl-card hl-ex-card ${rate >= 1 ? 'complete' : ''}" id="hl-c-exercise">
       <div class="hl-head">
         <div><h2>${icon('dumbbell')}운동</h2><p class="sub">${rate >= 1 ? '오늘 운동을 모두 끝냈어요' : `${list.length - done}개 남았어요`}${(() => {
           const hs = A.habitScore(h, date);
@@ -329,7 +336,7 @@ function waterCard(h: HealthData, ui: UIState) {
   const cups = Array.from({ length: n }, (_, i) => `
     <button class="hl-cup ${i < cur ? 'on' : ''}" data-hact="water-set" data-v="${i < cur && i === cur - 1 ? i : i + 1}" aria-label="${i + 1}잔">${icon('drop')}</button>`).join('');
   return `
-    <section class="hl-card hl-water ${cur >= goal ? 'complete' : ''}">
+    <section class="hl-card hl-water ${cur >= goal ? 'complete' : ''}" id="hl-c-water">
       <div class="hl-head">
         <div><h2>${icon('drop')}물</h2><p class="sub">${cur >= goal ? '오늘 목표 달성!' : `${goal - cur}잔 더 마시면 목표 달성`}</p></div>
         <div class="hl-water-num"><span><b>${cur}</b>/${goal}잔</span><span class="hl-muted">${+(cur * 0.25).toFixed(2)}L</span></div>
@@ -354,9 +361,9 @@ function sleepCard(h: HealthData, ui: UIState) {
     return `<div class="hl-sbar${d === ui.date ? ' cur' : ''}${x != null && x >= goal ? ' ok' : ''}" title="${D.label(d)}${x != null ? ` ${A.fmtHours(x)}` : ''}">
       <span class="col"><i style="height:${hgt}%"></i></span><span class="d">${D.DOW[D.dow(d)]}</span></div>`;
   }).join('');
-  const status = v == null ? '어젯밤 몇 시간 잤나요?' : v >= goal ? '충분히 잤어요' : `목표보다 ${A.fmtHours(goal - v)} 덜 잤어요`;
+  const status = v == null ? '몇 시간 잤나요?' : v >= goal ? '충분히 잤어요' : `목표보다 ${A.fmtHours(goal - v)} 덜 잤어요`;
   return `
-    <section class="hl-card hl-sleep${v != null && v >= goal ? ' complete' : ''}">
+    <section class="hl-card hl-sleep${v != null && v >= goal ? ' complete' : ''}" id="hl-c-sleep">
       <div class="hl-head">
         <div><h2>${icon('moon')}수면</h2><p class="sub">${status}</p></div>
         <div class="hl-sleep-num">
@@ -428,8 +435,9 @@ function journalCard(h: HealthData, ui: UIState) {
 }
 
 export function viewToday(h: HealthData, ui: UIState) {
-  return weekStrip(h, ui) + onboarding(h) + ringsCard(h, ui) + weekSummary(h, ui) + weightCard(h, ui) + exerciseCard(h, ui)
-    + liftTodayCard(h, ui) + (ui.date === D.today() ? tipsCard(h) : '') + waterCard(h, ui) + sleepCard(h, ui) + journalCard(h, ui);
+  // 아침에 남기는 것(체중, 수면, 컨디션)을 위로, 돌아보는 요약은 맨 아래로. 시작 안내는 첫 체중 기록 바로 아래
+  return weekStrip(h, ui) + ringsCard(h, ui) + weightCard(h, ui) + onboarding(h) + sleepCard(h, ui) + journalCard(h, ui)
+    + exerciseCard(h, ui) + liftTodayCard(h, ui) + waterCard(h, ui) + (ui.date === D.today() ? tipsCard(h) : '') + weekSummary(h, ui);
 }
 
 // ---------- 운동 목표 조정 제안 ----------
@@ -533,7 +541,7 @@ function recordList(h: HealthData, ui: UIState) {
   ]);
   const sorted = [...dates].filter((d) => d <= D.today()).sort().reverse();
   if (!sorted.length) {
-    return `<section class="hl-card"><div class="hl-empty-state"><p>아직 기록이 없어요.<br>오늘 탭에서 체중을 기록해보세요.</p><button class="hl-btn primary" data-hact="tab" data-tab="today">기록하러 가기</button></div></section>`;
+    return `<section class="hl-card">${emptyState({ icon: icon('calendar'), title: '아직 기록이 없어요', body: '오늘 탭에서 체중을 기록해 보세요.', action: '<button class="hl-btn primary" data-hact="tab" data-tab="today">기록하러 가기</button>' })}</section>`;
   }
   const lifts = T.liftDaySummaries(h);
   const rows = sorted.slice(0, ui.recordLimit).map((date) => {
@@ -659,7 +667,7 @@ export function viewStats(h: HealthData, ui: UIState, link: LinkInsight[] = []) 
     .map(([v, l]) => `<button class="hl-seg-btn ${ui.range === v ? 'on' : ''}" data-hact="range" data-v="${v}" aria-pressed="${ui.range === v}">${l}</button>`).join('');
 
   if (!series.length && !h.exercises.length && !Object.keys(h.lifts || {}).length) {
-    return `<div class="hl-seg">${seg}</div><section class="hl-card"><div class="hl-empty-state"><p>체중이나 운동을 기록하면<br>여기에 통계와 인사이트가 표시돼요.</p><button class="hl-btn primary" data-hact="tab" data-tab="today">기록하러 가기</button></div></section>`;
+    return `<div class="hl-seg">${seg}</div><section class="hl-card">${emptyState({ icon: icon('chart'), title: '아직 볼 통계가 없어요', body: '체중이나 운동을 기록하면 통계와 인사이트를 보여 드려요.', action: '<button class="hl-btn primary" data-hact="tab" data-tab="today">기록하러 가기</button>' })}</section>`;
   }
 
   const perRows = per.map((r) => `
@@ -678,9 +686,12 @@ export function viewStats(h: HealthData, ui: UIState, link: LinkInsight[] = []) 
 
   return `
     <div class="hl-seg" role="group" aria-label="기간">${seg}</div>
-    ${ins.length ? `<section class="hl-card hl-insights"><h2>${icon('bulb')}인사이트</h2><ul>${ins.map((i) => `<li class="${i.tone || ''}"><span class="ic">${icon(i.icon)}</span><span>${esc(i.text)}</span></li>`).join('')}</ul></section>` : ''}
-    ${patternsCard(h)}
-    ${link.length ? `<section class="hl-card hl-insights hl-moneylink"><h2>${icon('link')}돈과 건강</h2><ul>${link.map((i) => `<li class="${i.tone || ''}"><span class="ic">${icon(i.icon)}</span><span><b>${esc(i.title)}</b>${esc(i.text)}</span></li>`).join('')}</ul><p class="hl-hint">가계부 기록과 운동, 체중 기록을 함께 보고 계산했어요. 이 화면에만 보이고 가계 공유 상대에게는 보이지 않아요.</p></section>` : ''}
+    <section class="hl-card">
+      <div class="hl-head wrap"><h2>체중 추이</h2>
+        <div class="hl-legend"><span><i class="hl-key s1"></i>측정</span><span><i class="hl-key s2"></i>추세</span>${h.profile.goalWeight != null ? '<span><i class="hl-key goal"></i>목표</span>' : ''}</div></div>
+      <div class="hl-chart" id="hl-chart-weight"></div>
+      <p class="hl-hint">추세선은 하루하루의 수분과 식사 변동을 걸러낸 값이에요. 매일 숫자보다 추세를 보세요.</p>
+    </section>
     <section class="hl-tiles">
       ${tile('추세 체중', latest ? `${kg(latest.trend)}<small>kg</small>` : '—', latest ? `${latest.date === D.today() ? '오늘' : D.short(latest.date)} 측정 ${kg(latest.w)}kg` : '기록 없음')}
       ${tile('기간 변화', change != null ? `${signed(change)}<small>kg</small>` : '—', change != null ? '추세 체중 기준' : '기록 2개 이상 필요', dirCls(change))}
@@ -691,13 +702,10 @@ export function viewStats(h: HealthData, ui: UIState, link: LinkInsight[] = []) 
       ${(() => { const sl = D.range(start, end).map((d) => h.sleep?.[d]).filter((x): x is number => x != null); return sl.length ? tile('평균 수면', `${(sl.reduce((a, c) => a + c, 0) / sl.length).toFixed(1)}<small>시간</small>`, `${sl.length}일 기록`) : ''; })()}
       ${fatNow != null ? tile('체지방률', `${fatNow}<small>%</small>`, bodyDates.length > 1 && fatFirst != null ? `처음 대비 ${signed(fatNow - fatFirst)}%p` : '') : ''}
     </section>
+    ${ins.length ? `<section class="hl-card hl-insights"><h2>${icon('bulb')}인사이트</h2><ul>${ins.map((i) => `<li class="${i.tone || ''}"><span class="ic">${icon(i.icon)}</span><span>${esc(i.text)}</span></li>`).join('')}</ul></section>` : ''}
+    ${patternsCard(h)}
+    ${link.length ? `<section class="hl-card hl-insights hl-moneylink"><h2>${icon('link')}돈과 건강</h2><ul>${link.map((i) => `<li class="${i.tone || ''}"><span class="ic">${icon(i.icon)}</span><span><b>${esc(i.title)}</b>${esc(i.text)}</span></li>`).join('')}</ul><p class="hl-hint">가계부 기록과 운동, 체중 기록을 함께 보고 계산했어요. 이 화면에만 보이고 가계 공유 상대에게는 보이지 않아요.</p></section>` : ''}
     ${b ? bmiCard(b.v, b.cat) : ''}
-    <section class="hl-card">
-      <div class="hl-head wrap"><h2>체중 추이</h2>
-        <div class="hl-legend"><span><i class="hl-key s1"></i>측정</span><span><i class="hl-key s2"></i>추세</span>${h.profile.goalWeight != null ? '<span><i class="hl-key goal"></i>목표</span>' : ''}</div></div>
-      <div class="hl-chart" id="hl-chart-weight"></div>
-      <p class="hl-hint">추세선은 하루하루의 수분과 식사 변동을 걸러낸 값이에요. 매일 숫자보다 추세를 보세요.</p>
-    </section>
     <section class="hl-card">
       <div class="hl-head"><h2>운동 달성률</h2><span class="hl-muted">${D.diff(start, end) > 45 ? '주별' : '일별'}</span></div>
       <div class="hl-chart" id="hl-chart-ex"></div>
@@ -735,7 +743,7 @@ export function viewGoals(h: HealthData, ui: UIState, syncText: string) {
       facts.push(['목표일까지', `${left}일 <span class="hl-muted">${D.full(p.goalDate)}</span>`]);
       facts.push(['필요한 속도', `주 ${signed(((p.goalWeight - latest.w) / left) * 7, 2)}kg`]);
     } else if (left === 0) facts.push(['목표일', '오늘이에요']);
-    else facts.push(['목표일', `${-left}일 지남 <span class="hl-muted">새 목표일을 정해보세요</span>`]);
+    else facts.push(['목표일', `${-left}일 지남 <span class="hl-muted">새 목표일을 정해 보세요</span>`]);
   }
   const gc = Coach.goalChance(h);
   if (gc) {
@@ -772,7 +780,7 @@ export function viewGoals(h: HealthData, ui: UIState, syncText: string) {
         <div><span class="hl-muted">목표</span><b>${kg(prog.goal)}kg</b></div>
         <div class="remain">${Math.abs(prog.remain) < 0.05 ? '목표 달성' : `<b>${kg(Math.abs(prog.remain))}kg</b> 남았어요`}</div>
       </div>
-    </div>` : `<div class="hl-empty-state"><p>${p.goalWeight == null ? '아래에서 목표 체중을 정해보세요.' : '체중을 기록하면 진행률이 표시돼요.'}</p></div>`;
+    </div>` : emptyState({ compact: true, icon: icon('target'), title: p.goalWeight == null ? '아직 목표 체중이 없어요' : '체중 기록을 기다려요', body: p.goalWeight == null ? '아래에서 목표 체중을 정해 보세요.' : '체중을 기록하면 진행률을 보여 드려요.' });
 
   const nextMs = ms.find((m) => !m.reached);
   const msHtml = ms.length ? `
@@ -863,16 +871,16 @@ export function viewExercise(h: HealthData, ui: UIState) {
         <button class="hl-icon-btn ghost sm danger" data-hact="del-ex" data-id="${ex.id}" aria-label="${esc(ex.name)} 삭제">${icon('trash')}</button>
       </div>
     </li>`).join('');
+  const lead = Today.routinesFirst(h, !!activeRun(h, ui), ui.date) ? routinesCard(h, ui) + liftLogger(h, ui) : liftLogger(h, ui) + routinesCard(h, ui);
   return `
-    ${liftLogger(h, ui)}
-    ${routinesCard(h, ui)}
+    ${lead}
     ${liftDetailCard(h, ui)}
     ${muscleCard(h)}
     ${liftMovesCard(h, ui)}
     ${tipsCard(h)}
     <section class="hl-card">
       <div class="hl-head"><h2>${icon('dumbbell')}내 운동</h2><span class="hl-muted">${active.length}개</span></div>
-      ${active.length ? `<ul class="hl-ex-rows">${list}</ul><p class="hl-hint">운동을 삭제해도 지난 기록과 통계는 남아요.</p>` : '<div class="hl-empty-state"><p>아직 등록된 운동이 없어요.<br>아래에서 추가해보세요.</p></div>'}
+      ${active.length ? `<ul class="hl-ex-rows">${list}</ul><p class="hl-hint">운동을 삭제해도 지난 기록과 통계는 남아요.</p>` : emptyState({ compact: true, icon: icon('dumbbell'), title: '아직 등록한 운동이 없어요', body: '아래에서 추가해 보세요.' })}
     </section>
     <section class="hl-card ${editing ? 'editing' : ''}" id="hl-ex-form-card">
       <h2>${editing ? `${icon('edit')}운동 수정` : `${icon('plus')}운동 추가`}</h2>
@@ -971,7 +979,7 @@ function liftLogger(h: HealthData, ui: UIState) {
             <div class="fld"><span class="lbl">무게</span>
               <div class="hl-lift-num">
                 <button type="button" data-hact="lift-step" data-f="kg" data-n="-2.5" aria-label="2.5kg 빼기">${icon('minus')}</button>
-                <input name="kg" type="number" inputmode="decimal" step="any" min="0" max="1000" value="${kgV}" placeholder="0" aria-label="무게 (kg), 맨몸은 0" autocomplete="off">
+                <input name="kg" type="number" inputmode="decimal" step="any" min="0" max="1000" value="${kgV}" placeholder="0" aria-label="무게 (kg), 맨몸은 0" autocomplete="off" enterkeyhint="next">
                 <span class="unit">kg</span>
                 <button type="button" data-hact="lift-step" data-f="kg" data-n="2.5" aria-label="2.5kg 더하기">${icon('plus')}</button>
               </div>
@@ -979,7 +987,7 @@ function liftLogger(h: HealthData, ui: UIState) {
             <div class="fld"><span class="lbl">횟수</span>
               <div class="hl-lift-num">
                 <button type="button" data-hact="lift-step" data-f="reps" data-n="-1" aria-label="1회 빼기">${icon('minus')}</button>
-                <input name="reps" type="number" inputmode="numeric" step="1" min="1" max="100" value="${repV}" placeholder="0" aria-label="횟수" autocomplete="off">
+                <input name="reps" type="number" inputmode="numeric" step="1" min="1" max="100" value="${repV}" placeholder="0" aria-label="횟수" autocomplete="off" enterkeyhint="done">
                 <span class="unit">회</span>
                 <button type="button" data-hact="lift-step" data-f="reps" data-n="1" aria-label="1회 더하기">${icon('plus')}</button>
               </div>
@@ -1021,10 +1029,10 @@ function liftLogger(h: HealthData, ui: UIState) {
         <div><h2>${icon('dumbbell')}근력 운동</h2><p class="sub">${isToday ? '오늘' : esc(D.full(date))} 기록${day.length ? `, ${day.length}세트` : ''}</p></div>
         ${dayVol > 0 ? `<div class="hl-lift-vol"><span class="hl-muted">볼륨</span><b>${vol(dayVol)}<small>kg</small></b></div>` : ''}
       </div>
-      <form class="hl-lift-pick" data-hform="lift-move">
+      ${run ? '' : `<form class="hl-lift-pick" data-hform="lift-move">
         <input name="move" list="hl-lift-moves" maxlength="30" placeholder="종목 이름 (예: 벤치프레스)" aria-label="종목 이름" autocomplete="off" enterkeyhint="go">
         <button class="hl-btn sm" type="submit">${cur ? '바꾸기' : '선택'}</button>
-      </form>
+      </form>`}
       <datalist id="hl-lift-moves">${options.map((o) => `<option value="${esc(o)}"></option>`).join('')}</datalist>
       ${run ? runBox(run) : chips ? `<div class="hl-chips hl-lift-chips">${chips}</div>` : ''}
       ${curHtml}
@@ -1201,7 +1209,7 @@ function routineEditor(d: RoutineDraft) {
   return `<form class="hl-form hl-rt-form" data-hform="routine" novalidate>
     <label>루틴 이름<input name="name" value="${esc(d.name)}" maxlength="${ROUTINE_LIMITS.name}" placeholder="예: 상체 A" autocomplete="off"></label>
     <ol class="hl-rt-items">${rows}</ol>
-    ${d.items.length < ROUTINE_LIMITS.items ? `<button type="button" class="hl-btn sm" data-hact="rt-add-item">${icon('plus')}종목 추가</button>` : `<p class="hl-hint">종목은 ${ROUTINE_LIMITS.items}개까지 넣을 수 있어요.</p>`}
+    ${d.items.length < ROUTINE_LIMITS.items ? `<button type="button" class="btn-add-entry" data-hact="rt-add-item">${icon('plus')}종목 추가</button>` : `<p class="hl-hint">종목은 ${ROUTINE_LIMITS.items}개까지 넣을 수 있어요.</p>`}
     <div class="hl-btn-row">
       <button class="hl-btn primary grow" type="submit">${d.id ? '수정 저장' : '루틴 저장'}</button>
       <button class="hl-btn" type="button" data-hact="rt-cancel">취소</button>
@@ -1233,10 +1241,10 @@ function routinesCard(h: HealthData, ui: UIState) {
   return `<section class="hl-card hl-routines ${d ? 'editing' : ''}" id="hl-routines">
     <div class="hl-head">
       <div><h2>${icon('flag')}운동 루틴</h2><p class="sub">순서대로 따라 하면 무게를 미리 채워 드려요</p></div>
-      ${!d && h.routines.length < ROUTINE_LIMITS.routines ? `<button type="button" class="hl-btn sm" data-hact="rt-new">${icon('plus')}새 루틴</button>` : ''}
     </div>
     ${d ? routineEditor(d) : `
-      ${list ? `<ul class="hl-rt-list">${list}</ul>` : '<p class="hl-hint">아직 루틴이 없어요. 추천 루틴을 넣거나 직접 만들어 보세요.</p>'}
+      ${list ? `<ul class="hl-rt-list">${list}</ul>` : emptyState({ compact: true, icon: icon('flag'), title: '아직 루틴이 없어요', body: '추천 루틴을 넣거나 직접 만들어 보세요.' })}
+      ${h.routines.length < ROUTINE_LIMITS.routines ? `<button type="button" class="btn-add-entry" data-hact="rt-new">${icon('plus')}새 루틴 만들기</button>` : ''}
       ${tpl && h.routines.length < ROUTINE_LIMITS.routines ? `<div class="hl-chips-wrap hl-rt-tpl"><span class="lbl">추천 루틴 추가</span><div class="hl-chips">${tpl}</div></div>` : ''}`}
   </section>`;
 }

@@ -15,6 +15,7 @@ import * as V from './view';
 import { linkInsights, type LinkInsight } from '../insights';
 import { state as moneyState } from '../state';
 import { registerSpace, setSpace, resetSpaces } from '../space';
+import { confirmDialog, toast as shellToast } from '../utils';
 
 const ui: V.UIState = {
   tab: 'today',
@@ -56,28 +57,13 @@ const saveRun = () => saveLocal(RUN_KEY, ui.run);
 let loggedIn = false;
 const $ = (id: string) => document.getElementById(id);
 const h = () => getHealth();
+/** 움직임 줄이기 설정이면 바로 이동 */
+const motion = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 // ---------- toast ----------
-let toastEl: HTMLDivElement | null = null;
-let toastTimer: ReturnType<typeof setTimeout> | null = null;
+/** 앱 공통 알림으로 띄운다. 되돌리기가 있으면 '실행 취소' 버튼을 단다 */
 function toast(msg: string, opts: { undo?: () => void; tone?: 'good' } = {}) {
-  if (!toastEl) {
-    toastEl = document.createElement('div');
-    toastEl.className = 'hl-toast';
-    toastEl.setAttribute('role', 'status');
-    toastEl.setAttribute('aria-live', 'polite');
-    document.body.appendChild(toastEl);
-  }
-  const el = toastEl;
-  if (toastTimer) clearTimeout(toastTimer);
-  el.className = `hl-toast ${opts.tone || ''}`;
-  el.innerHTML = `<span>${V.esc(msg)}</span>${opts.undo ? '<button type="button">실행 취소</button>' : ''}`;
-  if (opts.undo) {
-    const undo = opts.undo;
-    (el.querySelector('button') as HTMLButtonElement).onclick = () => { undo(); el.classList.remove('show'); };
-  }
-  requestAnimationFrame(() => el.classList.add('show'));
-  toastTimer = setTimeout(() => el.classList.remove('show'), opts.undo ? 5000 : 2200);
+  shellToast(msg, { action: opts.undo ? { label: '실행 취소', run: opts.undo } : undefined, tone: opts.tone });
 }
 
 function vibrate(p: number | number[] = 12) {
@@ -97,7 +83,12 @@ function checkBadges() {
 function commit(msg?: string, opts?: { undo?: () => void; tone?: 'good' }) {
   const badge = checkBadges();
   if (!commitHealth()) toast('기기 저장 공간이 부족해요.');
-  else if (badge) toast(`배지 획득: ${badge.name}`, { tone: 'good' });
+  else if (badge && opts?.undo && msg) {
+    // 되돌리기를 먼저 보여 주고, 배지 소식은 그 뒤에
+    toast(msg, opts);
+    const name = badge.name;
+    setTimeout(() => toast(`배지 획득: ${name}`, { tone: 'good' }), 5200);
+  } else if (badge) toast(`배지 획득: ${badge.name}`, { tone: 'good' });
   else if (msg) toast(msg, opts);
   render();
 }
@@ -272,20 +263,24 @@ export function openWeightEntry() {
   requestAnimationFrame(() => {
     const input = document.querySelector<HTMLInputElement>('[data-hform="weight"] input');
     if (!input) return;
-    input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    input.scrollIntoView({ block: 'center', behavior: motion() });
     input.focus({ preventScroll: true });
   });
 }
 
-/** 허브의 + 기록: 오늘 예정 운동이 있으면 오늘 체크 목록으로, 없으면 근력 세트 기록으로 */
+/** 허브의 + 기록: 오늘 예정 운동이 있으면 오늘 체크 목록으로, 없으면 운동 탭 맨 위(루틴 또는 세트 기록)로 */
 export function openWorkoutEntry() {
   if (!loggedIn) return;
   const scheduled = A.scheduledFor(h(), D.today()).length > 0;
   openHealth(scheduled ? 'today' : 'exercise');
-  requestAnimationFrame(() => {
-    const el = document.querySelector<HTMLElement>(scheduled ? '#health-root .hl-ex-card' : '#health-root #hl-lift-card');
-    el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  });
+  if (scheduled) requestAnimationFrame(() => $('hl-c-exercise')?.scrollIntoView({ block: 'start', behavior: motion() }));
+}
+
+/** 허브나 바로가기에서: 오늘 탭의 한 카드로 (물, 수면 등) */
+export function openHealthCard(card: 'weight' | 'sleep' | 'water' | 'exercise') {
+  if (!loggedIn) return;
+  openHealth('today');
+  requestAnimationFrame(() => $(`hl-c-${card}`)?.scrollIntoView({ block: 'start', behavior: motion() }));
 }
 
 export function onHealthLogout() {
@@ -405,7 +400,7 @@ function focusRoutineField(sel: string) {
   requestAnimationFrame(() => {
     const el = document.querySelector<HTMLInputElement>(`[data-hform="routine"] ${sel}`);
     el?.focus({ preventScroll: true });
-    el?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el?.scrollIntoView({ block: 'nearest', behavior: motion() });
   });
 }
 
@@ -439,6 +434,15 @@ function onClick(e: Event) {
       break;
     }
     case 'go-today': ui.date = D.today(); render(); break;
+    case 'jump': {
+      // 오늘 요약 줄: 그 카드로 이동. 체중을 아직 안 쟀으면 바로 입력할 수 있게 한다
+      const to = t.dataset.to || '';
+      const card = $(`hl-c-${to}`);
+      if (!card) break;
+      card.scrollIntoView({ block: 'start', behavior: motion() });
+      if (to === 'weight' && data.weights[ui.date] == null) card.querySelector<HTMLInputElement>('input[name="w"]')?.focus({ preventScroll: true });
+      break;
+    }
     case 'open-day': ui.date = t.dataset.date!; setTab('today'); break;
     case 'more-records': ui.recordLimit += 60; render(); break;
     case 'rec-view': ui.recView = t.dataset.v as 'calendar' | 'list'; render(); break;
@@ -483,7 +487,17 @@ function onClick(e: Event) {
       else data.water[ui.date] = next;
       vibrate(8);
       if (before < goal && next >= goal) commit('오늘 물 목표 달성!', { tone: 'good' });
-      else commit();
+      else if (t.classList.contains('hl-qadd')) {
+        // 오늘 요약에서 바로 더한 잔은 카드가 화면 밖이라 되돌리기를 함께 보여 준다
+        const date = ui.date;
+        commit(`물 한 잔 추가했어요 (${next}/${goal}잔)`, {
+          undo: () => {
+            const d = h();
+            if (before) d.water[date] = before; else delete d.water[date];
+            commit('되돌렸어요');
+          },
+        });
+      } else commit();
       break;
     }
     case 'sleep-set':
@@ -527,7 +541,7 @@ function onClick(e: Event) {
     case 'edit-ex':
       ui.editingEx = t.dataset.id!;
       render();
-      $('hl-ex-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('hl-ex-form-card')?.scrollIntoView({ behavior: motion(), block: 'start' });
       break;
     case 'cancel-edit': ui.editingEx = null; render(); break;
     case 'tip-dismiss': V.hideTip(t.dataset.id!); render(); break;
@@ -595,7 +609,7 @@ function onClick(e: Event) {
     case 'lift-detail':
       ui.liftDetail = t.dataset.move || null;
       render();
-      $('hl-lift-detail')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      $('hl-lift-detail')?.scrollIntoView({ behavior: motion(), block: 'start' });
       break;
     case 'lift-detail-close': ui.liftDetail = null; render(); break;
     case 'rest-skip': stopRest(); break;
@@ -627,7 +641,7 @@ function onClick(e: Event) {
       if (!r) break;
       ui.routineDraft = { id: r.id, name: r.name, items: r.items.map((it) => ({ ...it })) };
       render();
-      $('hl-routines')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      $('hl-routines')?.scrollIntoView({ behavior: motion(), block: 'start' });
       break;
     }
     case 'rt-del': {
@@ -680,7 +694,7 @@ function onClick(e: Event) {
       vibrate(10);
       if (ui.tab !== 'exercise') setTab('exercise'); else render();
       toast(`'${r.name}' 시작! 첫 종목은 ${ui.liftMove}예요`);
-      requestAnimationFrame(() => $('hl-lift-card')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
+      focusLiftForm();
       break;
     }
     case 'run-go': goRunItem(Number(t.dataset.i)); break;
@@ -702,9 +716,11 @@ function onClick(e: Event) {
     }
     case 'export': exportData(); break;
     case 'reset':
-      if (confirm('건강 기록(체중, 운동, 물, 수면, 컨디션)과 목표를 모두 삭제할까요? 자금 데이터는 그대로예요.')) {
-        undoable(() => { replaceHealth(emptyHealth()); }, '건강 데이터를 모두 삭제했어요');
-      }
+      void confirmDialog({
+        title: '건강 기록을 모두 지울까요?',
+        body: '체중, 운동, 물, 수면, 컨디션 기록과 목표가 지워져요. 자금 데이터는 그대로예요.',
+        ok: '모두 지우기', danger: true,
+      }).then((ok) => { if (ok) undoable(() => { replaceHealth(emptyHealth()); }, '건강 데이터를 모두 삭제했어요'); });
       break;
   }
 }
@@ -758,8 +774,8 @@ function onSubmit(e: Event) {
   switch (form.dataset.hform) {
     case 'weight': {
       const w = numOf(fd.get('w'));
-      if (w == null) return toast('체중을 입력해주세요');
-      if (w < 20 || w > 400) return toast('20~400kg 사이로 입력해주세요');
+      if (w == null) return toast('체중을 입력해 주세요');
+      if (w < 20 || w > 400) return toast('20~400kg 사이로 입력해 주세요');
       const had = data.weights[ui.date] != null;
       data.weights[ui.date] = Math.round(w * 10) / 10;
       (document.activeElement as HTMLElement | null)?.blur();
@@ -769,7 +785,7 @@ function onSubmit(e: Event) {
     }
     case 'body': {
       const fat = numOf(fd.get('fat')), muscle = numOf(fd.get('muscle')), waist = numOf(fd.get('waist'));
-      if (fat != null && (fat < 2 || fat > 70)) return toast('체지방률은 2~70% 사이로 입력해주세요');
+      if (fat != null && (fat < 2 || fat > 70)) return toast('체지방률은 2~70% 사이로 입력해 주세요');
       if (fat == null && muscle == null && waist == null) delete data.body[ui.date];
       else data.body[ui.date] = { fat, muscle, waist };
       commit('체성분을 저장했어요');
@@ -779,9 +795,9 @@ function onSubmit(e: Event) {
       const name = String(fd.get('name') || '').trim();
       const target = numOf(fd.get('target'));
       const days = fd.getAll('days').map(Number);
-      if (!name) return toast('운동 이름을 입력해주세요');
-      if (!target || target <= 0) return toast('하루 목표량을 입력해주세요');
-      if (!days.length) return toast('요일을 하나 이상 선택해주세요');
+      if (!name) return toast('운동 이름을 입력해 주세요');
+      if (!target || target <= 0) return toast('하루 목표량을 입력해 주세요');
+      if (!days.length) return toast('요일을 하나 이상 선택해 주세요');
       const patch = { name, target, unit: String(fd.get('unit')), days };
       const editing = data.exercises.find((x) => x.id === ui.editingEx);
       if (editing) Object.assign(editing, patch);
@@ -793,7 +809,7 @@ function onSubmit(e: Event) {
     }
     case 'lift-move': {
       const name = cleanMove(fd.get('move'));
-      if (!name) return toast('종목 이름을 입력해주세요');
+      if (!name) return toast('종목 이름을 입력해 주세요');
       const known = L.movesFromHistory(data).find((m) => L.moveKey(m.name) === L.moveKey(name))
         || L.COMMON_MOVES.map((m) => ({ name: m })).find((m) => L.moveKey(m.name) === L.moveKey(name));
       ui.liftMove = known ? known.name : name;
@@ -806,9 +822,9 @@ function onSubmit(e: Event) {
       if (!move) return;
       const kgV = numOf(fd.get('kg'));
       const reps = numOf(fd.get('reps'));
-      if (kgV == null) return toast('무게를 입력해주세요 (맨몸은 0)');
-      if (kgV < 0 || kgV > LIFT_LIMITS.kg) return toast(`무게는 0~${LIFT_LIMITS.kg}kg 사이로 입력해주세요`);
-      if (reps == null || reps < 1 || reps > LIFT_LIMITS.reps || Math.round(reps) !== reps) return toast(`횟수는 1~${LIFT_LIMITS.reps}회 사이 정수로 입력해주세요`);
+      if (kgV == null) return toast('무게를 입력해 주세요 (맨몸은 0)');
+      if (kgV < 0 || kgV > LIFT_LIMITS.kg) return toast(`무게는 0~${LIFT_LIMITS.kg}kg 사이로 입력해 주세요`);
+      if (reps == null || reps < 1 || reps > LIFT_LIMITS.reps || Math.round(reps) !== reps) return toast(`횟수는 1~${LIFT_LIMITS.reps}회 사이 정수로 입력해 주세요`);
       const date = ui.date;
       if ((data.lifts[date]?.length || 0) >= LIFT_LIMITS.setsPerDay) return toast('하루에 기록할 수 있는 세트가 꽉 찼어요');
       const set: LiftSet = { id: newId(), move, kg: Math.round(kgV * 100) / 100, reps };
@@ -850,6 +866,7 @@ function onSubmit(e: Event) {
         vibrate();
         commit();
       }
+      focusLiftForm();
       break;
     }
     case 'routine': {
@@ -857,12 +874,12 @@ function onSubmit(e: Event) {
       if (!d) return;
       syncDraft(form);
       const name = d.name.replace(/\s+/g, ' ').trim();
-      if (!name) return toast('루틴 이름을 입력해주세요');
+      if (!name) return toast('루틴 이름을 입력해 주세요');
       const rows = d.items.filter((it) => cleanMove(it.move));
-      if (!rows.length) return toast('종목을 하나 이상 넣어주세요');
+      if (!rows.length) return toast('종목을 하나 이상 넣어 주세요');
       const bad = rows.find((it) => !(Number(it.sets) >= 1 && Number(it.sets) <= ROUTINE_LIMITS.sets && Number.isInteger(Number(it.sets)))
         || !(Number(it.reps) >= 1 && Number(it.reps) <= LIFT_LIMITS.reps && Number.isInteger(Number(it.reps))));
-      if (bad) return toast(`세트는 1~${ROUTINE_LIMITS.sets}, 횟수는 1~${LIFT_LIMITS.reps} 사이 정수로 입력해주세요`);
+      if (bad) return toast(`세트는 1~${ROUTINE_LIMITS.sets}, 횟수는 1~${LIFT_LIMITS.reps} 사이 정수로 입력해 주세요`);
       const r = normalizeRoutine({ id: d.id ?? newId(), name, items: rows });
       if (!r) return toast('루틴을 저장하지 못했어요');
       const i = data.routines.findIndex((x) => x.id === d.id);
@@ -876,8 +893,8 @@ function onSubmit(e: Event) {
     case 'profile': {
       const g = numOf(fd.get('goalWeight')), hgt = numOf(fd.get('height')), s = numOf(fd.get('startWeight'));
       const water = numOf(fd.get('waterGoal')), step = numOf(fd.get('milestoneStep')), sleepG = numOf(fd.get('sleepGoal'));
-      if ((g != null && (g < 20 || g > 400)) || (s != null && (s < 20 || s > 400))) return toast('체중은 20~400kg 사이로 입력해주세요');
-      if (hgt != null && (hgt < 100 || hgt > 250)) return toast('키는 100~250cm 사이로 입력해주세요');
+      if ((g != null && (g < 20 || g > 400)) || (s != null && (s < 20 || s > 400))) return toast('체중은 20~400kg 사이로 입력해 주세요');
+      if (hgt != null && (hgt < 100 || hgt > 250)) return toast('키는 100~250cm 사이로 입력해 주세요');
       Object.assign(data.profile, {
         goalWeight: g, height: hgt, startWeight: s,
         startDate: (fd.get('startDate') as string) || null,
@@ -892,12 +909,11 @@ function onSubmit(e: Event) {
   }
 }
 
-/** 세트 입력칸으로 포커스 (키보드가 올라와도 보이게) */
+/** 세트 저장 버튼이 하단 메뉴와 휴식 바 위로 보이게 (CSS scroll-margin이 그 높이만큼 띄운다) */
 function focusLiftForm() {
   requestAnimationFrame(() => {
-    const form = document.querySelector<HTMLFormElement>('[data-hform="lift-set"]');
-    if (!form) return;
-    form.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const btn = document.querySelector<HTMLElement>('[data-hform="lift-set"] button[type="submit"]');
+    btn?.scrollIntoView({ block: 'nearest', behavior: motion() });
   });
 }
 
@@ -917,7 +933,7 @@ async function importData(file?: File) {
     const raw = JSON.parse(await file.text());
     if (!raw || typeof raw !== 'object' || !('weights' in raw || 'exercises' in raw)) throw new Error('건강 백업 파일이 아니에요.');
     const next = normalizeHealth(raw);
-    if (!confirm('현재 건강 기록을 백업 파일 내용으로 바꿀까요?')) return;
+    if (!(await confirmDialog({ title: '백업으로 바꿀까요?', body: '지금 건강 기록이 백업 파일 내용으로 바뀌어요. 바꾼 뒤 잠깐은 되돌릴 수 있어요.', ok: '바꾸기' }))) return;
     undoable(() => { replaceHealth(next); }, '백업을 불러왔어요');
   } catch (err) {
     toast((err as Error).message || '불러오기에 실패했어요');

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { escapeHtml, p2, dateKey, yyyymm, fmtFull, fmtShort, fmtSigned, addDays } from './utils';
+import { escapeHtml, p2, dateKey, yyyymm, fmtFull, fmtShort, fmtSigned, addDays, toastDuration, parseAmountInput, formatAmountInput, dangerHint, dialogFocusTarget, isUnnamedClose } from './utils';
 
 describe('escapeHtml', () => {
   it('escapes ampersand', () => expect(escapeHtml('a&b')).toBe('a&amp;b'));
@@ -76,4 +76,66 @@ describe('fmtSigned', () => {
   it('adds + for positive', () => expect(fmtSigned(10000)).toBe('+1만원'));
   it('adds - for negative', () => expect(fmtSigned(-10000)).toBe('-1만원'));
   it('adds + for zero', () => expect(fmtSigned(0)).toBe('+0원'));
+});
+
+describe('toastDuration', () => {
+  it('gives short messages at least 2.2 seconds', () => expect(toastDuration('저장했어요')).toBe(2200));
+  it('grows with length and caps at 5 seconds', () => {
+    expect(toastDuration('가'.repeat(30))).toBe(1500 + 30 * 60);
+    expect(toastDuration('가'.repeat(200))).toBe(5000);
+  });
+  it('leaves time to press an action (5 to 8 seconds)', () => {
+    expect(toastDuration('지웠어요', true)).toBe(5000);
+    expect(toastDuration('가'.repeat(200), true)).toBe(8000);
+  });
+  it('counts Korean characters, not bytes', () => expect(toastDuration('가'.repeat(20))).toBe(toastDuration('a'.repeat(20))));
+  it('handles empty text', () => expect(toastDuration('')).toBe(2200));
+});
+
+describe('parseAmountInput', () => {
+  it('reads digits through commas and units', () => {
+    expect(parseAmountInput('100,000')).toBe(100000);
+    expect(parseAmountInput(' 50,000원 ')).toBe(50000);
+  });
+  it('returns 0 for empty or non-numeric text', () => {
+    expect(parseAmountInput('')).toBe(0);
+    expect(parseAmountInput('abc')).toBe(0);
+    expect(parseAmountInput(null)).toBe(0);
+  });
+  it('ignores a minus sign (amounts are never negative here)', () => expect(parseAmountInput('-3000')).toBe(3000));
+  it('accepts numbers', () => expect(parseAmountInput(12000)).toBe(12000));
+});
+
+describe('formatAmountInput', () => {
+  it('adds thousands separators', () => expect(formatAmountInput(1234567)).toBe('1,234,567'));
+  it('shows 0 for nothing', () => expect(formatAmountInput(null)).toBe('0'));
+  it('drops fractions and negatives', () => {
+    expect(formatAmountInput(999.9)).toBe('999');
+    expect(formatAmountInput(-5)).toBe('0');
+  });
+  it('round-trips with parseAmountInput', () => expect(parseAmountInput(formatAmountInput(300000))).toBe(300000));
+});
+
+describe('dangerHint', () => {
+  it('reads the amount back in short form', () => expect(dangerHint(100000)).toBe('잔고가 10만원보다 적어질 것 같으면 알려 드려요'));
+  it('explains that 0 turns the alert off', () => expect(dangerHint(0)).toMatch(/보내지 않아요/));
+});
+
+describe('dialogFocusTarget', () => {
+  it('focuses the input when typing is required', () => expect(dialogFocusTarget({ typeToConfirm: '삭제', danger: true })).toBe('input'));
+  it('focuses cancel for dangerous actions', () => expect(dialogFocusTarget({ danger: true })).toBe('cancel'));
+  it('focuses ok for dangerous one-button notices', () => expect(dialogFocusTarget({ danger: true, cancel: null })).toBe('ok'));
+  it('focuses ok otherwise', () => expect(dialogFocusTarget({})).toBe('ok'));
+});
+
+describe('isUnnamedClose', () => {
+  it('names bare ✕ and × buttons', () => {
+    expect(isUnnamedClose(' ✕ ', '')).toBe(true);
+    expect(isUnnamedClose('×', 'btn')).toBe(true);
+  });
+  it('names icon-only buttons whose id or class says close', () => expect(isUnnamedClose('', 'btn-close-sheet')).toBe(true));
+  it('leaves buttons with real text alone', () => {
+    expect(isUnnamedClose('닫기', 'sheet-close-btn')).toBe(false);
+    expect(isUnnamedClose('', 'btn-save')).toBe(false);
+  });
 });

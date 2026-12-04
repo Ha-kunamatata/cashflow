@@ -78,11 +78,15 @@ export function getCashOutlook() {
 const _md = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
 const _pct = (p) => (p == null ? '' : p > 0 && p < 0.01 ? '1% 미만' : `${Math.round(p * 100)}%`);
 
+// 잔고를 알 수 있는 금액: 잔고 숨기기를 켜면 흐리게 가린다 (money.css의 .bal-amt)
+const _bal = (v) => `<span class="bal-amt">${fmtShort(v)}</span>`;
+
+/** HTML을 돌려준다 (잔고 금액은 .bal-amt로 감싼다) */
 export function outlookHeadline(o) {
-  const lowTxt = `${_md(o.low.date)}쯤 ${fmtShort(Math.max(0, o.low.mid))}`;
-  if (o.low.mid < 0) return { title: `${_md((o.firstBelow || o.low).date)}쯤 잔고가 모자랄 수 있어요`, sub: `가장 낮을 때 ${fmtShort(o.low.mid)}까지 내려가요` };
+  const lowTxt = `${_md(o.low.date)}쯤 ${_bal(Math.max(0, o.low.mid))}`;
+  if (o.low.mid < 0) return { title: `${_md((o.firstBelow || o.low).date)}쯤 잔고가 모자랄 수 있어요`, sub: `가장 낮을 때 ${_bal(o.low.mid)}까지 내려가요` };
   if (o.level === 'ok') return { title: '앞으로 3개월 잔고는 안전해요', sub: `가장 낮을 때는 ${lowTxt}이에요` };
-  return { title: `${_md(o.low.date)}쯤 ${fmtShort(o.low.mid)}까지 내려가요`, sub: o.pBelow != null ? `위험 기준선 아래로 갈 확률 ${_pct(o.pBelow)}` : '위험 기준선보다 낮아져요' };
+  return { title: `${_md(o.low.date)}쯤 ${_bal(o.low.mid)}까지 내려가요`, sub: o.pBelow != null ? `위험 기준선 아래로 갈 확률 ${_pct(o.pBelow)}` : '위험 기준선보다 낮아져요' };
 }
 
 function renderOutlook() {
@@ -104,8 +108,8 @@ function renderOutlook() {
   }
   tiles.push(`<div class="fco-tile${o.need > 0 ? ' neg' : ''}">
     <span>${o.need > 0 ? '안전하려면' : '가장 낮은 날'}</span>
-    <b>${o.need > 0 ? '+' + fmtShort(o.need) : fmtShort(Math.max(0, o.low.mid))}</b>
-    <em>${o.need > 0 ? '더 있거나 덜 써야 해요' : `${o.low.date.getMonth() + 1}/${o.low.date.getDate()}${o.low.bad != null ? `, 나쁘면 ${fmtShort(o.low.bad)}` : ''}`}</em>
+    <b>${o.need > 0 ? '+' + fmtShort(o.need) : _bal(Math.max(0, o.low.mid))}</b>
+    <em>${o.need > 0 ? '더 있거나 덜 써야 해요' : `${o.low.date.getMonth() + 1}/${o.low.date.getDate()}${o.low.bad != null ? `, 나쁘면 ${_bal(o.low.bad)}` : ''}`}</em>
   </div>`);
 
   const drivers = o.level !== 'ok' && o.drivers.length
@@ -129,7 +133,7 @@ function renderOutlook() {
       </form>
       <div id="fco-result">${_whatIf.html || ''}</div>
     </details>
-    ${o.probabilistic ? '' : '<p class="fco-note">가계부를 4주 넘게 쓰면 생활비 흔들림까지 넣어 확률로 알려드려요</p>'}`;
+    ${o.probabilistic ? '' : '<p class="fco-note">가계부를 4주 넘게 쓰면 생활비 흔들림까지 넣어 확률로 알려 드려요</p>'}`;
   if (!el.dataset.bound) {
     el.dataset.bound = '1';
     el.addEventListener('submit', (e) => {
@@ -173,7 +177,7 @@ function renderAccuracy() {
     </ol>`;
   let body;
   if (!bt) {
-    body = `<p class="fca-sum">가계부가 두 달 넘게 쌓이면 지난 예측이 실제와 얼마나 맞았는지 보여드려요.</p>`;
+    body = `<p class="fca-sum">가계부가 두 달 넘게 쌓이면 지난 예측이 실제와 얼마나 맞았는지 보여 드려요.</p>`;
   } else {
     const n = bt.windows.length;
     const inB = bt.windows.filter((w) => w.inBand).length;
@@ -226,7 +230,7 @@ function runWhatIf() {
 
 function _wiRow(label, x, base) {
   const p = x.pBelow != null ? `<span>위험 확률 ${_pct(base.pBelow)} → <b class="${x.pBelow > base.pBelow + 0.05 ? 'neg' : ''}">${_pct(x.pBelow)}</b></span>` : '';
-  return `<li><em>${label}</em><span>가장 낮을 때 <b>${fmtShort(x.low.mid)}</b></span>${p}</li>`;
+  return `<li><em>${label}</em><span>가장 낮을 때 <b>${_bal(x.low.mid)}</b></span>${p}</li>`;
 }
 
 export function renderForecastChart() {
@@ -289,7 +293,7 @@ export function renderForecastChart() {
     const y = py(v).toFixed(1);
     gridHtml += `
       <line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="var(--c-line)" stroke-width="1"/>
-      <text x="${pL - 6}" y="${(parseFloat(y) + 3.5).toFixed(1)}" fill="var(--text3)" font-size="10.5" text-anchor="end" font-family="Pretendard Variable,Pretendard,sans-serif">${_axis(v)}</text>`;
+      <text x="${pL - 6}" y="${(parseFloat(y) + 3.5).toFixed(1)}" fill="var(--text3)" font-size="10.5" text-anchor="end" font-family="Pretendard Variable,Pretendard,sans-serif" class="bal-amt">${_axis(v)}</text>`;
   }
 
   const dangerY = py(state.dangerLine);
@@ -382,7 +386,7 @@ function _renderEstimateNote(model, fc, sim) {
     const last = fc[fc.length - 1];
     const lo = sim.p10[sim.p10.length - 1], hi = sim.p90[sim.p90.length - 1];
     html += `<div class="fc-range">
-      <div class="fc-range-item"><span class="fc-range-k">${last.date.getMonth() + 1}/${last.date.getDate()} 잔고 (80% 확률)</span><b>${_axis(lo)}~${_axis(hi)}원</b></div>
+      <div class="fc-range-item"><span class="fc-range-k">${last.date.getMonth() + 1}/${last.date.getDate()} 잔고 (80% 확률)</span><b class="bal-amt">${_axis(lo)}~${_axis(hi)}원</b></div>
     </div>`;
   }
   el.innerHTML = html;
@@ -449,7 +453,7 @@ export function renderMonthlyChart() {
   const el = document.getElementById('monthly-chart');
   if (!el) return;
   if (months.every((m) => !m.income && !m.expense)) {
-    el.innerHTML = '<div class="empty-state" style="padding:18px 0"><div class="empty-state-desc">월급, 월세 같은 고정 항목을 넣으면<br>달마다 들어오고 나갈 돈을 보여드려요</div></div>';
+    el.innerHTML = '<div class="empty-state" style="padding:18px 0"><div class="empty-state-desc">월급, 월세 같은 고정 항목을 넣으면<br>달마다 들어오고 나갈 돈을 보여 드려요</div></div>';
     return;
   }
 
@@ -515,7 +519,7 @@ export function renderForecastTable() {
       <td colspan="3"><div class="fc-month-row">
         <span class="fc-month-name">${g.y}년 ${g.m}월</span>
         ${g.danger ? `<span class="fc-month-badge">위험 ${g.danger}일</span>` : ''}
-        <span class="fc-month-end">월말 ${fmtShort(end)}</span>
+        <span class="fc-month-end">월말 ${_bal(end)}</span>
         <span class="fc-month-chev" aria-hidden="true"></span>
       </div></td></tr>`;
     if (!open) return;
@@ -531,7 +535,7 @@ export function renderForecastTable() {
       <tr class="${isDanger ? 'danger' : f.income > 0 ? 'income-row' : ''}${isToday ? ' is-today' : ''}">
         <td class="col-date"><b>${g.m}/${p2(f.date.getDate())} <span class="dw${dow === 0 ? ' sun' : dow === 6 ? ' sat' : ''}">${DAYS_KR[dow]}</span></b>${sub ? `<small>${sub}</small>` : ''}</td>
         <td class="col-chg">${f.income > 0 ? `<span class="in">+${fmtShort(f.income)}</span>` : ''}${fixedOut > 0 || f.est ? `<span class="out${!fixedOut ? ' est' : ''}">-${fmtShort(f.expense)}</span>` : ''}${!f.income && !f.expense ? '<span class="zero">-</span>' : ''}</td>
-        <td class="col-bal${isDanger ? ' danger' : ''}">${fmtShort(f.balance)}${net && isDanger ? '<small>기준선 아래</small>' : ''}</td>
+        <td class="col-bal${isDanger ? ' danger' : ''}">${_bal(f.balance)}${net && isDanger ? '<small>기준선 아래</small>' : ''}</td>
       </tr>`;
     }
   });

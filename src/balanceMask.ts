@@ -31,6 +31,12 @@ export function applyBalanceVisibility() {
   if (maskEl) maskEl.style.display = hidden ? '' : 'none';
   if (eyeOpen) eyeOpen.style.display = hidden ? 'none' : '';
   if (eyeClosed) eyeClosed.style.display = hidden ? '' : 'none';
+  // 누르면 할 일을 이름으로: 숨겨져 있으면 '잔고 보기'
+  const eyeBtn = document.getElementById('btn-toggle-balance');
+  if (eyeBtn) {
+    eyeBtn.setAttribute('aria-label', hidden ? '잔고 보기' : '잔고 숨기기');
+    eyeBtn.setAttribute('aria-pressed', String(!hidden));
+  }
   if (topbarBal && hidden) topbarBal.textContent = '●●●';
   else if (topbarBal && balEl) topbarBal.textContent = balEl.textContent || '-';
 }

@@ -2,10 +2,12 @@
 // money/loans.js — 대출 목록, 상세, 중도상환 시뮬레이터, 상환 순서 비교
 // 계산은 src/loans.ts (순수 함수). 이 파일은 화면과 입력만 다룬다.
 // ════════════════════════════════════════════════════════
+import { removeWhere, restoreRemoved } from '../listUndo';
+import { showUndo } from './undoToast';
 import { icon } from './icons';
 import { renderEntries } from './entries';
 import { renderHome } from './home';
-import { today, yyyymm, fmtShort, fmtFull, escapeHtml, uid, showBadge, openSheet, closeSheet, closeSheetOutside } from '../utils';
+import { today, yyyymm, fmtShort, fmtFull, escapeHtml, uid, showBadge, toast, openSheet, closeSheet, closeSheetOutside } from '../utils';
 import { state, save } from '../state';
 import {
   LOAN_METHODS, loanStatus, loanTimeline, totalMonths, parseDate, simulatePrepay, fmtMonths,
@@ -13,6 +15,7 @@ import {
   currentRate, upcomingRates, rateSensitivity, normalizeRateChanges, spareCashAdvice,
 } from '../loans';
 import { normalizeDepositRate } from '../state';
+import { emptyState } from '../emptyState';
 
 let _detailId = null;
 let _editId = null;
@@ -52,11 +55,7 @@ function _listHtml() {
   const list = loans();
   const add = `<button class="btn btn-add-entry" id="btn-add-loan" type="button"><div class="ripple-container"></div>${icon('bank', 16, 2.2)} 대출 추가</button>`;
   if (!list.length) {
-    return `${add}<div class="card"><div class="empty-state">
-      <div class="empty-state-illu">${icon('bank', 34, 1.5)}</div>
-      <div class="empty-state-title">등록한 대출이 없어요</div>
-      <div class="empty-state-desc">전세대출이나 신용대출을 넣으면 남은 원금과 이자,<br>미리 갚으면 얼마나 아끼는지 계산해 드려요</div>
-    </div></div>`;
+    return `${add}<div class="card">${emptyState({ icon: `${icon('bank', 34, 1.5)}`, title: '등록한 대출이 없어요', body: '전세대출이나 신용대출을 넣으면 남은 원금과 이자, 미리 갚으면 얼마나 아끼는지 계산해 드려요' })}</div>`;
   }
   const now = today();
   const rows = list.map((l) => ({ l, st: loanStatus(l, now) }));
@@ -318,7 +317,7 @@ function _paintSim(l) {
   const mh = document.getElementById('loan-sim-monthly-h');
   if (mh) mh.textContent = monthly ? fmtShort(monthly) : '';
   if (!st.balance || !st.remainingMonths) { box.innerHTML = '<div class="loan-fine">남은 원금이 없어요.</div>'; return; }
-  if (!lump && !monthly) { box.innerHTML = '<div class="loan-fine">금액을 넣으면 아끼는 이자와 줄어드는 기간을 바로 보여드려요.</div>'; return; }
+  if (!lump && !monthly) { box.innerHTML = '<div class="loan-fine">금액을 넣으면 아끼는 이자와 줄어드는 기간을 바로 보여 드려요.</div>'; return; }
   const rates = upcomingRates(l, now);
   const r = simulatePrepay({
     balance: st.balance, rate: rates?.[0] ?? currentRate(l, now), method: l.method, n: st.remainingMonths,
@@ -406,12 +405,12 @@ function saveLoan() {
   const feeRaw = $('lf-fee').value.trim();
   const memo = $('lf-memo').value.trim();
 
-  if (!name) { alert('대출 이름을 넣어 주세요'); return; }
-  if (!(principal > 0)) { alert('빌린 돈을 넣어 주세요'); return; }
-  if (!(rate >= 0) || rate > 30 || $('lf-rate').value.trim() === '') { alert('금리는 0에서 30 사이 연 %로 넣어 주세요'); return; }
-  if (!start) { alert('빌린 날을 골라 주세요'); return; }
-  if (!(months >= 1 && months <= 600)) { alert('기간은 1에서 600개월 사이로 넣어 주세요'); return; }
-  if (!(payDay >= 1 && payDay <= 31)) { alert('상환일은 1일에서 31일 사이로 넣어 주세요'); return; }
+  if (!name) { toast('대출 이름을 넣어 주세요'); return; }
+  if (!(principal > 0)) { toast('빌린 돈을 넣어 주세요'); return; }
+  if (!(rate >= 0) || rate > 30 || $('lf-rate').value.trim() === '') { toast('금리는 0에서 30 사이 연 %로 넣어 주세요'); return; }
+  if (!start) { toast('빌린 날을 골라 주세요'); return; }
+  if (!(months >= 1 && months <= 600)) { toast('기간은 1에서 600개월 사이로 넣어 주세요'); return; }
+  if (!(payDay >= 1 && payDay <= 31)) { toast('상환일은 1일에서 31일 사이로 넣어 주세요'); return; }
 
   const prev = _editId ? loans().find((x) => x.id === _editId) : null;
   let balance, balanceDate;
@@ -424,7 +423,7 @@ function saveLoan() {
   } else {
     balance = Math.max(0, Math.round(Number(balRaw) || 0)); balanceDate = todayKey();
   }
-  if (balance > principal * 1.5) { alert('남은 원금이 빌린 돈보다 너무 커요. 다시 확인해 주세요'); return; }
+  if (balance > principal * 1.5) { toast('남은 원금이 빌린 돈보다 너무 커요. 다시 확인해 주세요'); return; }
 
   const loan = {
     id: _editId || uid(), name, principal, balance, balanceDate, rate, method, startDate, months, payDay,
@@ -445,14 +444,19 @@ function saveLoan() {
 }
 
 function _delete(id) {
-  const l = loans().find((x) => x.id === id);
-  if (!l || !confirm(`'${l.name}' 대출을 지울까요?`)) return;
-  state.loans = loans().filter((x) => x.id !== id);
+  const r = removeWhere(loans(), (x) => x.id === id);
+  if (!r.removed.length) return;
+  state.loans = r.list;
   _detailId = null;
   save();
   renderLoans();
   renderHome();
-  showBadge('대출을 지웠어요');
+  showUndo(`${r.removed[0].item.name} 대출을 지웠어요`, () => {
+    state.loans = restoreRemoved(loans(), r.removed, (a, b) => a.id === b.id);
+    save();
+    renderLoans();
+    renderHome();
+  });
 }
 
 function _addRateChange(id) {
@@ -462,13 +466,13 @@ function _addRateChange(id) {
   const rateEl = document.getElementById('loan-rc-rate');
   const d = parseDate(dateEl?.value);
   const rate = Number(rateEl?.value);
-  if (!d) { alert('금리가 바뀌는 날을 골라 주세요'); return; }
-  if (rateEl?.value.trim() === '' || !(rate >= 0) || rate > 30) { alert('금리는 0에서 30 사이 연 %로 넣어 주세요'); return; }
+  if (!d) { toast('금리가 바뀌는 날을 골라 주세요'); return; }
+  if (rateEl?.value.trim() === '' || !(rate >= 0) || rate > 30) { toast('금리는 0에서 30 사이 연 %로 넣어 주세요'); return; }
   const start = parseDate(l.startDate);
-  if (start && d.getTime() <= start.getTime()) { alert('빌린 날 뒤의 날짜로 넣어 주세요'); return; }
+  if (start && d.getTime() <= start.getTime()) { toast('빌린 날 뒤의 날짜로 넣어 주세요'); return; }
   const from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const next = normalizeRateChanges([...(normalizeRateChanges(l.rateChanges) || []), { from, rate }]) || [];
-  if (next.length > 60) { alert('금리 변동은 60개까지 넣을 수 있어요'); return; }
+  if (next.length > 60) { toast('금리 변동은 60개까지 넣을 수 있어요'); return; }
   state.loans = loans().map((x) => (x.id === id ? { ...x, rateChanges: next } : x));
   save();
   renderLoans();

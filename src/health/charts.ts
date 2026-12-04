@@ -1,6 +1,9 @@
 // 건강 모듈 SVG 차트 (의존성 없음). 색은 CSS 변수 --hl-s1, --hl-s2 를 따른다.
 import * as D from './date';
 import type { WPoint } from './analytics';
+import { emptyState } from '../emptyState';
+
+const chartIcon = '<svg class="hl-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg>';
 
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
@@ -40,12 +43,12 @@ function tooltip(el: HTMLElement) {
 export function weightChart(el: HTMLElement, pts: WPoint[], goal: number | null) {
   el.innerHTML = '';
   if (pts.length < 2) {
-    el.innerHTML = '<p class="hl-empty">체중 기록이 2개 이상이면 그래프가 표시돼요.</p>';
+    el.innerHTML = emptyState({ compact: true, icon: chartIcon, title: '체중을 두 번 이상 기록하면 그래프가 보여요' });
     return;
   }
   const W = Math.max(280, el.clientWidth);
-  const H = 230;
-  const m = { t: 14, r: 14, b: 28, l: 42 };
+  const H = 236;
+  const m = { t: 22, r: 14, b: 28, l: 42 };
   const x0 = D.toNum(pts[0].date), x1 = D.toNum(pts[pts.length - 1].date);
   let lo = Math.min(...pts.map((p) => Math.min(p.w, p.trend ?? p.w)));
   let hi = Math.max(...pts.map((p) => Math.max(p.w, p.trend ?? p.w)));
@@ -71,8 +74,8 @@ export function weightChart(el: HTMLElement, pts: WPoint[], goal: number | null)
     <text x="${W - m.r}" y="${Y(goal) - 6}" class="axis" text-anchor="end">목표 ${goal}kg</text>` : '';
 
   el.innerHTML = `
-    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="체중 추이 그래프">
-      ${grid}${xl}${goalLine}
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(weightSummary(pts, goal))}">
+      ${unitLabel('kg', m.l)}${grid}${xl}${goalLine}
       <path d="${path('w')}" class="line s1 thin"/>
       ${dots}
       <path d="${path('trend')}" class="line s2"/>
@@ -111,6 +114,18 @@ export function weightChart(el: HTMLElement, pts: WPoint[], goal: number | null)
   svg.addEventListener('pointerleave', () => { hover.style.display = 'none'; tip.hide(); });
 }
 
+const unitLabel = (unit: string, left: number) => `<text x="${left - 8}" y="9" class="axis unit" text-anchor="end">${unit}</text>`;
+
+/** 화면 읽기 프로그램용 체중 그래프 요약 */
+export function weightSummary(pts: WPoint[], goal: number | null): string {
+  if (!pts.length) return '체중 추이 그래프';
+  const a = pts[0], z = pts[pts.length - 1];
+  const t0 = a.trend ?? a.w, t1 = z.trend ?? z.w;
+  const d = Math.round((t1 - t0) * 10) / 10;
+  const dir = d === 0 ? '변화 없음' : `${Math.abs(d).toFixed(1)}kg ${d < 0 ? '감소' : '증가'}`;
+  return `체중 추이 그래프, ${D.label(a.date)}부터 ${D.label(z.date)}까지 추세 체중 ${t0.toFixed(1)}kg에서 ${t1.toFixed(1)}kg, ${dir}${goal != null ? `, 목표 ${goal}kg` : ''}`;
+}
+
 function barPath(x: number, y: number, w: number, h: number, r: number) {
   r = Math.min(r, w / 2, h);
   if (h <= 0) return '';
@@ -123,7 +138,7 @@ export interface Bar { label: string; title: string; rate: number | null; done: 
 export function completionChart(el: HTMLElement, bars: Bar[]) {
   el.innerHTML = '';
   if (!bars.some((b) => b.rate != null)) {
-    el.innerHTML = '<p class="hl-empty">이 기간에 예정된 운동이 없어요.</p>';
+    el.innerHTML = emptyState({ compact: true, icon: chartIcon, title: '이 기간에 예정된 운동이 없어요' });
     return;
   }
   const W = Math.max(280, el.clientWidth);
@@ -174,12 +189,12 @@ export interface LiftPoint { date: string; e1rm: number; best: number }
 export function liftChart(el: HTMLElement, pts: LiftPoint[]) {
   el.innerHTML = '';
   if (pts.length < 2) {
-    el.innerHTML = '<p class="hl-empty">2번 이상 기록하면 추정 1RM 그래프가 보여요.</p>';
+    el.innerHTML = emptyState({ compact: true, icon: chartIcon, title: '2번 이상 기록하면 추정 1RM 그래프가 보여요' });
     return;
   }
   const W = Math.max(260, el.clientWidth);
-  const H = 170;
-  const m = { t: 12, r: 12, b: 26, l: 40 };
+  const H = 178;
+  const m = { t: 20, r: 12, b: 26, l: 40 };
   const lo0 = Math.min(...pts.map((p) => p.e1rm)), hi0 = Math.max(...pts.map((p) => p.best));
   const pad = Math.max(1, (hi0 - lo0) * 0.1);
   const t = niceTicks(lo0 - pad, hi0 + pad, 4);
@@ -198,7 +213,7 @@ export function liftChart(el: HTMLElement, pts: LiftPoint[]) {
   const dots = n <= 40 ? pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.e1rm)}" r="${isTop(p) ? 4.5 : 3.5}" class="dot ${isTop(p) ? 's2' : 's1'}"/>`).join('') : '';
   el.innerHTML = `
     <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="추정 1RM 추이 그래프">
-      ${grid}${xl}
+      ${unitLabel('kg', m.l)}${grid}${xl}
       <path d="${step}" class="line s2 thin dash"/>
       <path d="${line}" class="line s1"/>
       ${dots}
@@ -231,12 +246,12 @@ export function volumeChart(el: HTMLElement, bars: VolBar[]) {
   el.innerHTML = '';
   const max = Math.max(0, ...bars.map((b) => b.volume));
   if (max <= 0) {
-    el.innerHTML = '<p class="hl-empty">최근 8주 동안 무게를 든 기록이 없어요.</p>';
+    el.innerHTML = emptyState({ compact: true, icon: chartIcon, title: '최근 8주 동안 무게를 든 기록이 없어요' });
     return;
   }
   const W = Math.max(260, el.clientWidth);
-  const H = 180;
-  const m = { t: 12, r: 8, b: 26, l: 44 };
+  const H = 188;
+  const m = { t: 20, r: 8, b: 26, l: 44 };
   const mag = 10 ** Math.floor(Math.log10(max));
   const stepV = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => max / s <= 4) || 10 * mag;
   const hi = Math.ceil(max / stepV) * stepV;
@@ -258,7 +273,7 @@ export function volumeChart(el: HTMLElement, bars: VolBar[]) {
       : `<line x1="${x}" x2="${x + bw}" y1="${Y(0)}" y2="${Y(0)}" class="none-mark"/>`;
     return `<g class="bar-g" data-i="${i}">${body}<rect x="${m.l + band * i}" y="${m.t}" width="${band}" height="${H - m.t - m.b}" fill="transparent"/></g>`;
   }).join('');
-  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="주간 근력 운동 볼륨 그래프">${grid}${rects}${labels}</svg>`;
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="주간 근력 운동 볼륨 그래프">${unitLabel('kg', m.l)}${grid}${rects}${labels}</svg>`;
   const svg = el.querySelector('svg') as SVGSVGElement;
   const tip = tooltip(el);
   const clear = () => svg.querySelectorAll('.bar-g.active').forEach((g) => g.classList.remove('active'));

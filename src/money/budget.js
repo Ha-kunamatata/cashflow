@@ -183,7 +183,7 @@ export function renderBudget() {
       <div class="card-title">카테고리별 예산
         ${Object.keys(budget).length ? '<button class="btn btn-ghost" id="btn-budget-suggest" style="font-size:11px;padding:4px 10px"><div class="ripple-container"></div>빈 곳 자동 채우기</button>' : ''}
       </div>
-      ${allCats.size === 0 ? '<div class="empty-state" style="padding:20px 0">지출 내역 또는 예산이 없습니다</div>' : catRows}
+      ${allCats.size === 0 ? '<div class="empty-state" style="padding:20px 0">이번 달 지출이나 예산이 아직 없어요</div>' : catRows}
     </div>
 
     ${(() => {

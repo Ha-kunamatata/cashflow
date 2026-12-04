@@ -261,6 +261,8 @@ export function linkInsights(ledger: LedgerData, h: HealthLite, today: string): 
 // ── 평소보다 큰 결제 ─────────────────────────────────────
 
 export interface UnusualPayment {
+  /** 가계부 항목 id (눌러서 고칠 때) */
+  id?: string;
   date: string;
   category: string;
   memo: string;
@@ -318,7 +320,7 @@ export function unusualPayments(
     const amt = Number(it.amount) || 0;
     const z = (0.6745 * (amt - m)) / mad;
     if (z > 3.5 && amt >= m * 3 && amt - m >= 20000) {
-      out.push({ date: dk, category: it.category, memo: it.memo || '', amount: amt, usual: Math.round(m / 100) * 100, ratio: m > 0 ? amt / m : Infinity });
+      out.push({ id: it.id, date: dk, category: it.category, memo: it.memo || '', amount: amt, usual: Math.round(m / 100) * 100, ratio: m > 0 ? amt / m : Infinity });
     }
   }
   return out.sort((a, b) => b.date.localeCompare(a.date) || b.ratio - a.ratio);

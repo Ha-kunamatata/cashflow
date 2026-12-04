@@ -84,7 +84,7 @@ export function renderWishlist() {
     container.innerHTML = `<div class="empty-state">
       <div class="empty-state-icon">${icon(_wishFilter === 'bought' ? 'check' : 'bag', 32, 1.5)}</div>
       <div class="empty-state-title">${_wishFilter === 'bought' ? '구매 완료 항목 없음' : '위시리스트 비어있음'}</div>
-      <div class="empty-state-desc">${isEmpty ? '사고 싶은 물건을 추가하면<br>구매 가능일과 잔고 영향을 계산해드려요' : '해당 필터에 해당하는 항목이 없습니다'}</div>
+      <div class="empty-state-desc">${isEmpty ? '사고 싶은 물건을 추가하면<br>구매 가능일과 잔고 영향을 계산해 드려요' : '이 조건에 맞는 항목이 없어요'}</div>
       ${isEmpty ? '<div class="empty-state-hint">+ 추가 버튼으로 시작하세요</div>' : ''}
     </div>`;
     return;
