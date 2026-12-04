@@ -196,12 +196,12 @@ function drawStats() {
   }
 }
 
-/** 자금 홈 대시보드(money/dash.ts)에 건강 기록이 바뀌었다고 알린다 */
+/** 잘살자 홈(hubPage.ts)에 건강 기록이 바뀌었다고 알린다 */
 export function renderHomeWidget() {
   document.dispatchEvent(new Event('dash:refresh'));
 }
 
-/** 홈 대시보드에서: 건강 공간의 한 탭으로 바로 */
+/** 잘살자 홈에서: 건강 공간의 한 탭으로 바로 */
 export function openHealth(tab: V.Tab) {
   if (!loggedIn) return;
   ui.date = D.today();
@@ -209,7 +209,7 @@ export function openHealth(tab: V.Tab) {
   setTab(tab);
 }
 
-/** 홈 대시보드에서: 오늘 진행 중인 근력 루틴 (없으면 null) */
+/** 잘살자 홈에서: 오늘 진행 중인 근력 루틴 (없으면 null) */
 export function healthRunInfo(): { name: string; done: number; total: number } | null {
   const run = loadRun();
   if (!run) return null;
@@ -274,6 +274,17 @@ export function openWeightEntry() {
     if (!input) return;
     input.scrollIntoView({ block: 'center', behavior: 'smooth' });
     input.focus({ preventScroll: true });
+  });
+}
+
+/** 허브의 + 기록: 오늘 예정 운동이 있으면 오늘 체크 목록으로, 없으면 근력 세트 기록으로 */
+export function openWorkoutEntry() {
+  if (!loggedIn) return;
+  const scheduled = A.scheduledFor(h(), D.today()).length > 0;
+  openHealth(scheduled ? 'today' : 'exercise');
+  requestAnimationFrame(() => {
+    const el = document.querySelector<HTMLElement>(scheduled ? '#health-root .hl-ex-card' : '#health-root #hl-lift-card');
+    el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   });
 }
 

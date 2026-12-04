@@ -203,12 +203,12 @@ function render() {
   syncTick();
 }
 
-/** 자금 홈 대시보드(money/dash.ts)에 성장 기록이 바뀌었다고 알린다 */
+/** 잘살자 홈(hubPage.ts)에 성장 기록이 바뀌었다고 알린다 */
 function renderHomeWidget() {
   document.dispatchEvent(new Event('dash:refresh'));
 }
 
-/** 홈 대시보드에서: 성장 공간의 한 탭으로, 또는 오늘 복습을 바로 시작 */
+/** 잘살자 홈에서: 성장 공간의 한 탭으로, 또는 오늘 복습을 바로 시작 */
 export function openGrowth(tab: V.Tab | 'review') {
   if (!loggedIn) return;
   setSpace('growth');
@@ -218,6 +218,18 @@ export function openGrowth(tab: V.Tab | 'review') {
   if (!ids.length) return;
   ui.review = { ids, i: 0, shown: false, counts: { again: 0, hard: 0, good: 0 }, graded: [] };
   render();
+}
+
+/** 허브의 + 기록: 오늘 탭의 공부 타이머로 (과목을 고르고 시작하거나, 재는 중이면 그 타이머) */
+export function openStudyTimer() {
+  if (!loggedIn) return;
+  openGrowth('today');
+  requestAnimationFrame(() => {
+    const card = document.querySelector<HTMLElement>('#growth-root .gr-timer');
+    if (!card) return;
+    card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    card.querySelector<HTMLElement>('[data-gact="timer-start"], [data-gact="timer-stop"]')?.focus({ preventScroll: true });
+  });
 }
 
 function setTab(tab: V.Tab) {

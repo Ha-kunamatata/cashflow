@@ -10,15 +10,14 @@ import { computeStreak } from '../streak';
 import { today, dateKey, yyyymm, p2, fmtFull, fmtShort, fmtSigned, animateNumber, escapeHtml } from '../utils';
 import { state, save } from '../state';
 import { buildForecast } from '../forecast';
+import { upcomingCardBills, ddayText } from '../cardBills';
+import { upcomingLoanPayments } from '../loans';
 import { onboardSteps, onboardActive, sawForecast } from '../onboard';
 import { getCashOutlook, outlookHeadline } from './forecast';
 import { isBalanceHidden, applyBalanceVisibility } from '../balanceMask';
 import { unusualPayments } from '../insights';
 import { fixedMatcher } from '../spendModel';
-import { yearReviewBanner } from './yearReview';
-import { renderHomeReviewEntry } from './review';
 import { getLedgerDay, getLedgerMonth, getMonthCashflow } from './ledgerData';
-import { renderDash, initDash } from './dash';
 
 // ════════════════════════════════════════════════════════
 // 홈
@@ -29,9 +28,6 @@ function _isFreshStart() {
 }
 
 export function renderHome() {
-  initDash();
-  const yrEl = document.getElementById('home-yr-banner');
-  if (yrEl) { try { yrEl.innerHTML = yearReviewBanner('home'); } catch { yrEl.innerHTML = ''; } }
   const monthBadge = document.getElementById('hero-month-badge');
   if (monthBadge) monthBadge.textContent = `${today().getMonth() + 1}월`;
   const balEl = document.getElementById('balance-display');
@@ -122,6 +118,29 @@ export function renderHome() {
           : '고정 지출 비중이 높아요. 지출 구조를 점검해보세요.';
   }
 
+  // ── 이번달 가계부 통계 (잔고 카드 내 3분할) ──────────────
+  const heroStatsEl = document.getElementById('hero-month-stats');
+  if (heroStatsEl) {
+    const cf = getMonthCashflow(today().getFullYear(), today().getMonth());
+    heroStatsEl.innerHTML = `
+      <div class="hero-stats-row">
+        <div class="hero-stat-item">
+          <div class="hero-stat-lbl">이번 달 수입</div>
+          <div class="hero-stat-val pos amt">${fmtShort(cf.income)}</div>
+        </div>
+        <div class="hero-stat-sep"></div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-lbl">이번 달 지출</div>
+          <div class="hero-stat-val amt">${fmtShort(cf.expense)}</div>
+        </div>
+        <div class="hero-stat-sep"></div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-lbl">저축률</div>
+          <div class="hero-stat-val">${cf.savingsRate === null ? '—' : cf.savingsRate + '%'}</div>
+        </div>
+      </div>`;
+  }
+
   // ── 정보 칩 (월급 D-Day, 할부 종료 임박, 예산 여유) ──────
   const chipsEl = document.getElementById('home-chips');
   if (chipsEl) {
@@ -206,15 +225,14 @@ export function renderHome() {
     fillEl.style.background = pct >= 100 ? 'var(--red2)' : pct >= 80 ? 'var(--orange)' : 'var(--green2)';
   }
 
-  renderDash();
   renderHomeBudgetBars();
   _renderMonthlyRecap();
-  try { renderHomeReviewEntry(); } catch { /* 결산 카드는 없어도 홈은 그린다 */ }
 
   // ── 하우스 레벨 & 스트릭 ───────────────────────────────
   renderStreak();
 
   const fc = buildForecast(365);
+  _renderDueChip(fc);
   const hasPlan = (state.entries || []).length > 0 && !_isFreshStart();
   const o = hasPlan ? getCashOutlook() : null;
 
@@ -460,6 +478,36 @@ function _renderOnboard() {
       </ol>
     </div>`;
   return true;
+}
+
+// 3일 안에 나가는 카드값이나 대출 상환 중 가장 가까운 하나만 작은 칩으로.
+// 자세한 할 일은 잘살자 홈(허브)의 '오늘 할 일'에 있고, 여기선 자금만 보는 사람을 위한 귀띔이다.
+function _renderDueChip(fc) {
+  const chipsEl = document.getElementById('home-chips');
+  if (!chipsEl) return;
+  chipsEl.querySelector('[data-chip="card"], [data-chip="loan"]')?.remove();
+  let bills = [], loans = [];
+  try { bills = upcomingCardBills(fc, 3); } catch { bills = []; }
+  try { loans = upcomingLoanPayments(state.loans, state.ledgerData, today(), 3); } catch { loans = []; }
+  const b = bills[0], l = loans[0];
+  if (!b && !l) return;
+  const useCard = b && (!l || b.daysUntil <= l.daysUntil);
+  const hidden = isBalanceHidden();
+  const n = useCard ? b.daysUntil : l.daysUntil;
+  const same = useCard ? bills.filter((x) => x.daysUntil === n) : loans.filter((x) => x.dk === l.dk);
+  const total = same.reduce((sum, x) => sum + (useCard ? x.amt : x.payment), 0);
+  const who = useCard
+    ? (same.length > 1 ? `카드 ${same.length}장` : escapeHtml(b.name))
+    : (same.length > 1 ? `대출 ${same.length}건` : `${escapeHtml(l.name)} 상환`);
+  const short = useCard && (b.balanceAfter < 0 || (state.dangerLine > 0 && b.balanceAfter < state.dangerLine));
+  const chip = document.createElement('span');
+  chip.className = `info-chip${short ? ' warning' : ''}`;
+  chip.dataset.chip = useCard ? 'card' : 'loan';
+  chip.style.cursor = 'pointer';
+  chip.innerHTML = `${icon(useCard ? 'card' : 'bank', 15)} ${ddayText(n)} ${who}${hidden ? '' : ` ${useCard && same.some((x) => x.estimate) ? '약 ' : ''}${fmtShort(total)}`}`;
+  const streak = chipsEl.querySelector('#streak-chip-home');
+  streak ? streak.after(chip) : chipsEl.prepend(chip);
+  chipsEl.style.display = 'flex';
 }
 
 // ════════════════════════════════════════════════════════

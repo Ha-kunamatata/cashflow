@@ -54,8 +54,8 @@ body[data-theme="dark"] .rv-seal { color: #0B0C0F; }
 
 .rv-end { margin-top: 18px; display: grid; }
 
-/* 홈 진입 카드 */
-#home-review-entry:empty { display: none; }
+/* 잘살자 홈(허브) 진입 카드 */
+#hub-review-entry:empty { display: none; }
 .rv-entry { width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 14px; margin-bottom: 10px; border-radius: 18px; border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-text); font: inherit; text-align: left; cursor: pointer; box-shadow: var(--c-shadow, none); }
 .rv-entry > svg { flex: none; color: var(--c-text3); }
 .rv-entry-seals { flex: none; display: inline-flex; gap: 2px; }

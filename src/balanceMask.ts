@@ -16,7 +16,7 @@ export function setBalanceHidden(v: boolean) {
   hidden = v;
   try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { /* 저장 못 해도 이번 화면에는 적용 */ }
   applyBalanceVisibility();
-  // 홈 대시보드의 금액도 같이 가리거나 보인다 (money/dash.ts)
+  // 잘살자 홈의 금액도 같이 가리거나 보인다 (hubPage.ts)
   if (typeof document !== 'undefined') document.dispatchEvent(new Event('dash:refresh'));
 }
 

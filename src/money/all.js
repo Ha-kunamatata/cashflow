@@ -27,4 +27,6 @@ export function renderAll() {
   if (activePage?.id === 'page-loans') renderLoans();
   if (activePage?.id === 'page-wishlist') renderWishlist();
   if (activePage?.id === 'page-finance') renderFinance();
+  // 잘살자 홈(허브)도 같은 데이터를 쓰니 다시 그린다 (hubPage.ts)
+  document.dispatchEvent(new Event('dash:refresh'));
 }

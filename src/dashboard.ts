@@ -1,8 +1,8 @@
 // ════════════════════════════════════════════════════════
-// dashboard.ts — 자금 홈의 지금체(智金體) 대시보드 계산 (순수 함수, 테스트 대상)
+// dashboard.ts — 잘살자 홈(허브)의 지금체(智金體) 계산 (순수 함수, 테스트 대상)
 //  · 오늘 할 일: 세 공간에서 지금 챙길 일을 모아 급한 순으로 몇 줄만
-//  · 공간 카드: 공간마다 숫자 하나, 작은 추이, 한 줄 설명
-//  화면 그리기와 이동은 money/dash.ts가 맡는다.
+//  · 공간 문: 공간마다 숫자 하나, 작은 추이, 한두 줄 설명. 누르면 그 공간의 오늘로 들어간다
+//  화면 그리기와 이동은 hubPage.ts가 맡는다.
 // ════════════════════════════════════════════════════════
 import * as D from './health/date';
 import * as GA from './growth/analytics';
@@ -18,11 +18,11 @@ import { fmtShort } from './utils';
 
 export type SpaceKey = 'growth' | 'money' | 'health';
 
-/** 줄이나 카드를 눌렀을 때 갈 곳 (money/dash.ts가 실제 이동으로 바꾼다) */
+/** 줄이나 카드를 눌렀을 때 갈 곳 (hubPage.ts가 실제 이동으로 바꾼다) */
 export type DashAction =
-  | 'g:review' | 'g:today' | 'g:goals' | 'g:stats'
-  | 'h:today' | 'h:exercise' | 'h:weight' | 'h:stats'
-  | 'm:loans' | 'm:forecast' | 'm:budget' | 'm:report' | 'm:ledger';
+  | 'g:review' | 'g:today' | 'g:goals'
+  | 'h:today' | 'h:exercise' | 'h:weight'
+  | 'm:home' | 'm:loans' | 'm:forecast' | 'm:budget';
 
 export interface Todo {
   id: string;
@@ -246,6 +246,8 @@ export interface SpaceCard {
   value: string;
   unit: string;
   sub: string;
+  /** 두 번째 사실 한 줄 (오늘 기준). 없으면 빈 문자열 */
+  fact: string;
   tone?: 'good' | 'warn';
   /** 작은 추이 (오래된 것부터). 값이 2개 미만이면 그리지 않는다 */
   spark: number[];
@@ -254,7 +256,7 @@ export interface SpaceCard {
 }
 
 const empty = (space: SpaceKey, label: string, sub: string, action: DashAction): SpaceCard =>
-  ({ space, state: 'empty', label, value: '', unit: '', sub, spark: [], sparkKind: 'line', action });
+  ({ space, state: 'empty', label, value: '', unit: '', sub, fact: '', spark: [], sparkKind: 'line', action });
 
 /** 분 → 큰 숫자와 단위 (카드가 좁아 한 단위로만) */
 export function minParts(min: number): { value: string; unit: string } {
@@ -268,6 +270,19 @@ function minDiffText(diff: number): string {
   const a = Math.abs(Math.round(diff));
   if (a < 5) return '지난주와 비슷해요';
   return `지난주보다 ${GA.fmtMin(a)} ${diff > 0 ? '더' : '덜'}`;
+}
+
+/** 智 두 번째 줄: 가장 가까운 시험 D-day, 없으면 오늘 공부한 시간 */
+export function growthFact(g: GrowthData, today: string): string {
+  const exam = g.goals
+    .filter((x) => x.status === 'active' && x.kind === 'exam' && x.date && x.date >= today)
+    .sort((a, b) => (a.date! < b.date! ? -1 : 1))[0];
+  if (exam) {
+    const n = D.diff(today, exam.date!);
+    return `${exam.name} ${n === 0 ? 'D-day' : `D-${n}`}`;
+  }
+  const min = GA.minutesOn(g, today);
+  return min > 0 ? `오늘 ${GA.fmtMin(min)} 했어요` : '';
 }
 
 /** 智: 이번 주(월요일부터 오늘까지) 공부 시간, 지난주 같은 기간과 비교 */
@@ -284,9 +299,23 @@ export function growthCard(g: GrowthData, today: string): SpaceCard {
   return {
     space: 'growth', state: 'data', label: '이번 주 공부', value, unit,
     sub: week === 0 && prev === 0 ? '이번 주 첫 공부를 해 봐요' : minDiffText(week - prev),
+    fact: growthFact(g, today),
     tone: week - prev >= 5 ? 'good' : undefined,
-    spark, sparkKind: 'bar', action: 'g:stats',
+    spark, sparkKind: 'bar', action: 'g:today',
   };
+}
+
+/** 體 두 번째 줄: 오늘 예정 운동 진행, 없으면 오늘 마신 물 */
+export function healthFact(h: HealthData, today: string): string {
+  const list = HA.scheduledFor(h, today);
+  if (list.length) {
+    const done = list.filter((e) => h.logs[today]?.[e.id]?.done).length;
+    return done === list.length ? '오늘 운동을 다 했어요' : `오늘 운동 ${done}/${list.length}개 했어요`;
+  }
+  const sets = (h.lifts?.[today] || []).length;
+  if (sets) return `오늘 근력 ${sets}세트 했어요`;
+  const water = h.water[today] || 0;
+  return water > 0 ? `오늘 물 ${water}잔 마셨어요` : '';
 }
 
 /** 體: 체중 7일 평균 (최근 일주일 기록이 없으면 이번 주 운동한 날) */
@@ -304,7 +333,8 @@ export function healthCard(h: HealthData, today: string): SpaceCard {
     return {
       space: 'health', state: 'data', label: '체중 7일 평균', value: cur.toFixed(1), unit: 'kg',
       sub: diff == null ? `최근 7일 ${last7.length}번 쟀어요` : diff === 0 ? '지난주와 같아요' : `지난주보다 ${diff > 0 ? '+' : '−'}${Math.abs(diff).toFixed(1)}kg`,
-      spark, sparkKind: 'line', action: 'h:stats',
+      fact: healthFact(h, today),
+      spark, sparkKind: 'line', action: 'h:today',
     };
   }
   // 운동한 날: 예정 운동을 하나라도 했거나 근력 세트를 적은 날
@@ -315,8 +345,8 @@ export function healthCard(h: HealthData, today: string): SpaceCard {
   const prev = D.range(prevStart, D.add(prevStart, 6)).filter(moved).length;
   return {
     space: 'health', state: 'data', label: '이번 주 운동', value: String(days), unit: '일',
-    sub: `지난주 ${prev}일`, tone: days > 0 && days >= prev ? 'good' : undefined,
-    spark: D.range(D.add(today, -13), today).map((d) => (moved(d) ? 1 : 0)), sparkKind: 'bar', action: 'h:stats',
+    sub: `지난주 ${prev}일`, fact: healthFact(h, today), tone: days > 0 && days >= prev ? 'good' : undefined,
+    spark: D.range(D.add(today, -13), today).map((d) => (moved(d) ? 1 : 0)), sparkKind: 'bar', action: 'h:today',
   };
 }
 
@@ -328,14 +358,27 @@ export interface MoneyCardInput {
   savingsRate: number | null;
   /** 최근 14일 하루 지출 (오래된 것부터) */
   daily: number[];
+  /** 오늘 가계부: 지출 합계와 적은 건수 */
+  todayExpense: number;
+  todayCount: number;
+  /** 시작하기 체크리스트가 남아 있으면 진행 상황 */
+  setup?: { done: number; total: number } | null;
   /** 잔고 숨기기 */
   hidden: boolean;
 }
 
+/** 金 두 번째 줄: 시작하기가 남았으면 그 진행, 아니면 오늘 쓴 돈 (숨김이면 건수만) */
+export function moneyFact(m: MoneyCardInput): string {
+  if (m.setup && m.setup.done < m.setup.total) return `시작하기 ${m.setup.done}/${m.setup.total} 했어요`;
+  if (!m.todayCount) return '오늘은 아직 안 적었어요';
+  if (m.hidden) return `오늘 ${m.todayCount}건 적었어요`;
+  return m.todayExpense > 0 ? `오늘 ${fmtShort(m.todayExpense)} 썼어요` : '오늘은 무지출이에요';
+}
+
 /** 金: 이번 달 남은 돈 (수입이 없으면 이번 달 지출). 잔고 숨김이면 금액을 가린다 */
 export function moneyCard(m: MoneyCardInput): SpaceCard {
-  if (!m.hasData) return empty('money', '자금', '지출을 적어 봐요', 'm:ledger');
-  const base = { space: 'money' as const, state: 'data' as const, spark: m.daily, sparkKind: 'bar' as const, action: 'm:report' as const };
+  if (!m.hasData) return empty('money', '자금', '지출을 적어 봐요', 'm:home');
+  const base = { space: 'money' as const, state: 'data' as const, spark: m.daily, sparkKind: 'bar' as const, action: 'm:home' as const, fact: moneyFact(m) };
   if (m.income > 0) {
     const net = m.income - m.expense;
     return {
