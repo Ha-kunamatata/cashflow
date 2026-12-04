@@ -8,6 +8,7 @@ import * as A from './analytics';
 import * as V from './view';
 import * as S from './scores';
 import * as C from './cards';
+import * as T from './timer';
 import { emptyGrowth, normalizeGrowth, hasContent, uid as newId, type Book, type Grade, type GrowthData } from './model';
 import { createDocStore } from '../docStore';
 import { registerSpace, setSpace } from '../space';
@@ -54,7 +55,11 @@ const ui: V.UIState = {
   editingCard: null,
   cardAdd: 'one',
   bulkText: '',
+  focus: false,
+  cardLimit: 80,
 };
+/** 타이머 과목을 최근 과목으로 한 번만 맞춘다 (사용자가 고른 뒤에는 건드리지 않는다) */
+let subjectInit = false;
 
 let loggedIn = false;
 let uidNow: string | null = null;
@@ -64,10 +69,7 @@ const isOpen = () => document.body.classList.contains('space-growth');
 // ---------- 타이머 (기기에 저장: 앱을 꺼도 계속 잰다) ----------
 const timerKey = () => `jalsalja_growth_timer_${uidNow || 'local'}`;
 function getTimer(): V.Timer | null {
-  try {
-    const raw = localStorage.getItem(timerKey());
-    return raw ? (JSON.parse(raw) as V.Timer) : null;
-  } catch { return null; }
+  try { return T.parseTimer(localStorage.getItem(timerKey())); } catch { return null; }
 }
 function setTimer(t: V.Timer | null) {
   try {
@@ -76,15 +78,48 @@ function setTimer(t: V.Timer | null) {
   } catch { /* 저장 불가 */ }
 }
 let tick: ReturnType<typeof setInterval> | null = null;
+/** 시계 숫자만 바꾼다. 집중 화면이면 하루 목표 진행도 함께 */
+function paintClock() {
+  const el = $('gr-clock');
+  const cur = getTimer();
+  if (!el || !cur) return;
+  const ms = V.timerMs(cur);
+  el.textContent = V.clockText(ms);
+  const goalEl = $('gr-focus-goal');
+  if (goalEl) {
+    const t = D.today();
+    const goal = g().profile.dailyMin;
+    const p = T.focusProgress(A.minutesOn(g(), t), cur.date === t ? ms : 0, goal);
+    const txt = V.focusGoalText(p, goal);
+    if (goalEl.textContent !== txt) goalEl.textContent = txt;
+    const m = $('gr-focus-meter');
+    if (m) m.style.width = `${p.ratio * 100}%`;
+  }
+}
+
+// ---------- 화면 켜 두기 (집중 화면, 복습 중) ----------
+type WakeLock = { release: () => Promise<void> };
+let wake: WakeLock | null = null;
+let wakeWanted = false;
+async function keepAwake(on: boolean) {
+  wakeWanted = on;
+  const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<WakeLock> } };
+  if (on && !wake && nav.wakeLock && document.visibilityState === 'visible') {
+    try {
+      const w = await nav.wakeLock.request('screen');
+      if (wakeWanted) wake = w; else void w.release();
+    } catch { /* 지원하지 않거나 거절 */ }
+  } else if (!on && wake) {
+    const w = wake;
+    wake = null;
+    try { await w.release(); } catch { /* 이미 풀림 */ }
+  }
+}
 function syncTick() {
   const t = getTimer();
   const need = !!t?.startedAt && isOpen() && ui.tab === 'today' && document.visibilityState === 'visible';
   if (need && !tick) {
-    tick = setInterval(() => {
-      const el = $('gr-clock');
-      const cur = getTimer();
-      if (el && cur) el.textContent = V.clockText(V.timerMs(cur));
-    }, 1000);
+    tick = setInterval(paintClock, 1000);
   } else if (!need && tick) {
     clearInterval(tick);
     tick = null;
@@ -176,9 +211,25 @@ function links(data: GrowthData) {
 function render() {
   renderHomeWidget();
   const root = $('growth-root');
-  if (!root || !isOpen()) { syncTick(); return; }
+  if (!root || !isOpen()) { void keepAwake(false); syncTick(); return; }
   const data = g();
+  if (!subjectInit && hasContent(data)) {
+    subjectInit = true;
+    if (!ui.subject) ui.subject = T.lastSubject(data);
+  }
+  const timer = getTimer();
+  if (ui.focus && !timer) ui.focus = false;
+  const focused = !!ui.review || ui.focus;
+  document.body.classList.toggle('gr-focus', focused);
+  void keepAwake(ui.focus && !!timer?.startedAt);
+  // 다시 그려도 펼쳐 둔 자세히 보기는 그대로
+  const open = new Set([...root.querySelectorAll<HTMLDetailsElement>('details[data-k][open]')].map((d) => d.dataset.k));
   const r = ui.review;
+  if (ui.focus && timer && !r) {
+    root.innerHTML = V.viewFocus(data, timer, D.today());
+    syncTick();
+    return;
+  }
   if (r) {
     // 다른 기기에서 지운 카드는 건너뛴다
     while (r.i < r.ids.length && !data.cards.some((c) => c.id === r.ids[r.i])) r.i++;
@@ -187,13 +238,14 @@ function render() {
     return;
   }
   const views: Record<V.Tab, () => string> = {
-    today: () => V.viewToday(data, ui, getTimer()),
+    today: () => V.viewToday(data, ui, timer),
     records: () => V.viewRecords(data, ui),
     stats: () => V.viewStats(data, ui, links(data)),
     goals: () => V.viewGoals(data, ui, syncText()),
     books: () => V.viewBooks(data, ui),
   };
   root.innerHTML = views[ui.tab]();
+  if (open.size) root.querySelectorAll<HTMLDetailsElement>('details[data-k]').forEach((d) => { if (open.has(d.dataset.k)) d.open = true; });
   document.querySelectorAll<HTMLElement>('#growth-nav [data-gtab]').forEach((b) => {
     const on = b.dataset.gtab === ui.tab;
     b.classList.toggle('active', on);
@@ -239,6 +291,7 @@ function setTab(tab: V.Tab) {
   ui.bookForm = false;
   ui.addSubject = false;
   ui.review = null;
+  ui.focus = false;
   ui.editingCard = null;
   render();
   const root = $('growth-root');
@@ -293,6 +346,7 @@ function stopTimer() {
     min = Math.round(fixed);
   }
   setTimer(null);
+  ui.focus = false;
   if (min < 1) { toast('1분이 안 돼서 기록하지 않았어요'); render(); return; }
   addSession(t.date, Math.min(1440, min), t.subjectId, t.clock);
 }
@@ -339,7 +393,7 @@ function onClick(e: Event) {
     case 'pick-subject': ui.subject = ui.subject === id ? null : id; render(); break;
     case 'timer-start': {
       const now = Date.now();
-      setTimer({ subjectId: ui.subject, startedAt: now, acc: 0, date: D.today(), clock: nowClock() });
+      setTimer({ subjectId: ui.subject && data.subjects.some((s) => s.id === ui.subject && !s.archivedOn) ? ui.subject : null, startedAt: now, acc: 0, date: D.today(), clock: nowClock() });
       vibrate(8);
       render();
       break;
@@ -357,12 +411,24 @@ function onClick(e: Event) {
       break;
     }
     case 'timer-stop': stopTimer(); break;
+    case 'focus-open': ui.focus = true; render(); window.scrollTo({ top: 0 }); break;
+    case 'focus-close': ui.focus = false; render(); window.scrollTo({ top: 0 }); break;
+    case 'more-cards': ui.cardLimit += 80; refreshCardList(); break;
+    case 'write-review':
+      setTab('stats');
+      requestAnimationFrame(() => {
+        const ta = $('gr-review-text') as HTMLTextAreaElement | null;
+        ta?.scrollIntoView({ block: 'center' });
+        ta?.focus({ preventScroll: true });
+      });
+      break;
     case 'timer-discard':
-      if (confirm('이번 타이머 기록을 버릴까요?')) { setTimer(null); render(); }
+      if (confirm('이번 타이머 기록을 버릴까요?')) { setTimer(null); ui.focus = false; render(); }
       break;
     case 'quick-min': {
       const input = t.closest('form')?.querySelector<HTMLInputElement>('[name="minutes"]');
       if (input) input.value = t.dataset.v!;
+      markQuick(t.closest('form'), input?.value || '');
       break;
     }
     case 'plan-toggle': {
@@ -624,6 +690,31 @@ function gradeCurrent(v: Grade) {
   commit();
 }
 
+/** 빠른 시간 칩: 입력한 분과 같은 칩만 눌린 상태로 */
+function markQuick(form: Element | null, v: string) {
+  form?.querySelectorAll<HTMLElement>('[data-gact="quick-min"]').forEach((c) => {
+    const on = c.dataset.v === v.trim();
+    c.classList.toggle('on', on);
+    c.setAttribute('aria-pressed', String(on));
+  });
+}
+
+/** 주간 회고: 쓰는 대로 저장한다 (화면을 다시 그리지 않아 입력이 끊기지 않는다) */
+let reviewTimer: ReturnType<typeof setTimeout> | null = null;
+function saveReview(el: HTMLTextAreaElement, final: boolean) {
+  if (reviewTimer) { clearTimeout(reviewTimer); reviewTimer = null; }
+  const data = g();
+  const wk = el.dataset.week!;
+  const v = el.value.trim();
+  if ((data.reviews[wk] || '') === v) return;
+  if (v) data.reviews[wk] = v; else delete data.reviews[wk];
+  const ok = store.commit();
+  renderHomeWidget();
+  const st = $('gr-review-st');
+  if (st) st.textContent = !ok ? '기기 저장 공간이 부족해 저장하지 못했어요.' : v ? `저장했어요 ${nowClock()}` : '비웠어요';
+  if (final && !ok) toast('기기 저장 공간이 부족해요.');
+}
+
 function refreshCardList() {
   const el = $('gr-card-list');
   if (el) el.innerHTML = V.cardList(g(), ui, D.today());
@@ -631,6 +722,14 @@ function refreshCardList() {
 
 function onInput(e: Event) {
   const t = e.target as HTMLInputElement;
+  if (t.dataset.gact === 'review') {
+    if (reviewTimer) clearTimeout(reviewTimer);
+    const el = t as unknown as HTMLTextAreaElement;
+    reviewTimer = setTimeout(() => saveReview(el, false), 700);
+    const st = $('gr-review-st');
+    if (st) st.textContent = '쓰는 중…';
+  }
+  if (t.name === 'minutes' && t.closest('[data-gform="session"]')) markQuick(t.closest('form'), t.value);
   if (t.dataset.gact === 'card-search') { ui.cardQuery = t.value; refreshCardList(); }
   if (t.dataset.gact === 'bulk-text') {
     ui.bulkText = t.value;
@@ -640,6 +739,12 @@ function onInput(e: Event) {
 }
 
 function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape' && isOpen() && (ui.review || ui.focus) && !(e.target as HTMLElement).closest('input, textarea, select')) {
+    ui.review = null;
+    ui.focus = false;
+    render();
+    return;
+  }
   const r = ui.review;
   if (!r || !isOpen() || r.i >= r.ids.length || e.metaKey || e.ctrlKey || e.altKey) return;
   if ((e.target as HTMLElement).closest('input, textarea, select')) return;
@@ -661,13 +766,7 @@ function onChange(e: Event) {
       commit('과목 이름을 바꿨어요');
       break;
     }
-    case 'review': {
-      const wk = t.dataset.week!;
-      const v = t.value.trim();
-      if (v) data.reviews[wk] = v; else delete data.reviews[wk];
-      commit('회고를 저장했어요');
-      break;
-    }
+    case 'review': saveReview(t as unknown as HTMLTextAreaElement, true); break;
     case 'book-note': {
       const b = data.books.find((y) => y.id === t.dataset.id);
       if (!b) return;
@@ -903,16 +1002,20 @@ export function initGrowth() {
   // 동기화 상태 문구만 바꾼다 (화면 전체를 다시 그리면 입력 중인 폼이 지워진다)
   document.addEventListener('growth:sync', () => { const el = $('gr-sync'); if (el) el.textContent = syncText(); });
   // 공간을 오갈 때 타이머 갱신을 켜고 끈다
-  new MutationObserver(() => syncTick()).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { syncTick(); if (!isOpen() && wakeWanted) void keepAwake(false); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   let lastToday = D.today();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       if (D.today() !== lastToday) { lastToday = D.today(); render(); }
-      else if (isOpen() && ui.tab === 'today') {
-        const el = $('gr-clock'); const cur = getTimer();
-        if (el && cur) el.textContent = V.clockText(V.timerMs(cur));
-      }
+      else if (isOpen() && ui.tab === 'today') paintClock();
+      // 다른 앱에 다녀오면 화면 켜 두기가 풀린다
+      wake = null;
+      if (ui.focus) void keepAwake(!!getTimer()?.startedAt);
+    } else if (reviewTimer) {
+      // 앱을 내리기 전에 쓰던 회고를 저장한다
+      const ta = $('gr-review-text') as HTMLTextAreaElement | null;
+      if (ta) saveReview(ta, false);
     }
     syncTick();
   });

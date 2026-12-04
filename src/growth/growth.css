@@ -351,3 +351,108 @@ details.hl-card.gr-past summary { padding: 2px 0; }
 .gr-pace .hl-hint b { color: var(--text); }
 .gr-suggest { display: block; text-align: left; font-size: 13.5px; }
 .gr-suggest .hl-muted { font-weight: 500; margin-left: 4px; }
+
+/* ════════ 사용성 다듬기 ════════ */
+
+/* 글자 대비 (WCAG AA): 밝은 테마에서 경고, 위험 색 글자는 한 톤 진하게. 막대, 점 같은 채움 색은 그대로 */
+#page-growth { --gr-warn-text: var(--hl-s2); --gr-bad-text: var(--hl-danger); }
+body.light-theme #page-growth { --gr-warn-text: #a84a06; --gr-bad-text: #c0262d; }
+.gr-p.warn, .gr-pchip.warn, .gr-grade.hard b, .gr-rv-counts .warn b { color: var(--gr-warn-text); }
+.gr-p.bad, .gr-pchip.bad, .gr-grade.again b, .gr-rv-counts .bad b, .gr-leech .n, .gr-st.failed, .gr-dday.hot { color: var(--gr-bad-text); }
+#page-growth .hl-link.danger { color: var(--gr-bad-text); }
+#page-growth .cal-dow.sun { color: var(--gr-bad-text); }
+.gr-sessions .when, .gr-cards .meta { color: var(--text2); }
+.gr-grade.good b, .gr-grade.good small, .gr-seg-n { color: var(--c-on-accent, #fff); }
+
+/* 누르는 자리 44px 이상 */
+#page-growth .hl-btn.sm, #page-growth .hl-seg-btn, #page-growth .hl-chip, .gr-chip { min-height: 44px; }
+#page-growth .hl-icon-btn.sm { width: 44px; height: 44px; }
+#page-growth .hl-link { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0; }
+#page-growth .hl-link .hl-i { width: 16px; height: 16px; }
+#page-growth .gr-inline-set input, #page-growth .gr-subjects input { min-height: 44px; }
+.gr-manual summary, .gr-past summary, .gr-more summary { min-height: 44px; display: flex; align-items: center; }
+.gr-plans li, .gr-steps li { min-height: 46px; gap: 6px; }
+/* 체크 상자는 26px로 보이되 누르는 자리는 44px */
+.gr-check { position: relative; width: 44px; height: 44px; margin: -2px -4px -2px -9px; border: 0; background: none; border-radius: 12px; color: #fff; }
+.gr-check::before { content: ''; position: absolute; inset: 9px; border-radius: 8px; border: 2px solid var(--border); background: var(--bg2); transition: background .15s, border-color .15s; }
+.gr-check[aria-pressed="true"] { background: none; }
+.gr-check[aria-pressed="true"]::before { background: var(--gr); border-color: var(--gr); }
+.gr-check .hl-i { position: relative; color: var(--c-on-accent, #fff); }
+.gr-check:focus-visible { outline: 2px solid var(--gr); outline-offset: -2px; }
+.gr-stars button { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+.gr-stars { gap: 0; margin-left: -11px; }
+
+/* 한 단계 낮은 강조 버튼 (화면마다 진한 버튼은 하나) */
+#page-growth .hl-btn.tonal { background: var(--gr-soft); border-color: transparent; color: var(--gr-text); }
+body.light-theme #page-growth .hl-btn.tonal { color: var(--gr); }
+
+/* 빠른 시간 칩: 고른 값 표시 */
+#page-growth .gr-manual .hl-chip.on { background: var(--gr); border-color: transparent; color: var(--c-on-accent, #fff); }
+
+/* 타이머 아래 줄 */
+.gr-timer-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.gr-timer .gr-timer-foot .hl-link.danger { margin: 0; display: inline-flex; }
+
+/* 할 일 입력: 과목, 반복 고르기는 글자를 쓰기 시작하면 (포커스만으로 열고 닫으면 누르는 순간 화면이 밀린다) */
+.gr-plan-form.wrap:not(:has(input[name="text"]:not(:placeholder-shown))) .gr-plan-opts { display: none; }
+.gr-plan-form input, .gr-plan-form .hl-btn { min-height: 44px; }
+
+/* 접어 둔 자세히 보기 */
+.gr-more { margin-top: 8px; }
+.gr-more > summary { cursor: pointer; list-style: none; color: var(--text2); font-size: 13.5px; font-weight: 700; gap: 4px; }
+.gr-more > summary::-webkit-details-marker { display: none; }
+.gr-more > summary::after { content: ''; width: 7px; height: 7px; margin-left: 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+.gr-more[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+.gr-goal .gr-verdict { margin-top: 10px; }
+.gr-goal-acts { flex-wrap: wrap; margin-top: 14px; }
+.gr-end { flex: 1; }
+.gr-end > summary { list-style: none; width: 100%; display: inline-flex; justify-content: center; }
+.gr-end > summary::-webkit-details-marker { display: none; }
+.gr-end[open] { flex-basis: 100%; }
+.gr-end[open] > summary { display: none; }
+.gr-end > .hl-btn-row { margin: 0; }
+
+/* 주간 회고 */
+.gr-nudge { display: flex; align-items: center; gap: 10px; padding-top: 12px; padding-bottom: 12px; }
+.gr-nudge .tx { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; word-break: keep-all; }
+.gr-nudge .tx .hl-i { width: 18px; height: 18px; color: var(--gr-text); flex: none; }
+.gr-review-st { margin-top: 6px; }
+
+/* 그래프 글자 */
+#page-growth .hl-chart .gr-goal-l { font-weight: 700; }
+.gr-wk .v { font-size: 10.5px; white-space: nowrap; }
+
+/* 한국어 줄바꿈: 낱말 가운데서 끊지 않는다 */
+.gr-book-title, .gr-goal-name, .gr-plans .tx, .gr-verdict, #page-growth .hl-hint, .gr-ddays .tx small { word-break: keep-all; overflow-wrap: anywhere; }
+.gr-more-btn .hl-muted { font-weight: 500; margin-left: 6px; }
+
+/* ── 집중 화면 (타이머, 복습): 아래 탭을 숨기고 한 가지 일만 ── */
+body.space-growth.gr-focus #growth-nav { display: none !important; }
+.gr-focus-view {
+  display: flex; flex-direction: column; min-height: calc(100dvh - 120px); padding: 8px 4px calc(16px + env(safe-area-inset-bottom));
+}
+.gr-focus-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gr-focus-subj { display: flex; align-items: center; font-weight: 800; font-size: 16px; min-width: 0; }
+.gr-focus-subj .gr-dot { width: 10px; height: 10px; }
+.gr-focus-mid { flex: 1; display: grid; align-content: center; justify-items: center; gap: 10px; text-align: center; }
+.gr-focus-clock { font-size: clamp(64px, 22vw, 104px); margin: 0; letter-spacing: -3px; }
+.gr-focus-view.running .gr-focus-clock { color: var(--gr-text); }
+.gr-focus-goal { color: var(--text2); font-size: 14px; word-break: keep-all; }
+.gr-focus-meter { width: min(280px, 80%); }
+.gr-focus-meter span { background: var(--gr); }
+.gr-focus-acts { display: flex; gap: 8px; }
+.gr-focus-acts .hl-btn { min-height: 56px; font-size: 16px; }
+
+/* 복습: 채점 버튼을 엄지 닿는 아래쪽에 */
+.gr-review:not(.done) { display: flex; flex-direction: column; min-height: calc(100dvh - 120px); }
+.gr-review:not(.done) .gr-rv-card { flex: 1; min-height: 210px; }
+.gr-rv-acts { padding-bottom: env(safe-area-inset-bottom); }
+.gr-flip-btn { min-height: 58px; font-size: 16px; }
+.gr-grade { min-height: 64px; }
+#page-growth .hl-link { min-width: 44px; justify-content: center; }
+#page-growth .hl-icon-btn { min-width: 44px; min-height: 44px; }
+.gr-cards button.tx { min-height: 44px; }
+#page-growth .gr-search input { min-height: 44px; }
+.gr-manual summary::after { margin-left: 4px; }
+.gr-plan-form .hl-btn { min-width: 44px; }
+#page-growth .hl-chart .gr-goal-l { paint-order: stroke; stroke: var(--c-surface, var(--bg2)); stroke-width: 3px; stroke-linejoin: round; }
