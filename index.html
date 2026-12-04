@@ -63,10 +63,10 @@
   <div class="topbar-left" id="btn-topbar-home" style="cursor:pointer" role="button" tabindex="0" aria-label="홈으로 이동">
     <div class="topbar-title">잘살자</div>
   </div>
-  <div class="space-switch" role="group" aria-label="공간 전환">
-    <button type="button" data-space="money" class="on" aria-pressed="true">자금</button>
-    <button type="button" data-space="health" aria-pressed="false">건강</button>
-    <button type="button" data-space="growth" aria-pressed="false">성장</button>
+  <div class="space-switch" role="group" aria-label="공간 전환: 지금체(智金體)">
+    <button type="button" data-space="growth" aria-pressed="false" aria-label="성장"><b lang="ko">智</b><span>성장</span></button>
+    <button type="button" data-space="money" class="on" aria-pressed="true" aria-label="자금"><b lang="ko">金</b><span>자금</span></button>
+    <button type="button" data-space="health" aria-pressed="false" aria-label="건강"><b lang="ko">體</b><span>건강</span></button>
   </div>
   <div class="topbar-right">
     <button class="topbar-search-btn" id="btn-open-search" title="검색" aria-label="검색">
@@ -563,6 +563,29 @@
             <button type="button" class="theme-option" data-theme="warm" role="radio" aria-checked="false"><span class="tp-swatch tp-warm"><i></i><i></i><i></i></span><b>웜 내추럴</b></button>
             <button type="button" class="theme-option" data-theme="clean" role="radio" aria-checked="false"><span class="tp-swatch tp-clean"><i></i><i></i><i></i></span><b>클린 라이트</b></button>
             <button type="button" class="theme-option" data-theme="dark" role="radio" aria-checked="false"><span class="tp-swatch tp-dark"><i></i><i></i><i></i></span><b>딥 다크</b></button>
+          </div>
+        </div>
+      </div>
+      <div class="card" id="lock-card">
+        <div class="card-title">앱 잠금</div>
+        <div class="setting-row">
+          <div><div class="setting-label">PIN으로 잠그기</div><div class="setting-sub" id="lock-status-sub">앱을 열 때 4자리 PIN을 물어요. 이 기기에만 적용돼요</div></div>
+          <button type="button" class="lock-switch" id="lock-toggle" role="switch" aria-checked="false" aria-label="앱 잠금"></button>
+        </div>
+        <div class="lock-sub-rows" id="lock-sub" hidden>
+          <div class="setting-row" id="lock-bio-row" hidden>
+            <div><div class="setting-label">지문이나 얼굴로 열기</div><div class="setting-sub">휴대폰에 등록된 생체 인증을 써요</div></div>
+            <button type="button" class="lock-switch" id="lock-bio" role="switch" aria-checked="false" aria-label="지문이나 얼굴로 열기"></button>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">다시 잠그는 때</div><div class="setting-sub">다른 앱에 갔다가 돌아왔을 때</div></div>
+            <select class="setting-input" id="lock-after" style="width:auto">
+              <option value="0">바로</option><option value="60">1분 뒤</option><option value="300">5분 뒤</option><option value="900">15분 뒤</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">PIN 바꾸기</div></div>
+            <button class="btn btn-ghost" id="lock-change" style="white-space:nowrap;flex:none"><div class="ripple-container"></div>바꾸기</button>
           </div>
         </div>
       </div>

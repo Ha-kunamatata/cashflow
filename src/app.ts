@@ -10,6 +10,8 @@ import { isBalanceHidden, setBalanceHidden } from './balanceMask';
 import { initHealth, onHealthLogin, onHealthLogout, quickWater, openWeightEntry } from './health';
 import { initGrowth, onGrowthLogin, onGrowthLogout } from './growth';
 import { initSpaces, restoreSpace } from './space';
+import { initLock } from './lock';
+import { initLockSettings } from './lockSettings';
 import './styles/theme.css';
 import { hasGeminiKey } from './ai';
 import { icon, catIcon } from './money/icons';
@@ -673,6 +675,10 @@ function _cloudComparable(obj): string {
 // 매 onLogin/onLogout 진입 시 세대를 증가시키고 비동기 콜백마다 세대가 여전히
 // 유효한지 확인한다.
 let authGeneration = 0;
+
+// 앱 잠금: 저장된 화면을 그리기 전에 먼저 가린다
+initLock({ onForgot: async () => { await signOutUser(); location.reload(); } });
+initLockSettings();
 
 // 건강, 성장 공간 이벤트 바인딩 (로그인 전 1회)
 initSpaces();
