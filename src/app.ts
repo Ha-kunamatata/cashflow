@@ -11,6 +11,7 @@ import { initHealth, onHealthLogin, onHealthLogout, quickWater, openWeightEntry 
 import { initGrowth, onGrowthLogin, onGrowthLogout } from './growth';
 import { initSpaces, restoreSpace } from './space';
 import { initLock } from './lock';
+import { decideOnboard, setOnboard } from './onboard';
 import { initLockSettings } from './lockSettings';
 import './styles/theme.css';
 import { hasGeminiKey } from './ai';
@@ -484,14 +485,14 @@ function _updateNotificationSettingsUI() {
 
   if (Notification.permission === 'granted') {
     btn.style.display = 'none';
-    sub.textContent = '알림이 켜져 있어요. 위험 기준선, 예산, 월급날, 할부 종료를 알려 드려요';
+    sub.textContent = '알림이 켜져 있어요. 카드 결제일, 위험 기준선, 예산, 월급날, 할부 종료를 알려 드려요';
   } else if (Notification.permission === 'denied') {
     btn.style.display = 'none';
     sub.textContent = '알림이 차단돼 있어요. 브라우저 설정에서 이 사이트의 알림 권한을 허용해주세요';
   } else {
     btn.style.display = '';
     btn.textContent = '알림 켜기';
-    sub.textContent = '잔고가 위험선에 가까워지거나, 예산을 초과하거나, 월급날 D-1일 때 브라우저 알림을 보내드려요';
+    sub.textContent = '카드 결제일 하루 전, 잔고가 위험선에 가까울 때, 예산을 넘었을 때, 월급날 하루 전에 알려 드려요';
   }
 }
 
@@ -513,7 +514,7 @@ document.getElementById('btn-enable-notifications')?.addEventListener('click', r
 async function _checkNotifications() {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
 
-  const [{ fmtShort, yyyymm, p2 }, { buildForecast }] = await Promise.all([
+  const [{ fmtShort, yyyymm, p2, addDays }, { buildForecast }] = await Promise.all([
     import('./utils'),
     import('./forecast'),
   ]);
@@ -522,10 +523,11 @@ async function _checkNotifications() {
   const now = new Date();
   const tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1);
 
-  const send = (key: string, title: string, body: string) => {
+  const { showNote, saveSchedule } = await import('./notifySchedule');
+  const send = (key: string, title: string, body: string, url = '/') => {
     if (_wasNotifSentToday(key)) return;
-    new Notification(title, { body, icon: '/favicon.ico' });
     _markNotifSent(key);
+    void showNote(key, title, body, url);
   };
 
   // 1. 월급 D-1
@@ -534,6 +536,19 @@ async function _checkNotifications() {
     && !settledThisMonth(state.ledgerData || {}, state.entries, new Date()).has(salaryEntry.id)) {
     send('salary', '내일은 월급날이에요', `${salaryEntry.name} ${fmtShort(salaryEntry.amount)} 입금 예정`);
   }
+
+  // 1-1. 카드 결제일 D-1. 앞으로 40일치는 서비스 워커가 앱을 안 열어도 보내게 적어 둔다.
+  const { upcomingCardBills, groupByDay, billNote } = await import('./cardBills');
+  const cardFc = buildForecast(42);
+  const days = groupByDay(upcomingCardBills(cardFc, 41).filter(b => b.daysUntil >= 1));
+  const plan = [];
+  for (const g of days) {
+    const n = billNote(g, state.dangerLine, fmtShort);
+    const key = `card_${dateKey(g[0].date)}`;
+    if (g[0].daysUntil === 1) send(key, n.title, n.body, '/?action=forecast');
+    else plan.push({ key, at: dateKey(addDays(g[0].date, -1)), title: n.title, body: n.body, url: '/?action=forecast' });
+  }
+  void saveSchedule(plan);
 
   // 2. 예산 초과 경고 (80% 이상 소진 카테고리)
   const budget = getMonthBudget(state.budgets || {}, now.getFullYear(), now.getMonth());
@@ -640,6 +655,7 @@ function _runLaunchAction() {
     else if (action === 'import') openImportSheet('file');
     else if (action === 'water') quickWater();
     else if (action === 'weight') openWeightEntry();
+    else if (action === 'forecast') navigate('forecast');
   }, 350);
 }
 
@@ -779,6 +795,12 @@ initAuth(
     migrateLedger();
     syncLedgerToBalance();
 
+    // 첫 실행 안내: 클라우드에 아무것도 없던 새 계정만. 불러오기에 실패했을 수도 있는 오프라인은 다음에 정한다.
+    if (cloud || navigator.onLine) {
+      const fresh = !state.balance && !(state.entries || []).length && !Object.keys(state.ledgerData || {}).length;
+      decideOnboard(fresh);
+    }
+
     document.getElementById('setting-danger').value = state.dangerLine;
     document.getElementById('danger-line-input').value = state.dangerLine;
 
@@ -823,6 +845,7 @@ initAuth(
     authGeneration++; // 진행 중이던 로그인 콜백이 있다면 이후 결과를 폐기시킴
     onHealthLogout();
     onGrowthLogout();
+    void import('./notifySchedule').then(m => m.clearSchedule());
     // 로그아웃
     _shellShown = false;
     document.body.classList.remove('booting');
@@ -1278,6 +1301,7 @@ document.getElementById('btn-delete-account')?.addEventListener('click', async (
   window.firebaseReady = false;
   onHealthLogout();
   onGrowthLogout();
+  void import('./notifySchedule').then(m => m.clearSchedule());
   const result = await deleteAccount();
   if (result === 'deleted') {
     alert('계정과 데이터가 삭제됐어요. 이용해 주셔서 감사합니다.');
@@ -1438,6 +1462,7 @@ document.getElementById('home-chips')?.addEventListener('click', (e) => {
   else if (type === 'salary') _showSalaryDetailSheet();
   else if (type === 'halbu') { navigate('entries'); setTimeout(() => document.querySelector('.filter-tab[data-entry-filter="할부"]')?.click(), 100); }
   else if (type === 'space') _showSpaceDetailSheet();
+  else if (type === 'card') navigate('forecast');
   else if (type === 'fixed') {
     navigate('entries');
     setTimeout(() => document.getElementById('fixed-review-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
@@ -1908,7 +1933,31 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
+  // 앱이 열려 있을 때 알림을 누르면 그 화면으로 간다
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    const d = e.data as { type?: string; url?: string } | null;
+    if (d?.type !== 'notif-open' || !d.url) return;
+    if (d.url.includes('action=forecast')) navigate('forecast');
+  });
 }
+
+// 시작하기 체크리스트
+document.getElementById('home-onboard')?.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest('[data-ob]') as HTMLElement | null;
+  if (!b) return;
+  const a = b.dataset.ob;
+  if (a === 'import') openImportSheet();
+  else if (a === 'paste') openImportSheet('text');
+  else if (a === 'balance') openBalanceSheet();
+  else if (a === 'fixed') navigate('entries');
+  else if (a === 'forecast') navigate('forecast');
+  else if (a === 'notify') void requestNotificationPermission().then(() => renderAll());
+  else if (a === 'dismiss') {
+    setOnboard('off');
+    renderAll();
+    showBadge('시작하기 안내를 닫았어요');
+  }
+});
 
 // 홈 최근 거래 빠른 추가 버튼 이벤트 델리게이션
 document.getElementById('home-recent-tx')?.addEventListener('click', (e) => {

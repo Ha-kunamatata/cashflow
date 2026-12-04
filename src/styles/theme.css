@@ -807,6 +807,11 @@ body[data-theme] .imp-panel {
 .imp-done ul { list-style: none; display: grid; gap: 8px; text-align: left; max-width: 340px; margin: 0 auto; }
 .imp-done li { padding: 12px 14px; border-radius: 14px; background: var(--c-surface2); font-size: 14px; color: var(--c-text2); }
 .imp-done li b { color: var(--c-text); }
+.imp-preview { max-width: 340px; margin: 14px auto 0; padding: 16px; border-radius: 16px; text-align: left; background: var(--c-accent-soft); color: var(--c-accent-text); }
+.imp-preview span { display: block; font-size: 13px; font-weight: 600; }
+.imp-preview b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -0.6px; margin: 2px 0 4px; color: var(--c-text); }
+.imp-preview small { display: block; font-size: 13px; line-height: 1.5; color: var(--c-text2); }
+.imp-preview.warn { background: color-mix(in srgb, var(--c-neg) 10%, var(--c-surface)); color: var(--c-neg); }
 @media (min-width: 1100px) {
   body[data-theme] .imp-panel { height: min(86dvh, 820px); }
   .imp-pick-card { border-radius: 22px; margin: 0 16px 16px; }
@@ -819,6 +824,27 @@ body[data-theme] .imp-panel {
 .home-start-btns button { min-height: 46px; border-radius: 14px; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
 .home-start-primary { background: var(--c-accent); color: var(--c-on-accent); border: 0; }
 .home-start-ghost { background: var(--c-surface2); color: var(--c-text); border: 1px solid var(--c-line); }
+/* 시작하기 체크리스트 */
+.ob-card { padding: 16px 16px 8px !important; margin-bottom: 12px; }
+.ob-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ob-head b { display: block; font-size: 16px; font-weight: 800; color: var(--c-text); }
+.ob-head span { font-size: 12.5px; color: var(--c-text3); font-weight: 600; }
+.ob-close { border: 0; background: none; color: var(--c-text3); padding: 6px; margin: -6px -6px 0 0; cursor: pointer; border-radius: 10px; display: grid; place-items: center; }
+.ob-bar { height: 6px; border-radius: 99px; background: var(--c-surface2); margin: 12px 0 6px; overflow: hidden; }
+.ob-bar i { display: block; height: 100%; border-radius: inherit; background: var(--c-accent); transition: width .4s ease; }
+.ob-steps { list-style: none; margin: 0; padding: 0; }
+.ob-steps li { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--c-line); }
+.ob-steps li:first-child { border-top: 0; }
+.ob-dot { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--c-line); display: grid; place-items: center; margin-top: 1px; }
+.ob-steps li.done .ob-dot { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+.ob-steps li.now .ob-dot { border-color: var(--c-accent); }
+.ob-txt { flex: 1; min-width: 0; }
+.ob-txt b { display: block; font-size: 14.5px; font-weight: 700; color: var(--c-text); }
+.ob-steps li.done .ob-txt b { color: var(--c-text3); font-weight: 600; text-decoration: line-through; text-decoration-color: var(--c-line); }
+.ob-txt small { display: block; font-size: 13px; color: var(--c-text3); line-height: 1.5; margin-top: 3px; }
+.ob-btns { display: flex; gap: 8px; margin-top: 10px; }
+.ob-btns button { min-height: 42px; padding: 0 16px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+
 .bs-cat-auto { font-size: 11px; font-weight: 700; color: var(--c-accent-text); background: var(--c-accent-soft); padding: 2px 6px; border-radius: 6px; margin-right: 6px; }
 .bs-cat-auto[hidden] { display: none; }
 
