@@ -2,6 +2,7 @@
 // ui.ts — 폼 / 시트 / 네비게이션 / 인터랙션
 // ════════════════════════════════════════════════════════
 // @ts-nocheck
+import { effectiveDay } from './fixedSync';
 import { INCOME_CATS, EXPENSE_CATS, LEDGER_CATEGORIES, LEDGER_INCOME_CATEGORIES, LEDGER_CAT_COLORS } from './config';
 import { uid, today, dateKey, fmtFull, fmtShort, fmtSigned, escapeHtml, showBadge, openSheet, closeSheet } from './utils';
 import { publishSharedGoal, fetchSharedGoalByCode, createHousehold, joinHousehold, leaveHousehold, getCurrentHouseholdCode } from './cloud';
@@ -1594,7 +1595,7 @@ export function checkSalaryEvent() {
     e.type === 'income' && e.category === '월급' && e.repeat === '매월' && e.day
   );
   if (!salaryEntry) return;
-  if (salaryEntry.day !== t.getDate()) return;
+  if (effectiveDay(Number(salaryEntry.day), t.getFullYear(), t.getMonth()) !== t.getDate()) return;
 
   localStorage.setItem('salary_event_date', todayStr);
   showBadge('월급날이에요!');

@@ -1,61 +1,15 @@
 // ════════════════════════════════════════════════════════
 // money/entries.js — 고정 지출, 카드 관리
 // ════════════════════════════════════════════════════════
-import { icon, catIcon } from './icons';
 import { CAT_COLORS } from '../config';
-import { detectRecurringPatterns } from '../recurring';
+import { renderFixedReview } from './fixedReview';
+import { matchEntries } from '../fixedSync';
 import { today, yyyymm, p2, fmtFull, fmtShort, fmtSigned, escapeHtml } from '../utils';
 import { subsSummaryCard } from './subsSheet';
 import { state } from '../state';
 import { getCards } from '../forecast';
 
 let _entryFilter = '전체';
-
-// ════════════════════════════════════════════════════════
-// 반복 패턴 감지 힌트
-// ════════════════════════════════════════════════════════
-function _renderRecurringHint() {
-  // 기록 > 고정 지출 화면의 항목 목록 앞에 삽입
-  const anchor = document.getElementById('entries-list');
-  if (!anchor) return;
-  const existing = document.getElementById('recurring-hint-card');
-
-  const dismissed = new Set(state.dismissedRecurringMemos || []);
-  const patterns = detectRecurringPatterns(state.ledgerData || {}, state.entries || [])
-    .filter(p => !dismissed.has(p.memo));
-  if (!patterns.length) {
-    existing?.remove();
-    return;
-  }
-
-  const monthlyTotal = patterns.reduce((s, p) => s + p.avgAmount, 0);
-
-  const html = `
-    <div id="recurring-hint-card" class="card" style="margin-bottom:12px">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-        <span class="cat-ic k0">${icon('swap', 18)}</span>
-        <div><div style="font-size:15px;font-weight:700;color:var(--text)">반복되는 지출을 찾았어요</div><div style="font-size:12.5px;color:var(--text3);margin-top:2px">고정 지출로 등록하면 예측에 반영돼요</div></div>
-        <span style="margin-left:auto;font-size:14px;font-weight:700;color:var(--text)">월 ${fmtShort(monthlyTotal)}</span>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:6px">
-        ${patterns.slice(0, 5).map(p => `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <span style="font-size:14px;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(p.memo)} <span style="font-size:12px;color:var(--text3)">매월 ${p.suggestedDay}일쯤</span></span>
-            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-              <span style="font-size:14px;font-weight:700;color:var(--text)">${fmtShort(p.avgAmount)}</span>
-              <button type="button" class="btn btn-ghost" data-recur-action="register" data-recur-memo="${escapeHtml(p.memo)}" data-recur-category="${escapeHtml(p.category)}" data-recur-amount="${p.avgAmount}" data-recur-day="${p.suggestedDay}" style="padding:6px 10px;min-height:0;font-size:12.5px;border-radius:9px"><div class="ripple-container"></div>등록</button>
-              <button type="button" class="btn btn-ghost" data-recur-action="dismiss" data-recur-memo="${escapeHtml(p.memo)}" style="padding:6px 10px;min-height:0;font-size:12.5px;border-radius:9px;color:var(--text3);background:transparent"><div class="ripple-container"></div>무시</button>
-            </div>
-          </div>`).join('')}
-      </div>
-    </div>`;
-
-  if (existing) {
-    existing.outerHTML = html;
-  } else {
-    anchor.insertAdjacentHTML('beforebegin', html);
-  }
-}
 
 // ════════════════════════════════════════════════════════
 // 수입/지출 목록
@@ -77,7 +31,7 @@ export function renderSubscriptionRadar() {
 
 export function renderEntries() {
   renderSubscriptionRadar();
-  _renderRecurringHint();
+  renderFixedReview();
   const container = document.getElementById('entries-list');
   if (!container) return;
 
@@ -146,6 +100,10 @@ export function renderEntries() {
 
   let html = '';
   let lastGroup = '';
+  // 이번 달 실제로 들어오고 나간 기록 (가계부와 짝지음)
+  const t0 = today();
+  const curMk = `${t0.getFullYear()}-${p2(t0.getMonth() + 1)}`;
+  const matched = matchEntries(state.ledgerData || {}, state.entries || [], t0, 2);
 
   for (const e of entries) {
     const group = e.type === 'income' ? '▲ 수입' : e.category === '할부' ? '할부' : '▼ 지출';
@@ -171,6 +129,10 @@ export function renderEntries() {
       : '';
 
     const repeatInfo = e.repeat === '매월' ? `매월 ${e.day}일` : e.repeat === '1회성' ? escapeHtml(e.date) : '격주';
+    const got = e.repeat === '매월' ? (matched.get(e.id) || []).find((o) => o.month === curMk) : null;
+    const gotBadge = got
+      ? `<span class="entry-got">${+got.dk.slice(5, 7)}/${+got.dk.slice(8, 10)} ${e.type === 'income' ? '들어옴' : '나감'}${got.amount !== e.amount ? ` ${fmtShort(got.amount)}` : ''}</span>`
+      : '';
 
     html += `
       <div class="entry-item" data-id="${e.id}" role="button" tabindex="0" style="${isEnded ? 'opacity:0.45' : ''}">
@@ -178,7 +140,7 @@ export function renderEntries() {
           <div class="entry-dot" style="background:${CAT_COLORS[e.category] || 'var(--k5t)'};color:${CAT_COLORS[e.category] || 'var(--k5t)'}"></div>
           <div class="entry-info">
             <div class="entry-name">${escapeHtml(e.name)}</div>
-            <div class="entry-meta">${escapeHtml(e.category)}, ${repeatInfo} ${cardBadge} ${endBadge}</div>
+            <div class="entry-meta">${escapeHtml(e.category)}, ${repeatInfo} ${cardBadge} ${endBadge} ${gotBadge}</div>
           </div>
         </div>
         <div class="entry-right">

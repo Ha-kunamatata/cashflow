@@ -337,7 +337,7 @@ function renderLedgerCalendar() {
 
     // 고정 항목 표시 (매월 반복 항목)
     const fixedForDay = (state.entries || []).filter(e =>
-      e.repeat === '매월' && e.day === day &&
+      e.repeat === '매월' && Math.min(Number(e.day) || 1, totalDays) === day &&
       (!e.endMonth || parseInt(e.endMonth) >= yyyymm(new Date(y, m, 1)))
     );
     const fixedHtml = fixedForDay.slice(0, 2).map(e => {
