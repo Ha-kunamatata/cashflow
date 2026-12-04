@@ -5,6 +5,7 @@
 //  허브에서 공간으로 들어갈 때 기록을 하나 남겨, 뒤로가기가 허브로 올라오게 한다.
 // ════════════════════════════════════════════════════════
 import './styles/spaces.css';
+import { seal, sealInk, sealKey } from './seal';
 import { backTarget, type View } from './hub';
 import { onPlainBack } from './utils';
 
@@ -298,15 +299,20 @@ export function showSpaceIntro(space: Space) {
   let first = false;
   try { first = !localStorage.getItem('jalsalja_seen_jgc'); localStorage.setItem('jalsalja_seen_jgc', '1'); } catch { /* 저장 불가 */ }
   const line = first ? '지금체(智金體): 머리, 돈, 몸을 지금 챙겨요' : info.lines[i];
-  el.innerHTML = `<span class="si-seal" aria-hidden="true">${info.han}</span><span class="si-txt"><b>${info.name}</b><span class="si-line"></span></span>`;
+  // 화면 읽기는 한자를 "지 금 체"로 읽지 않게 한자를 뺀 문장을 듣는다
+  const spoken = line.replace(/\(?[智金體]+\)?/g, '').replace(/\s+:/, ':').trim();
+  el.innerHTML = `${seal(space, { size: 'l', solid: true, cls: 'si-seal' })}<span class="si-txt"><b>${info.name}</b><span class="si-line" aria-hidden="true"></span><span class="seal-sr">${spoken}</span></span>`;
   // 한 글자씩 써 내려간다
   const lineEl = el.querySelector('.si-line') as HTMLElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) lineEl.textContent = line;
+  if (reduce) lineEl.innerHTML = line.replace(/[智金體]/g, (ch) => sealInk(ch)); // 고정 문구라 그대로 넣어도 된다
   else {
     [...line].forEach((ch, k) => {
       const s = document.createElement('i');
       s.textContent = ch;
+      // 한자는 도장 글꼴로 (본문 글꼴에는 한자가 없다)
+      const sk = sealKey(ch);
+      if (sk) { s.className = 'seal-ink'; s.dataset.seal = sk; }
       s.style.animationDelay = `${180 + k * 28}ms`;
       lineEl.appendChild(s);
     });

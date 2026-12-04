@@ -1,11 +1,11 @@
 /* ════════════════════════════════════════════════════════
    story.css — 잘살자 결산 스토리 (storyView.ts)
    화면 가득 한 장씩. 바탕은 테마 바탕에 공간 색을 살짝 섞고, 큰 숫자는 공간 색.
-   공간 색은 링과 같은 계열(智 보라, 金 금색, 體 산호)이라 세 테마 모두에서 구분된다.
+   공간 색은 도장, 링과 같은 잉크(智 보라, 金 금, 體 산호, seal.css)라 세 테마 모두에서 구분된다.
    ════════════════════════════════════════════════════════ */
 .ys-overlay { align-items: stretch !important; justify-content: center; padding: 0 !important; background: rgba(0, 0, 0, .82); z-index: 3200; }
 .ys-panel {
-  --ys-g: var(--ring-g, #6B4FD8); --ys-m: var(--ring-m, #B7791F); --ys-h: var(--ring-h, #B5533F);
+  --ys-g: var(--seal-ink-growth); --ys-m: var(--seal-ink-money); --ys-h: var(--seal-ink-health);
   --ys-c: var(--c-accent-text, var(--c-text));
   --ys-tint: var(--ys-c);
   position: relative; width: 100%; max-width: 480px; height: 100dvh; display: flex; flex-direction: column;
@@ -40,7 +40,7 @@
 
 /* ── 머리 ── */
 .ys-top { display: flex; align-items: center; gap: 4px; padding: 6px 6px 0 16px; min-height: 52px; }
-.ys-brand { flex: 1; min-width: 0; font-size: 14px; color: var(--c-text2, var(--text2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ys-brand { flex: 1; min-width: 0; font-size: var(--fs-body-sm); color: var(--c-text2, var(--text2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ys-brand b { color: var(--c-text, var(--text)); font-weight: 800; }
 .ys-btn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--c-text, var(--text)); cursor: pointer; }
 .ys-btn:active { background: color-mix(in srgb, var(--c-text, #000) 10%, transparent); }
@@ -57,34 +57,26 @@ body[data-theme] .ys-tap:focus-visible { outline: 2px solid var(--ys-c); outline
 
 .ys-inner { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 8px 28px 24px; overflow: hidden; }
 .ys-water {
-  position: absolute; right: -36px; bottom: -48px; font-family: var(--sp-han, serif); font-size: 320px; font-weight: 900; line-height: 1;
+  position: absolute; right: -36px; bottom: -48px; font-size: 320px;
   color: var(--ys-c); opacity: .09; pointer-events: none;
 }
 .ys-seals { display: flex; gap: 6px; margin: 0 0 18px; }
-.ys-seals i, .ys-chips i {
-  font-style: normal; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px;
-  font-family: var(--sp-han, serif); font-size: 19px; font-weight: 900; line-height: 1; color: #fff; background: var(--ys-c);
-}
-.ys-seals i.s-g, .ys-chips i.s-g { background: var(--ys-g); }
-.ys-seals i.s-m, .ys-chips i.s-m { background: var(--ys-m); }
-.ys-seals i.s-h, .ys-chips i.s-h { background: var(--ys-h); }
-body[data-theme="dark"] :is(.ys-seals, .ys-chips) i { color: #0B0C0F; }
-.ys-kicker { margin: 0; font-size: 18px; font-weight: 700; color: var(--c-text2, var(--text2)); }
-.ys-big { margin: 10px 0 16px; font-size: clamp(84px, 27vw, 128px); font-weight: 900; line-height: .98; letter-spacing: -.045em; color: var(--ys-c); word-break: keep-all; overflow-wrap: anywhere; }
+/* 도장(.seal)은 seal.css */
+.ys-kicker { margin: 0; font-size: var(--fs-heading); font-weight: 700; color: var(--c-text2, var(--text2)); }
+.ys-big { margin: 10px 0 16px; font-size: clamp(5.25rem, 27vw, 8rem); font-weight: var(--fw-heavy); line-height: .98; letter-spacing: -.045em; color: var(--ys-c); word-break: keep-all; overflow-wrap: anywhere; }
 .ys-big.long, .ys-big.title, .ys-big.ys-sentence { text-wrap: balance; }
-.ys-big.long { font-size: clamp(44px, 13vw, 62px); line-height: 1.1; letter-spacing: -.03em; }
-.ys-big.title { font-size: clamp(40px, 12vw, 56px); line-height: 1.15; letter-spacing: -.03em; }
+.ys-big.long { font-size: clamp(2.75rem, 13vw, 3.875rem); line-height: 1.1; letter-spacing: -.03em; }
+.ys-big.title { font-size: clamp(2.5rem, 12vw, 3.5rem); line-height: 1.15; letter-spacing: -.03em; }
 .ys-unit { margin-left: 6px; font-size: .3em; font-weight: 800; letter-spacing: 0; color: var(--c-text, var(--text)); }
 .ys-big.long .ys-unit, .ys-big.title .ys-unit { font-size: .5em; }
-.ys-big.ys-sentence { font-size: clamp(26px, 7.6vw, 34px); line-height: 1.38; letter-spacing: -.02em; font-weight: 800; color: var(--c-text, var(--text)); }
-.ys-line { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.45; color: var(--c-text, var(--text)); }
-.ys-note { margin: 18px 0 0; font-size: 14px; line-height: 1.5; color: var(--c-text3, var(--text3)); }
+.ys-big.ys-sentence { font-size: clamp(1.625rem, 7.6vw, 2.125rem); line-height: 1.38; letter-spacing: -.02em; font-weight: 800; color: var(--c-text, var(--text)); }
+.ys-line { margin: 0; font-size: var(--fs-title-sm); font-weight: 700; line-height: 1.45; color: var(--c-text, var(--text)); }
+.ys-note { margin: 18px 0 0; font-size: var(--fs-body-sm); line-height: 1.5; color: var(--c-text3, var(--text3)); }
 .ys-chips { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 8px; }
 .ys-chips li {
-  display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; font-size: 16px; font-weight: 700;
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; font-size: var(--fs-body-lg); font-weight: 700;
   background: color-mix(in srgb, var(--c-surface, #fff) 70%, transparent); border: 1px solid var(--c-line, transparent);
 }
-.ys-chips i { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
 .ys-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* 카드가 바뀔 때 아래에서 차례로 떠오른다 */
@@ -102,7 +94,7 @@ body[data-theme="dark"] :is(.ys-seals, .ys-chips) i { color: #0B0C0F; }
 .ys-foot { display: flex; gap: 8px; padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 16px); }
 .ys-share, .ys-detail {
   height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px;
-  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: var(--fs-body); font-weight: 700; cursor: pointer; white-space: nowrap;
 }
 .ys-share { flex: 1; min-width: 0; border: 0; background: var(--c-text, #111); color: var(--c-bg, #fff); }
 .ys-detail { flex: none; padding: 0 14px 0 18px; border: 1px solid var(--c-line2, var(--border)); background: var(--c-surface, var(--bg2)); color: var(--c-text, var(--text)); }
@@ -114,6 +106,6 @@ body[data-theme="dark"] :is(.ys-seals, .ys-chips) i { color: #0B0C0F; }
 }
 @media (max-width: 370px) {
   .ys-inner { padding: 8px 22px 20px; }
-  .ys-line { font-size: 18px; }
+  .ys-line { font-size: var(--fs-heading); }
   .ys-detail { padding: 0 12px 0 14px; }
 }

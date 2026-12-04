@@ -122,7 +122,7 @@ export const hm = (min: number) => {
 const kg1 = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const tons = (v: number) => (v >= 1000 ? `${(Math.round(v / 100) / 10).toFixed(1)}톤` : `${Math.round(v)}kg`);
-const signed = (n: number, unit: string) => `${n > 0 ? '+' : '-'}${unit === '분' ? hm(n) : `${num(Math.abs(n))}${unit}`}`;
+const signed = (n: number, unit: string) => `${n > 0 ? '+' : '\u2212'}${unit === '분' ? hm(n) : `${num(Math.abs(n))}${unit}`}`;
 
 function deltaOf(cur: number, prev: number | null | undefined, unit: string, upGood: boolean | null, eps = 1e-9): Pick<Stat, 'delta' | 'tone'> {
   if (prev == null) return {};
@@ -181,7 +181,7 @@ function pctDelta(
   if (ch.kind === 'pct') return { delta: ch.up ? `${ch.p}% 더` : `${ch.p}% 덜`, tone };
   // 바닥 아래: 금액을 보여도 되면 차이를, 아니면 비교하지 않는다
   if (!abs || ch.diff === 0) return {};
-  return { delta: `${ch.diff > 0 ? '+' : '-'}${abs(Math.abs(ch.diff))}`, tone };
+  return { delta: `${ch.diff > 0 ? '+' : '\u2212'}${abs(Math.abs(ch.diff))}`, tone };
 }
 
 /**
@@ -215,7 +215,7 @@ export function spaceStats(
     }
     if (g?.exam) {
       const c = g.exam.change;
-      out.growth.push({ label: '모의고사', value: `${num(g.exam.score)}점`, sub: `${g.exam.name}, ${g.exam.max}점 만점`, ...(c == null ? {} : c === 0 ? { delta: '같아요', tone: 'flat' as Tone } : { delta: `${c > 0 ? '+' : '-'}${num(Math.abs(c))}점`, tone: (c > 0 ? 'good' : 'bad') as Tone }) });
+      out.growth.push({ label: '모의고사', value: `${num(g.exam.score)}점`, sub: `${g.exam.name}, ${g.exam.max}점 만점`, ...(c == null ? {} : c === 0 ? { delta: '같아요', tone: 'flat' as Tone } : { delta: `${c > 0 ? '+' : '\u2212'}${num(Math.abs(c))}점`, tone: (c > 0 ? 'good' : 'bad') as Tone }) });
     }
     if (g?.booksDone) out.growth.push({ label: '다 읽은 책', value: `${g.booksDone}권` });
   }

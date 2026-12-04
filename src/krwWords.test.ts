@@ -14,7 +14,7 @@ describe('krwWords', () => {
   });
   it('accepts strings with commas and negatives', () => {
     expect(krwWords('1,500,000')).toBe('150만 원');
-    expect(krwWords(-20000)).toBe('-2만 원');
+    expect(krwWords(-20000)).toBe('\u22122만 원');
   });
   it('is empty for nothing', () => {
     expect(krwWords('')).toBe('');

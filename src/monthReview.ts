@@ -257,7 +257,7 @@ export function monthTiles(r: MonthReview, showAmounts: boolean, fmt: (n: number
     if (h.prMoves?.length) health.push({ mark: '體', label: '최고 기록', value: `${h.prMoves.length}종목`, sub: h.prMoves.slice(0, 2).join(', ') + (h.prMoves.length > 2 ? ' 등' : '') });
     if (h.weightStart != null && h.weightEnd != null && h.weightDays >= 2) {
       const d = h.weightEnd - h.weightStart;
-      health.push({ mark: '體', label: '체중 변화', value: `${d > 0 ? '+' : ''}${kg(d)}kg`, sub: `${h.weightDays}번 기록` });
+      health.push({ mark: '體', label: '체중 변화', value: `${d >= 0.05 ? '+' : d <= -0.05 ? '\u2212' : ''}${kg(Math.abs(d))}kg`, sub: `${h.weightDays}번 기록` });
     }
     if (h.sleepAvg != null) health.push({ mark: '體', label: '평균 수면', value: `${h.sleepAvg.toFixed(1)}시간`, sub: '하룻밤 기준' });
     if (h.liftVolume) health.push({ mark: '體', label: '들어 올린 무게', value: tons(h.liftVolume), sub: `근력 운동 ${h.liftDays}일` });

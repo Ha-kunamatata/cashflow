@@ -277,7 +277,8 @@ describe('copy', () => {
     const d = R.dayRings(ctx({ growth: g }), today);
     const s = R.ringsSummary(d);
     expect(s.title).toBe('세 링이 차오르고 있어요');
-    expect(s.sub).toBe('智 공부 40분 남았어요');
+    expect(s.sub).toBe('공부 40분 남았어요');
+    expect(s.mark).toBe('growth');
     const a = R.ringsA11y(d);
     expect(a).toContain('공부 33%');
     for (const k of R.RING_ORDER) {

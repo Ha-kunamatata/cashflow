@@ -31,27 +31,29 @@ body[data-theme] button.recent-tx-row:active { background: var(--c-surface2); }
 /* 요약 4칸: 금액이 잘리지 않게 칸 너비에 맞춰 줄인다 */
 body[data-theme] #page-ledger .ledger-cal-sum-val {
   overflow: visible; text-overflow: clip; letter-spacing: -0.4px;
-  font-size: clamp(11.5px, 3.2vw, 13.5px);
+  font-size: clamp(10px, 3.2vw, .8438rem);
 }
 #page-ledger .ledger-day-fixed, #page-ledger .ledger-day-income, #page-ledger .ledger-day-expense { letter-spacing: -0.4px; }
-body[data-theme] #page-ledger .ledger-day-fixed { font-size: 9px; gap: 1px; }
+body[data-theme] #page-ledger .ledger-day-fixed { font-size: min(.5625rem, 2.4vw); gap: 1px; }
+/* 달력 칸은 화면 너비의 1/7로 고정이라, 칸 안 금액은 기기 글자 크기보다 칸 너비를 따른다 (130%에서도 잘리지 않게) */
+body[data-theme] #page-ledger :is(.ledger-day-expense, .ledger-day-income) { font-size: min(var(--fs-micro), 3vw); }
 
 /* ── 날짜 시트: 줄을 누르면 고치기, 삭제 버튼은 충분히 크게 ── */
-#ledger-day-items-list .bs-tx-btn { min-height: 36px; min-width: 52px; padding: 6px 12px; font-size: 12px; }
+#ledger-day-items-list .bs-tx-btn { min-height: 36px; min-width: 52px; padding: 6px 12px; font-size: var(--fs-caption); }
 #ledger-day-items-list .bs-tx-card { position: relative; }
 
 /* ── 입력 시트: 고치기일 때만 보이는 삭제 ── */
 .bs-del-btn {
   min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c-neg) 30%, transparent);
-  background: color-mix(in srgb, var(--c-neg) 8%, transparent); color: var(--c-neg); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  background: color-mix(in srgb, var(--c-neg) 8%, transparent); color: var(--c-neg); font: inherit; font-size: var(--fs-label); font-weight: 700; cursor: pointer;
 }
 .bs-del-btn[hidden] { display: none; }
 
 /* ── 통계: 이번 달 어디에 썼나요 ── */
 .rpt-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.rpt-more { font-size: 12px; font-weight: 600; color: var(--c-text2); white-space: nowrap; }
+.rpt-more { font-size: var(--fs-caption); font-weight: 600; color: var(--c-text2); white-space: nowrap; }
 .rcl-list { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 4px; }
-#report-cat-donut .report-cat-legend-row { gap: 8px; padding: 3px 0; font-size: 12.5px; }
+#report-cat-donut .report-cat-legend-row { gap: 8px; padding: 3px 0; font-size: var(--fs-label); }
 .rcl-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 .rcl-name { flex: 1; min-width: 0; color: var(--c-text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rcl-amt { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 700; color: var(--c-text); white-space: nowrap; }
@@ -61,14 +63,14 @@ body[data-theme] #page-ledger .ledger-day-fixed { font-size: 9px; gap: 1px; }
 .report-top-item.is-tap { cursor: pointer; border-radius: 10px; }
 .report-top-item.is-tap:active { background: var(--c-surface2); }
 .rti-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
-.rti-name { font-size: 13.5px; font-weight: 700; color: var(--c-text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rti-amt { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13.5px; font-weight: 800; color: var(--c-neg); white-space: nowrap; }
+.rti-name { font-size: var(--fs-body-sm); font-weight: 700; color: var(--c-text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rti-amt { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: var(--fs-body-sm); font-weight: 800; color: var(--c-neg); white-space: nowrap; }
 .rti-bar { height: 4px; background: var(--c-surface2); border-radius: 4px; overflow: hidden; }
 .rti-bar > div { height: 100%; border-radius: 4px; }
-.rti-meta { font-size: 11.5px; color: var(--c-text2); margin-top: 4px; }
+.rti-meta { font-size: var(--fs-caption); color: var(--c-text2); margin-top: 4px; }
 
 /* ── 금액 칸 아래 '1억 2,345만 원' ── */
-.krw-hint { min-height: 18px; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--c-text2); text-align: right; font-variant-numeric: tabular-nums; }
+.krw-hint { min-height: 18px; margin-top: 4px; font-size: var(--fs-caption); font-weight: 600; color: var(--c-text2); text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ── 투자 빈 화면 버튼: 앱 색에 맞춘다 (보라 그라데이션 대신) ── */
 #page-finance .fin-empty-btn { background: var(--c-accent); color: var(--c-on-accent); box-shadow: none; min-height: 44px; }
@@ -96,7 +98,7 @@ body[data-theme] #page-ledger .ledger-day-fixed { font-size: 9px; gap: 1px; }
 #balance-sheet .sheet-current-balance { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .bal-sheet-reveal {
   position: relative; margin-left: auto; min-height: 32px; padding: 0 12px; border: 0; border-radius: 10px; cursor: pointer;
-  background: var(--c-surface, var(--bg2)); color: var(--c-accent-text, var(--accent)); font: inherit; font-size: 13px; font-weight: 700;
+  background: var(--c-surface, var(--bg2)); color: var(--c-accent-text, var(--accent)); font: inherit; font-size: var(--fs-label); font-weight: 700;
 }
 .bal-sheet-reveal::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
 .bal-sheet-reveal[hidden] { display: none; }

@@ -53,16 +53,16 @@ export function renderWishlist() {
     summaryBar.style.display = '';
     summaryInner.innerHTML = `
       <div style="flex:1;min-width:100px">
-        <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.5px">미구매 합계</div>
-        <div style="font-size:18px;font-weight:900;color:var(--red2);font-family:var(--mono)">${fmtShort(total)}</div>
+        <div style="font-size:var(--fs-micro);font-weight:700;color:var(--text3);letter-spacing:0.5px">미구매 합계</div>
+        <div style="font-size:var(--fs-heading);font-weight:800;color:var(--red2);font-family:var(--mono)">${fmtShort(total)}</div>
       </div>
       <div style="flex:1;min-width:100px">
-        <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.5px">꼭 살 것</div>
-        <div style="font-size:18px;font-weight:900;color:var(--orange);font-family:var(--mono)">${fmtShort(mustTotal)}</div>
+        <div style="font-size:var(--fs-micro);font-weight:700;color:var(--text3);letter-spacing:0.5px">꼭 살 것</div>
+        <div style="font-size:var(--fs-heading);font-weight:800;color:var(--orange);font-family:var(--mono)">${fmtShort(mustTotal)}</div>
       </div>
       <div style="flex:1;min-width:100px">
-        <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.5px">구매 완료</div>
-        <div style="font-size:18px;font-weight:900;color:var(--green2);font-family:var(--mono)">${boughtCount}개</div>
+        <div style="font-size:var(--fs-micro);font-weight:700;color:var(--text3);letter-spacing:0.5px">구매 완료</div>
+        <div style="font-size:var(--fs-heading);font-weight:800;color:var(--green2);font-family:var(--mono)">${boughtCount}개</div>
       </div>
     `;
   } else if (summaryBar) {

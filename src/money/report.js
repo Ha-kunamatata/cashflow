@@ -337,7 +337,7 @@ export function renderReport() {
       const good = inv ? pct < 0 : pct > 0;
       const col = good ? 'var(--c-pos)' : 'var(--c-neg)';
       const arrow = pct > 0 ? '▲' : '▼';
-      return `<span style="font-size:11px;color:${col};font-weight:700;margin-left:4px">${arrow}${Math.abs(pct)}%</span>`;
+      return `<span style="font-size:var(--fs-micro);color:${col};font-weight:700;margin-left:4px">${arrow}${Math.abs(pct)}%</span>`;
     };
     headerEl.innerHTML = `
       <div class="report-hdr-top"><div class="report-hdr-title">${now.getFullYear()}년 ${now.getMonth() + 1}월</div><button type="button" class="ms-open" data-ms-open>${icon('chart', 15)}결산</button></div>
@@ -492,7 +492,7 @@ export function renderReport() {
           <div style="flex:1;min-width:0">
             <div class="rti-head">
               <span class="rti-name">${escapeHtml(l.name)}</span>
-              <span class="rti-amt">-${fmtShort(l.amount)}</span>
+              <span class="rti-amt">\u2212${fmtShort(l.amount)}</span>
             </div>
             <div class="rti-bar"><div style="width:${pct}%;background:${col}"></div></div>
             <div class="rti-meta">${meta(l)}</div>
@@ -520,11 +520,11 @@ export function renderReport() {
     healthEl.innerHTML = `
       <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px">
         <div class="report-health-circle" style="border-color:${scoreColor}">
-          <div style="font-size:22px;font-weight:900;color:${scoreColor};font-family:var(--mono)">${score}</div>
+          <div style="font-size:var(--fs-title);font-weight:800;color:${scoreColor};font-family:var(--mono)">${score}</div>
           <div style="font-size:11px;color:var(--text3)">/ 100</div>
         </div>
         <div>
-          <div style="font-size:16px;font-weight:800;color:${scoreColor}">${hs.grade}등급, ${scoreLabel}</div>
+          <div style="font-size:var(--fs-body-lg);font-weight:800;color:${scoreColor}">${hs.grade}등급, ${scoreLabel}</div>
           <div style="font-size:11px;color:var(--text3);margin-top:3px">재정 건강 지수 (6개 항목)</div>
         </div>
       </div>
@@ -660,8 +660,8 @@ export function renderReportCatModal() {
       <span style="width:10px;height:10px;border-radius:50%;background:${col};flex-shrink:0;margin-top:3px"></span>
       <div style="flex:1">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <span style="font-size:14px;font-weight:700">${escapeHtml(cat)}</span>
-          <span style="font-family:var(--mono);font-size:14px;font-weight:800;color:var(--red2)">-${fmtShort(amt)}</span>
+          <span style="font-size:var(--fs-body-sm);font-weight:700">${escapeHtml(cat)}</span>
+          <span style="font-family:var(--mono);font-size:var(--fs-body-sm);font-weight:800;color:var(--red2)">\u2212${fmtShort(amt)}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:5px">
           <div style="flex:1;height:6px;background:rgba(255,255,255,.07);border-radius:6px;overflow:hidden">

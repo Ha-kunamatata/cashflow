@@ -546,7 +546,7 @@ function _renderDaySheet() {
 
   list.innerHTML = items.map((item, idx) => {
     const col  = LEDGER_CAT_COLORS[item.category] || 'var(--k5t)';
-    const sign = item.type === 'expense' ? '-' : '+';
+    const sign = item.type === 'expense' ? '\u2212' : '+';
     const amtCls = item.type === 'expense' ? 'red' : 'green';
     const cardInfo = item.cardId && cardMap[item.cardId];
     return `
@@ -1471,7 +1471,7 @@ export async function runLedgerAIAnalysis() {
     if (content) content.innerHTML = `
       <div style="text-align:center;padding:32px 20px">
         <div style="display:flex;justify-content:center;color:var(--c-accent-text,var(--accent2));margin-bottom:14px">${icon('key', 32)}</div>
-        <div style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:8px">API 키가 필요해요</div>
+        <div style="font-size:var(--fs-body-lg);font-weight:800;color:var(--text);margin-bottom:8px">API 키가 필요해요</div>
         <div style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:20px">Google AI Studio에서 무료로 Gemini API 키를<br>발급받고 설정에서 입력하면 AI 분석을 사용할 수 있어요.</div>
         <button class="btn btn-primary" id="btn-goto-settings-from-ai" style="font-size:13px;padding:10px 22px"><div class="ripple-container"></div>설정에서 키 입력하기</button>
       </div>`;
@@ -1544,7 +1544,7 @@ function _renderChatMessages() {
     container.innerHTML = `
       <div class="ai-chat-empty">
         <div style="display:flex;justify-content:center;color:var(--c-accent-text,var(--accent2));margin-bottom:10px">${icon('sparkle', 30)}</div>
-        <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:6px">AI 재무 도우미</div>
+        <div style="font-size:var(--fs-body-sm);font-weight:700;color:var(--text);margin-bottom:6px">AI 재무 도우미</div>
         <div style="font-size:12px;color:var(--text3);line-height:1.7">재무 관련 궁금한 점을 물어보세요.<br>지출 패턴, 저축 방법, 예산 조언 등<br>무엇이든 도와 드려요</div>
       </div>`;
     return;
@@ -2093,7 +2093,7 @@ export function renderLedgerTemplates() {
   chips.innerHTML = templates.map(t => `
     <button class="template-chip" data-tpl-id="${escapeHtml(t.id)}" title="${escapeHtml(t.memo || t.category)}">
       <span style="font-size:10px;color:var(--text3)">${escapeHtml(t.category)}</span>
-      <span style="font-size:12px;font-weight:700;font-family:var(--mono)">${fmtShort(t.amount)}</span>
+      <span style="font-size:var(--fs-caption);font-weight:700;font-family:var(--mono)">${fmtShort(t.amount)}</span>
       ${t.memo ? `<span style="font-size:10px;color:var(--text2);max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(t.memo)}</span>` : ''}
     </button>
   `).join('');
@@ -2153,7 +2153,7 @@ function _showOcrOverlay(dataUrl: string) {
     <img src="${dataUrl}" style="max-width:280px;max-height:360px;border-radius:12px;object-fit:contain;opacity:0.7;border:1px solid rgba(255,255,255,0.15)"/>
     <div style="display:flex;align-items:center;gap:10px;color:#fff">
       <div style="width:18px;height:18px;border:2px solid color-mix(in srgb, var(--accent) 60%, transparent);border-top-color:var(--accent2);border-radius:50%;animation:spin 0.8s linear infinite"></div>
-      <span style="font-size:13px;font-weight:600">영수증 분석 중…</span>
+      <span style="font-size:var(--fs-label);font-weight:600">영수증 분석 중…</span>
     </div>`;
 }
 function _hideOcrOverlay() {

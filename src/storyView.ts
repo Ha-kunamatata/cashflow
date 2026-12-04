@@ -17,6 +17,7 @@ import { reviewYearFor } from './yearReview';
 import { buildYearStory, hasStoryCards, type StoryCard, type YearStory } from './yearStory';
 import { makeRingContext, dayRings } from './rings';
 import { drawStoryImage, shareCanvas } from './money/shareCanvas';
+import { seal, sealInk } from './seal';
 
 const ID = 'year-story';
 const AMOUNT_KEY = 'jalsalja_share_amounts'; // 결산 공유와 같은 "금액도 보이기"
@@ -159,20 +160,18 @@ function onVis() { setPaused(document.hidden); }
 
 const SPACE_CLS: Record<StoryCard['space'], string> = { growth: 'sp-g', money: 'sp-m', health: 'sp-h', all: 'sp-all' };
 
-const SEAL_CLS: Record<string, string> = { '智': 's-g', '金': 's-m', '體': 's-h' };
-
 function cardHtml(c: StoryCard, i: number, n: number): string {
-  const seals = [...c.seal].map((s) => `<i class="${SEAL_CLS[s] || ''}">${s}</i>`).join('');
+  const seals = [...c.seal].map((s) => seal(s, { size: 'l', solid: true })).join('');
   const big = c.sentence
     ? `<p class="ys-big ys-sentence">${esc(c.big)}</p>`
     : `<p class="ys-big${c.big.length > 6 ? ' long' : ''}${c.id === 'summary' ? ' title' : ''}"><span class="ys-num">${esc(c.big)}</span>${c.unit ? `<span class="ys-unit">${esc(c.unit)}</span>` : ''}</p>`;
   const water = c.seal.length === 1 ? c.seal : c.id === 'finding' ? [...c.seal][0] : '';
   const chips = c.chips?.length
-    ? `<ul class="ys-chips">${c.chips.map((x) => `<li><i class="${SEAL_CLS[x.seal] || ''}" aria-hidden="true">${x.seal}</i>${esc(x.text)}</li>`).join('')}</ul>`
+    ? `<ul class="ys-chips">${c.chips.map((x) => `<li>${seal(x.seal, { size: 'm', solid: true })}${esc(x.text)}</li>`).join('')}</ul>`
     : '';
   return `
     <div class="ys-inner ${SPACE_CLS[c.space]}" data-card="${c.id}">
-      ${water ? `<span class="ys-water" aria-hidden="true">${water}</span>` : ''}
+      ${water ? sealInk(water, 'ys-water seal-big') : ''}
       <p class="ys-sr">${i + 1}번째 카드, 모두 ${n}장.</p>
       <p class="ys-seals" aria-hidden="true">${seals}</p>
       <p class="ys-kicker">${esc(c.kicker)}</p>

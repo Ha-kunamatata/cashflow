@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════
 import './oneline.css';
 import * as D from '../health/date';
-import { parseLine, describe, spaceOf, type Item, type ParseContext, type SpaceKey } from './parse';
+import { parseLine, describe, spaceOf, type Item, type ParseContext } from './parse';
 import { looksLikePayment } from './payment';
 import { state } from '../state';
 import { classify, learnHistory } from '../bankImport';
@@ -16,8 +16,8 @@ import { addStudySessions, activeSubjects } from '../growth';
 import { applyHealthOps, oneLineHealthContext, type HealthOp } from '../health';
 import { LEDGER_CATEGORIES, LEDGER_INCOME_CATEGORIES } from '../config';
 import { escapeHtml as esc, toast } from '../utils';
+import { seal } from '../seal';
 
-const SEAL: Record<SpaceKey, string> = { growth: '智', money: '金', health: '體' };
 const RECENT_MAX = 5;
 const $ = (id: string) => document.getElementById(id);
 const safe = <T>(fn: () => T, fallback: T): T => { try { return fn(); } catch { return fallback; } };
@@ -101,7 +101,7 @@ function chip(it: Item): string {
   const cls = `ol-chip ${sp ? `sp-${sp}` : 'sp-none'}${unknown ? ' unknown' : it.check ? ' check' : ''}${editing === it.key ? ' editing' : ''}`;
   return `<li class="${cls}">
     <button type="button" class="ol-chip-main" data-ol="edit" data-key="${esc(it.key)}" aria-label="${esc(`${title}${subLine ? `, ${subLine}` : ''}${note ? `, ${note}` : ''}. 고치기`)}">
-      <span class="ol-seal" aria-hidden="true">${sp ? SEAL[sp] : '?'}</span>
+      ${sp ? seal(sp, { size: 's', cls: 'ol-seal' }) : '<span class="ol-seal ol-seal-none" aria-hidden="true">?</span>'}
       <span class="ol-tx"><b>${esc(title)}</b>${subLine ? `<small>${esc(subLine)}</small>` : ''}${note ? `<em>${esc(note)}</em>` : ''}</span>
     </button>
     <button type="button" class="ol-x" data-ol="remove" data-key="${esc(it.key)}" aria-label="${esc(title)} 빼기">

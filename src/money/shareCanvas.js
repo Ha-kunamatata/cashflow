@@ -3,11 +3,17 @@
 //  연말 결산과 월간 결산이 같이 쓴다.
 // ════════════════════════════════════════════════════════
 import { showBadge } from '../utils';
+import { SEAL_HAN, SEAL_ORDER, SHARE_INK, SEAL_FONT, sealFontReady } from '../seal';
 
 const FF = "'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
-const SERIF = "'Noto Serif KR', 'Nanum Myeongjo', 'Apple SD Gothic Neo', serif";
-// 공간 색: 성장 보라, 자금 초록(배경과 겹치지 않게 금색), 건강 주황
-const MARK_COLOR = { '智': '#B9A6F0', '金': '#E9C46A', '體': '#F2A27A' };
+// 한자 도장은 앱과 같은 묶음 글꼴(Jalsalja Seal)로 그린다: 기기마다 다른 명조로 바뀌지 않게
+const SERIF = SEAL_FONT;
+// 공간 색: 앱의 공간 색과 같은 이름(智 보라, 金 금, 體 산호)을 숲색 바탕에 맞게 밝게 (seal.ts SHARE_INK)
+const MARK_COLOR = Object.fromEntries(SEAL_ORDER.map((k) => [SEAL_HAN[k], SHARE_INK[k]]));
+/** 본문 글꼴과 도장 글꼴을 받아 둔다 (못 받아도 기본 글꼴로 그린다) */
+async function fontsReady() {
+  try { await Promise.all([document.fonts?.load(`800 40px ${FF}`), sealFontReady()]); } catch { /* 글꼴 없으면 기본 글꼴 */ }
+}
 
 /**
  * @param {{ title: string, subtitle: string, footer: string,
@@ -18,7 +24,7 @@ export async function drawTileImage(o) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
-  try { await document.fonts?.load(`800 40px ${FF}`); } catch { /* 글꼴 없으면 기본 글꼴 */ }
+  await fontsReady();
   const bg = '#2F5D50', fg = '#F6F3EE', soft = 'rgba(246,243,238,0.7)', card = 'rgba(246,243,238,0.09)', gold = '#E9C46A';
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.fillStyle = 'rgba(246,243,238,0.05)';
@@ -69,7 +75,7 @@ export async function drawRingsImage(o) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
-  try { await document.fonts?.load(`800 40px ${FF}`); } catch { /* 글꼴 없으면 기본 글꼴 */ }
+  await fontsReady();
   const bg = '#1F3B33', fg = '#F6F3EE', soft = 'rgba(246,243,238,0.72)';
   const grad = g.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, '#2F5D50'); grad.addColorStop(1, bg);
@@ -158,7 +164,7 @@ export async function drawWeeklyImage(o) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
-  try { await document.fonts?.load(`800 40px ${FF}`); } catch { /* 글꼴 없으면 기본 글꼴 */ }
+  await fontsReady();
   const fg = '#F6F3EE', soft = 'rgba(246,243,238,0.72)', gold = '#E9C46A';
   const grad = g.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, '#2F5D50'); grad.addColorStop(1, '#1F3B33');
@@ -250,7 +256,7 @@ export async function drawWeeklyImage(o) {
 const STORY_BG = {
   growth: ['#2C2458', '#17132E'],
   money: ['#2F5D50', '#16302A'],
-  health: ['#5A2E26', '#2A1512'],
+  health: ['#5A2635', '#2A1219'],
   all: ['#2F5D50', '#1B1F2E'],
 };
 const STORY_ACCENT = { growth: MARK_COLOR['智'], money: MARK_COLOR['金'], health: MARK_COLOR['體'], all: '#F6F3EE' };
@@ -266,7 +272,7 @@ export async function drawStoryImage(o) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
-  try { await document.fonts?.load(`800 40px ${FF}`); } catch { /* 글꼴 없으면 기본 글꼴 */ }
+  await fontsReady();
   const card = o.card;
   const [top, bottom] = STORY_BG[card.space] || STORY_BG.all;
   const accent = STORY_ACCENT[card.space] || '#F6F3EE';

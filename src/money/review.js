@@ -16,6 +16,7 @@ import { crossFindings, findingWindow } from '../crossFindings';
 import { drawTileImage, shareCanvas } from './shareCanvas';
 import { setSpace } from '../space';
 import '../styles/review.css';
+import { seal, sealInk, SEAL_ORDER } from '../seal';
 
 const SHEET_ID = 'review-sheet';
 const SHARE_ID = 'month-share';
@@ -167,7 +168,7 @@ function render() {
     const list = stats[sp.key];
     const go = current ? `<button type="button" class="rv-go" data-rv-go="${sp.key}">${sp.name}에서 기록하기${icon('chev', 16)}</button>` : '';
     return `<section class="rv-space" data-sp="${sp.key}">
-      <h2><span class="rv-seal" aria-hidden="true">${sp.han}</span>${sp.name}${list.length && elapsedDays(period, today) !== 0 ? `<small>${vs}</small>` : ''}</h2>
+      <h2>${seal(sp.key, { size: 'm', solid: true, cls: 'rv-seal' })}${sp.name}${list.length && elapsedDays(period, today) !== 0 ? `<small>${vs}</small>` : ''}</h2>
       ${list.length ? `<div class="rv-stats">${list.map(statHtml).join('')}</div>` : `<p class="rv-empty">${sp.empty}</p>${go}`}
     </section>`;
   }).join('');
@@ -178,7 +179,7 @@ function render() {
   const cross = findings.length
     ? `<ul class="rv-finds">${findings.map((f) => `
         <li>
-          <span class="rv-pair" aria-hidden="true">${f.marks[0]}<i></i>${f.marks[1]}</span>
+          <span class="rv-pair" aria-hidden="true">${sealInk(f.marks[0])}<i></i>${sealInk(f.marks[1])}</span>
           <div><b>${esc(f.text)}</b>
           <small>${showAmounts && f.amountDetail ? `${esc(f.amountDetail)}. ` : ''}${esc(f.basis)}</small></div>
         </li>`).join('')}</ul>`
@@ -388,7 +389,7 @@ export function renderHomeReviewEntry() {
     const teaser = e.sub || safe(() => reviewTeaser(e.kind, e.date)) || '한 주를 한 화면에 모아 봤어요';
     el.className = '';
     el.innerHTML = `<button type="button" class="rv-entry" data-rv-open="${e.kind}" data-rv-date="${e.date}">
-      <span class="rv-entry-seals" aria-hidden="true"><i>智</i><i>金</i><i>體</i></span>
+      <span class="rv-entry-seals" aria-hidden="true">${SEAL_ORDER.map((k) => seal(k, { size: 's', solid: true })).join('')}</span>
       <span class="rv-entry-txt"><b>${esc(e.title)}</b><small>${esc(teaser)}</small></span>
       ${icon('chev', 18)}
     </button>`;

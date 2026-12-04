@@ -3,9 +3,9 @@
    허브는 세 공간 위의 맨 위 화면이라 탑바와 하단 탭 없이 자기 머리를 쓴다.
    색은 테마 토큰과 공간 색(--sp-*)만 쓴다.
    ════════════════════════════════════════════════════════ */
-:is(#page-hub, #hub-record-sheet) .sp-growth, .hub-zoom.sp-growth { --sp: var(--sp-growth, #6b4fd8); }
-:is(#page-hub, #hub-record-sheet) .sp-money, .hub-zoom.sp-money { --sp: var(--sp-money, #2F5D50); }
-:is(#page-hub, #hub-record-sheet) .sp-health, .hub-zoom.sp-health { --sp: var(--sp-health, #2F7A55); }
+:is(#page-hub, #hub-record-sheet) .sp-growth, .hub-zoom.sp-growth { --sp: var(--sp-growth); }
+:is(#page-hub, #hub-record-sheet) .sp-money, .hub-zoom.sp-money { --sp: var(--sp-money); }
+:is(#page-hub, #hub-record-sheet) .sp-health, .hub-zoom.sp-health { --sp: var(--sp-health); }
 
 /* ── 허브에서는 공간의 탑바, 하단 탭, 빠른 메뉴를 감춘다 ── */
 body.at-hub #topbar, body.at-hub .bottom-nav, body.at-hub #fab-speed-dial, body.at-hub #fab-backdrop { display: none !important; }
@@ -23,10 +23,10 @@ body.at-hub #topbar, body.at-hub .bottom-nav, body.at-hub #fab-speed-dial, body.
 .hub-brand { min-width: 0; }
 .hub-word {
   margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
-  font-size: 32px; font-weight: 900; letter-spacing: -1.2px; line-height: 1.05; color: var(--text);
+  font-size: var(--fs-display-lg); font-weight: var(--fw-heavy); letter-spacing: var(--ls-hero); line-height: 1.05; color: var(--text);
 }
 .hub-mark { display: block; color: var(--accent); }
-.hub-date { margin: 6px 0 0; font-size: 13.5px; font-weight: 600; color: var(--text3); }
+.hub-date { margin: 6px 0 0; font-size: var(--fs-body-sm); font-weight: 600; color: var(--text3); }
 .hub-gear {
   flex: none; width: 44px; height: 44px; margin-top: 3px; display: grid; place-items: center; border-radius: 50%;
   border: 1px solid var(--border); background: var(--bg2); color: var(--text2); cursor: pointer;
@@ -36,8 +36,8 @@ body.at-hub #topbar, body.at-hub .bottom-nav, body.at-hub #fab-speed-dial, body.
 
 /* ── 한 줄 상태 ── */
 .hub-summary { display: flex; align-items: flex-start; gap: 10px; margin: 22px 4px 16px; }
-.hub-summary b { display: block; font-size: 18px; font-weight: 800; line-height: 1.35; letter-spacing: -.4px; color: var(--text); }
-.hub-summary small { display: block; margin-top: 2px; font-size: 13px; color: var(--text3); }
+.hub-summary b { display: block; font-size: var(--fs-heading); font-weight: 800; line-height: 1.35; letter-spacing: var(--ls-heading); color: var(--text); }
+.hub-summary small { display: block; margin-top: 2px; font-size: var(--fs-label); color: var(--text3); }
 .hub-dot {
   flex: none; width: 10px; height: 10px; margin-top: 8px; border-radius: 50%; background: var(--accent);
   display: grid; place-items: center; color: var(--c-on-accent, #fff);
@@ -47,7 +47,7 @@ body.at-hub #topbar, body.at-hub .bottom-nav, body.at-hub #fab-speed-dial, body.
 .hub-summary.tone-done .hub-dot { width: 18px; height: 18px; margin-top: 4px; background: var(--green2); }
 .hub-summary.tone-calm .hub-dot { background: var(--text4, var(--text3)); }
 
-.hub-h { margin: 0 0 8px; padding: 0 4px; font-size: 13px; font-weight: 700; color: var(--text3); letter-spacing: 0; }
+.hub-h { margin: 0 0 8px; padding: 0 4px; font-size: var(--fs-label); font-weight: 700; color: var(--text3); letter-spacing: 0; }
 
 /* ── 오늘 할 일 ── */
 .dash-todo {
@@ -72,18 +72,14 @@ body[data-theme="clean"] .dash-todo { border-color: transparent; }
 #page-hub :is(.dash-row, .door, .hub-find, .hub-record-btn):focus-visible,
 #hub-record-sheet .hub-rec:focus-visible { outline: 2px solid var(--sp, var(--accent)); outline-offset: 2px; }
 
-.dash-seal {
-  flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px;
-  font-family: var(--sp-han, serif); font-size: 16px; font-weight: 900; line-height: 1;
-  color: var(--sp); background: color-mix(in srgb, var(--sp) 13%, transparent);
-}
+/* 도장(.seal)은 seal.css */
 .dash-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.dash-tx b { font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-tx small { font-size: 12px; line-height: 1.35; color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-tx b { font-size: var(--fs-body-sm); font-weight: 700; line-height: 1.35; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-tx small { font-size: var(--fs-caption); line-height: 1.35; color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-row.tone-warn .dash-tx small { color: var(--orange); }
 .dash-row.tone-danger .dash-tx b, .dash-row.tone-danger .dash-tx small { color: var(--red2); }
 .hub-chev { flex: none; color: var(--text3); display: flex; }
-.dash-more { margin: 2px 10px 6px 50px; font-size: 11.5px; color: var(--text3); }
+.dash-more { margin: 2px 10px 6px 50px; font-size: var(--fs-caption); color: var(--text3); }
 
 /* ── 세 공간의 문: 가로로 꽉 찬 카드 세 장 ── */
 .hub-doors { display: grid; gap: 10px; margin-bottom: 18px; }
@@ -99,38 +95,31 @@ body[data-theme="clean"] .dash-todo { border-color: transparent; }
 #hub-dash .door:hover { border-color: color-mix(in srgb, var(--sp) 40%, var(--border)); }
 #hub-dash .door:active { transform: scale(.98); }
 .door-hd { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.door-seal {
-  flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px;
-  font-family: var(--sp-han, serif); font-size: 26px; font-weight: 900; line-height: 1;
-  color: #fff; background: var(--sp);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, #fff 18%, transparent);
-}
-body[data-theme="dark"] .door-seal { color: #0B0C0F; }
 .door-name { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.door-name b { font-size: 17px; font-weight: 800; letter-spacing: -.3px; line-height: 1.25; }
-.door-name small { font-size: 12.5px; font-weight: 600; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.door-name b { font-size: var(--fs-heading); font-weight: 800; letter-spacing: var(--ls-heading); line-height: 1.25; }
+.door-name small { font-size: var(--fs-label); font-weight: 600; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .door-go {
   flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
   color: var(--sp); background: color-mix(in srgb, var(--sp) 12%, transparent);
 }
 .door-main { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; padding-left: 56px; min-width: 0; }
 .door-val { display: flex; align-items: baseline; gap: 2px; min-width: 0; white-space: nowrap; }
-.door-val b { font-size: 28px; font-weight: 800; letter-spacing: -.8px; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; }
-.door-val small { flex: none; font-size: 14px; font-weight: 700; color: var(--text2); }
+.door-val b { font-size: var(--fs-display); font-weight: 800; letter-spacing: var(--ls-display); line-height: 1.05; overflow: hidden; text-overflow: ellipsis; }
+.door-val small { flex: none; font-size: var(--fs-body-sm); font-weight: 700; color: var(--text2); }
 .door-val.warn b { color: var(--red2); }
 .door-main .dash-spark { flex: none; display: block; width: 42%; max-width: 150px; height: 30px; overflow: visible; }
 .dash-spark rect { fill: color-mix(in srgb, var(--sp) 40%, transparent); }
 .dash-spark rect.z { fill: var(--bg4); }
 .dash-spark rect.now { fill: var(--sp); }
 .dash-spark polyline { fill: none; stroke: var(--sp); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.door-facts { display: grid; gap: 2px; padding-left: 56px; font-size: 13px; line-height: 1.4; color: var(--text2); min-width: 0; }
+.door-facts { display: grid; gap: 2px; padding-left: 56px; font-size: var(--fs-label); line-height: 1.4; color: var(--text2); min-width: 0; }
 .door-facts span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .door-facts .good { color: var(--green2); }
 .door-facts .warn { color: var(--orange); }
 
 /* 아직 기록이 없는 공간: 숫자 대신 시작 안내 */
 #hub-dash .door.empty { border-style: dashed; border-color: color-mix(in srgb, var(--sp) 35%, var(--border)); background: transparent; box-shadow: none; }
-.door-start { padding-left: 56px; font-size: 13.5px; font-weight: 700; color: var(--sp); }
+.door-start { padding-left: 56px; font-size: var(--fs-body-sm); font-weight: 700; color: var(--sp); }
 
 /* ── 결산, 함께 보면 ── */
 #page-hub .rv-entry-link-wrap { justify-content: center; margin: -6px 0 10px; }
@@ -141,11 +130,11 @@ body[data-theme="dark"] .door-seal { color: #0B0C0F; }
   border-radius: 18px; border: 1px dashed var(--border2, var(--border)); background: transparent;
   font: inherit; color: var(--text); text-align: left; cursor: pointer;
 }
-.hub-find-pair { flex: none; display: inline-flex; align-items: center; gap: 3px; font-family: var(--sp-han, serif); font-size: 15px; font-weight: 900; color: var(--text2); }
+.hub-find-pair { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 15px; }
 .hub-find-pair i { width: 8px; height: 2px; border-radius: 2px; background: var(--text3); }
 .hub-find-tx { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.hub-find-tx small { font-size: 11.5px; font-weight: 700; color: var(--text3); }
-.hub-find-tx b { font-size: 13.5px; font-weight: 700; line-height: 1.4; }
+.hub-find-tx small { font-size: var(--fs-caption); font-weight: 700; color: var(--text3); }
+.hub-find-tx b { font-size: var(--fs-body-sm); font-weight: 700; line-height: 1.4; }
 
 /* ── + 기록: 하단 탭 대신 가운데 버튼 하나 ── */
 .hub-record-dock {
@@ -157,7 +146,7 @@ body[data-theme="dark"] .door-seal { color: #0B0C0F; }
 .hub-record-btn {
   pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-width: 132px; height: 52px; padding: 0 26px; border: 0; border-radius: 999px; cursor: pointer;
-  font: inherit; font-size: 16px; font-weight: 800; letter-spacing: -.2px;
+  font: inherit; font-size: var(--fs-body-lg); font-weight: 800; letter-spacing: var(--ls-body);
   background: var(--accent); color: var(--c-on-accent, #fff); box-shadow: var(--c-fab-shadow, 0 10px 24px rgba(0,0,0,.25));
   transition: transform .15s;
 }
@@ -171,10 +160,9 @@ body[data-theme="dark"] .door-seal { color: #0B0C0F; }
   transition: transform .15s, background .15s;
 }
 #hub-record-sheet .hub-rec:active { transform: scale(.97); background: var(--bg4); }
-.hub-rec .dash-seal { width: 36px; height: 36px; font-size: 19px; border-radius: 11px; }
 .hub-rec-tx { min-width: 0; display: grid; gap: 1px; }
-.hub-rec-tx b { font-size: 15px; font-weight: 800; }
-.hub-rec-tx small { font-size: 12px; color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-rec-tx b { font-size: var(--fs-body); font-weight: 800; }
+.hub-rec-tx small { font-size: var(--fs-caption); color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── 문에서 공간으로 펼치는 전환 (hubPage.ts가 clip-path를 움직인다) ── */
 .hub-zoom {
@@ -182,7 +170,7 @@ body[data-theme="dark"] .door-seal { color: #0B0C0F; }
   background: color-mix(in srgb, var(--sp) 8%, var(--bg)); will-change: clip-path, opacity;
 }
 .hub-zoom span {
-  font-family: var(--sp-han, serif); font-size: 76px; font-weight: 900; line-height: 1; color: var(--sp); opacity: .9;
+  font-size: 76px; opacity: .9;
   animation: hubSeal .26s cubic-bezier(.2,.8,.2,1) both;
 }
 .hub-zoom.out span { animation: none; opacity: .5; }
@@ -198,10 +186,10 @@ body[data-theme="dark"] .door-seal { color: #0B0C0F; }
 .topbar-up:hover .topbar-up-chev { transform: translateX(-2px); }
 .topbar-up:active { background: var(--bg3); }
 .topbar-up:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-body[data-theme] .topbar-up .topbar-title { font-size: 18px; color: var(--text2); }
+body[data-theme] .topbar-up .topbar-title { font-size: var(--fs-heading); color: var(--text2); }
 
 @media (max-width: 350px) {
-  .door-val b { font-size: 24px; }
+  .door-val b { font-size: var(--fs-title); }
   .door-main, .door-facts, .door-start { padding-left: 0; }
 }
 

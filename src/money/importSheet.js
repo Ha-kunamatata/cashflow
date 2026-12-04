@@ -181,7 +181,7 @@ function reviewHtml() {
       <span class="imp-ic">${catIcon(r.category, r.desc, r.type, 18)}</span>
       <span class="imp-main"><b>${esc(r.desc)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
       <span class="imp-side">
-        <span class="imp-amt ${r.type}">${r.type === 'income' ? '+' : '-'}${fmtFull(r.amount)}</span>
+        <span class="imp-amt ${r.type}">${r.type === 'income' ? '+' : '\u2212'}${fmtFull(r.amount)}</span>
         <button type="button" class="imp-cat${r.catSource === 'default' ? ' guess' : ''}" data-imp="cat" data-i="${i}">${esc(r.category)}${icon('chev', 12)}</button>
       </span>
     </li>`;
@@ -192,7 +192,7 @@ function reviewHtml() {
       <div class="imp-sum-top"><span>${period}</span><b>${rows.length}건</b></div>
       <div class="imp-sum-grid">
         <div><span>넣을 수입</span><b class="pos">+${fmtShort(sumIn)}</b></div>
-        <div><span>넣을 지출</span><b class="neg">-${fmtShort(sumOut)}</b></div>
+        <div><span>넣을 지출</span><b class="neg">\u2212${fmtShort(sumOut)}</b></div>
       </div>
       <p class="imp-sum-note">${icon('sparkle', 14)}${auto}건은 알아서 분류했어요${check ? `, ${check}건은 확인해 주세요` : ''}${dups ? `. 이미 기록된 ${dups}건은 빼 뒀어요` : ''}.</p>
     </section>
@@ -211,7 +211,7 @@ function reviewHtml() {
         <li><label>
           <span class="imp-check"><input type="checkbox" data-imp="recur" data-k="${k}" ${ui.recurPick.has(k) ? 'checked' : ''}><span></span></span>
           <span class="imp-main"><b>${esc(s.name)}</b><small>매월 ${s.day}일, ${s.months}개월 동안</small></span>
-          <span class="imp-amt ${s.type}">${s.type === 'income' ? '+' : '-'}${fmtFull(s.amount)}</span>
+          <span class="imp-amt ${s.type}">${s.type === 'income' ? '+' : '\u2212'}${fmtFull(s.amount)}</span>
         </label></li>`).join('')}</ul>
     </section>` : ''}
 
@@ -252,7 +252,7 @@ function previewHtml(pv) {
   if (!pv) return '';
   const warn = pv.low < 0 || (state.dangerLine > 0 && pv.low < state.dangerLine);
   const man = (v) => (v >= 10000 ? `${Math.round(v / 10000).toLocaleString('ko-KR')}만원` : fmtShort(v));
-  const signed = (v) => (v < 0 ? '-' : '') + man(Math.abs(v));
+  const signed = (v) => (v < 0 ? '\u2212' : '') + man(Math.abs(v));
   return `
     <div class="imp-preview${warn ? ' warn' : ''}">
       <span>지금 흐름대로면 1년 뒤 잔고</span>

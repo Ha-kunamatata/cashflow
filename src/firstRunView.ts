@@ -17,9 +17,9 @@ import { onboardActive } from './onboard';
 import { enterMoney } from './space';
 import { isDemo } from './demo/mode';
 import { escapeHtml, toast } from './utils';
+import { seal, sealInk, stamp, SEAL_META } from './seal';
 
 type SpaceKey = FR.SpaceKey;
-const SEAL: Record<SpaceKey, string> = { growth: '智', money: '金', health: '體' };
 
 const uidNow = (): string | null => {
   try { return localStorage.getItem('cashflow_uid'); } catch { return null; }
@@ -135,12 +135,13 @@ function renderPick(f: Flow) {
       ${PICKS.map((p) => {
         const at = f.chosen.indexOf(p.key);
         return `<button type="button" class="fr-pick sp-${p.key}${at >= 0 ? ' on' : ''}" data-pick="${p.key}" aria-pressed="${at >= 0}">
-          <span class="fr-seal" aria-hidden="true">${SEAL[p.key]}</span>
-          <span class="fr-pick-tx"><b>${p.name}</b><small>${p.desc}</small></span>
+          ${seal(p.key, { size: 'l', solid: at >= 0, cls: 'fr-seal' })}
+          <span class="fr-pick-tx"><b>${p.name}<span class="fr-read" aria-hidden="true">${sealInk(p.key)} ${SEAL_META[p.key].reading}</span></b><small>${p.desc}</small></span>
           <span class="fr-order" aria-hidden="true">${at >= 0 ? at + 1 : ''}</span>
         </button>`;
       }).join('')}
-    </div>`;
+    </div>
+    <p class="fr-hint fr-seal-hint">세 도장은 앱 어디서나 이 세 공간을 가리켜요. 길게 누르면 뜻이 나와요.</p>`;
   const foot = `<button type="button" class="fr-primary" data-fr="next" ${f.chosen.length ? '' : 'disabled'}>다음</button>`;
   shell(f, body, foot, 1);
 }
@@ -152,7 +153,7 @@ function renderQuestion(f: Flow) {
   const nextLabel = last ? '시작하기' : '다음';
   let body = '';
   if (space === 'money') {
-    body = `<span class="fr-seal big sp-money" aria-hidden="true">金</span>
+    body = `${seal('money', { size: 'xl', solid: true, cls: 'fr-seal' })}
       <h2 class="fr-h" tabindex="-1">지금 통장 잔고와 월급날을 알려 주세요</h2>
       <p class="fr-p">월급날까지 하루에 얼마 쓸 수 있는지 바로 계산해요.</p>
       <label class="fr-field"><span class="fr-label">지금 잔고</span>
@@ -161,7 +162,7 @@ function renderQuestion(f: Flow) {
         <span class="fr-input"><input id="fr-payday" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="${f.payday ?? 25}" maxlength="2"><em>일</em></span></label>
       <p class="fr-hint">월급날이 말일이면 31을 적어 주세요.</p>`;
   } else if (space === 'health') {
-    body = `<span class="fr-seal big sp-health" aria-hidden="true">體</span>
+    body = `${seal('health', { size: 'xl', solid: true, cls: 'fr-seal' })}
       <h2 class="fr-h" tabindex="-1">지금 체중과 목표 체중은요?</h2>
       <p class="fr-p">목표까지 남은 무게와 걸리는 시간을 바로 보여 드려요.</p>
       <label class="fr-field"><span class="fr-label">지금 체중</span>
@@ -170,7 +171,7 @@ function renderQuestion(f: Flow) {
         <span class="fr-input"><input id="fr-goal" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="65"><em>kg</em></span></label>
       <p class="fr-hint">기록은 나만 봐요. 숫자는 언제든 바꿀 수 있어요.</p>`;
   } else {
-    body = `<span class="fr-seal big sp-growth" aria-hidden="true">智</span>
+    body = `${seal('growth', { size: 'xl', solid: true, cls: 'fr-seal' })}
       <h2 class="fr-h" tabindex="-1">하루에 얼마나 공부할까요?</h2>
       <p class="fr-p">하루 목표를 정하면 오늘 얼마나 남았는지 홈에서 보여 드려요.</p>
       <div class="fr-chips" role="radiogroup" aria-label="하루 공부 목표">
@@ -237,7 +238,12 @@ function finish(f: Flow, skipped: boolean) {
   f.onDone();
   document.dispatchEvent(new CustomEvent('dash:refresh'));
   if (skipped) toast('언제든 각 공간에서 시작할 수 있어요');
-  else requestAnimationFrame(() => document.getElementById('hub-first')?.classList.add('fresh'));
+  else requestAnimationFrame(() => {
+    const card = document.getElementById('hub-first');
+    card?.classList.add('fresh');
+    // 시작을 마친 순간: 고른 공간의 도장을 차례로 한 번씩 찍는다
+    card?.querySelectorAll('.seal').forEach((s, i) => stamp(s, 380 + i * 160));
+  });
 }
 
 function openFlow(uid: string, onDone: () => void) {
@@ -367,7 +373,7 @@ export function renderFirstInsight(): void {
   slot.innerHTML = `<div class="hf-hd"><h2 class="hub-h" id="hub-first-h">바로 보이는 것</h2>
       <button type="button" class="hf-x" data-hf="hide" aria-label="첫 발견 닫기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <ul class="hf-list">${list.map((i) => `<li><button type="button" class="hf-row sp-${i.space}" data-hf="${i.space}">
-      <span class="dash-seal" aria-hidden="true">${SEAL[i.space]}</span>
+      ${seal(i.space, { size: 'm', cls: 'dash-seal' })}
       <span class="hf-tx"><b>${escapeHtml(i.text)}</b><small>${escapeHtml(i.sub)}</small></span>
     </button></li>`).join('')}</ul>
     ${setup ? '<button type="button" class="hf-more" data-hf="setup">고정 지출까지 넣으면 1년 잔고 흐름이 보여요</button>' : ''}`;

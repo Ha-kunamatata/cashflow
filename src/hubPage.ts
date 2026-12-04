@@ -33,8 +33,8 @@ import type { ForecastDay } from './types';
 import { renderRings, initRings } from './ringsView';
 import { renderWeeklyCard, initWeeklyHub, scheduleWeeklyRefresh } from './weeklyView';
 import { orderDoors, renderFirstInsight, startedToday } from './firstRunView';
+import { seal, sealInk, sealIntroHTML } from './seal';
 
-const SEAL: Record<DB.SpaceKey, string> = { growth: '智', money: '金', health: '體' };
 const SPACE_NAME: Record<DB.SpaceKey, string> = { growth: '성장', money: '자금', health: '건강' };
 const ORDER: DB.SpaceKey[] = ['growth', 'money', 'health'];
 const RECORD_SHEET = 'hub-record-sheet';
@@ -147,7 +147,7 @@ function renderFinding(day: string) {
   if (f === undefined) { el.innerHTML = ''; computeFindingLater(day); return; }
   el.innerHTML = f
     ? `<button type="button" class="hub-find" data-hub-act="finding">
-        <span class="hub-find-pair" aria-hidden="true">${f.marks[0]}<i></i>${f.marks[1]}</span>
+        <span class="hub-find-pair" aria-hidden="true">${sealInk(f.marks[0])}<i></i>${sealInk(f.marks[1])}</span>
         <span class="hub-find-tx"><small>함께 보면</small><b>${escapeHtml(f.text)}</b></span>
         <span class="hub-chev" aria-hidden="true">${icon('chev', 16)}</span>
       </button>`
@@ -177,7 +177,7 @@ function spark(values: number[], kind: 'line' | 'bar'): string {
 
 function todoRow(t: DB.Todo): string {
   return `<li><button type="button" class="dash-row sp-${t.space}${t.tone ? ` tone-${t.tone}` : ''}" data-dash="${t.action}">
-    <span class="dash-seal" aria-hidden="true">${SEAL[t.space]}</span>
+    ${seal(t.space, { size: 'm', cls: 'dash-seal' })}
     <span class="dash-tx"><b>${escapeHtml(t.title)}</b>${t.sub ? `<small>${escapeHtml(t.sub)}</small>` : ''}</span>
     <span class="hub-chev" aria-hidden="true">${icon('chev', 16)}</span>
   </button></li>`;
@@ -186,7 +186,7 @@ function todoRow(t: DB.Todo): string {
 /** 공간의 문: 누르면 그 공간의 오늘로 들어간다 */
 function door(c: DB.SpaceCard): string {
   const name = SPACE_NAME[c.space];
-  const head = `<span class="door-seal" aria-hidden="true">${SEAL[c.space]}</span>
+  const head = `${seal(c.space, { size: 'l', solid: true, cls: 'door-seal' })}
     <span class="door-name"><b>${name}</b><small>${escapeHtml(c.state === 'empty' ? '아직 기록이 없어요' : c.label)}</small></span>
     <span class="door-go" aria-hidden="true">${icon('chev', 18)}</span>`;
   if (c.state === 'empty') {
@@ -252,6 +252,7 @@ export function renderHub() {
   el.innerHTML = `${list}
     <section class="hub-doors" aria-labelledby="hub-doors-h">
       <h2 class="hub-h" id="hub-doors-h">공간</h2>
+      ${sealIntroHTML(tk)}
       ${orderDoors(ORDER).map((s) => cards[s]).filter(Boolean).map((c) => door(c!)).join('')}
     </section>`;
 
@@ -274,7 +275,7 @@ function zoomInto(from: HTMLElement | null, space: DB.SpaceKey, go: () => void) 
   const ov = document.createElement('div');
   ov.className = `hub-zoom sp-${space}`;
   ov.setAttribute('aria-hidden', 'true');
-  ov.innerHTML = `<span>${SEAL[space]}</span>`;
+  ov.innerHTML = sealInk(space, 'seal-big');
   document.body.appendChild(ov);
   const clip = (t: number, rgt: number, b: number, l: number, rad: number) => `inset(${t}px ${rgt}px ${b}px ${l}px round ${rad}px)`;
   const startClip = clip(r.top, vw - r.right, vh - r.bottom, r.left, 20);
@@ -299,7 +300,7 @@ function zoomOutTo(space: Space) {
   const ov = document.createElement('div');
   ov.className = `hub-zoom out sp-${space}`;
   ov.setAttribute('aria-hidden', 'true');
-  ov.innerHTML = `<span>${SEAL[space]}</span>`;
+  ov.innerHTML = sealInk(space, 'seal-big');
   document.body.appendChild(ov);
   const clip = (t: number, rgt: number, b: number, l: number, rad: number) => `inset(${t}px ${rgt}px ${b}px ${l}px round ${rad}px)`;
   ov.animate(
@@ -367,7 +368,7 @@ export function openRecordSheet(prefill = '') {
   resetOneLine(prefill);
   grid.innerHTML = recordOptions().map((o) => `
     <button type="button" class="hub-rec sp-${o.space}" data-rec="${o.id}">
-      <span class="dash-seal" aria-hidden="true">${SEAL[o.space]}</span>
+      ${seal(o.space, { size: 'l', cls: 'dash-seal' })}
       <span class="hub-rec-tx"><b>${o.title}</b><small>${o.sub}</small></span>
     </button>`).join('');
   openSheet(RECORD_SHEET);

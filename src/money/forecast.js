@@ -16,7 +16,7 @@ let _chartPeriod = 30;
 
 /** 축 눈금은 좁으니 '원'을 빼고 짧게 */
 function _axis(v) {
-  const a = Math.abs(v), sign = v < 0 ? '-' : '';
+  const a = Math.abs(v), sign = v < 0 ? '\u2212' : '';
   if (a >= 1e8) return sign + (a / 1e8).toFixed(a >= 1e9 ? 0 : 1).replace(/\.0$/, '') + '억';
   if (a >= 1e4) return sign + Math.round(a / 1e4).toLocaleString() + '만';
   return sign + Math.round(a).toLocaleString();
@@ -534,7 +534,7 @@ export function renderForecastTable() {
       html += `
       <tr class="${isDanger ? 'danger' : f.income > 0 ? 'income-row' : ''}${isToday ? ' is-today' : ''}">
         <td class="col-date"><b>${g.m}/${p2(f.date.getDate())} <span class="dw${dow === 0 ? ' sun' : dow === 6 ? ' sat' : ''}">${DAYS_KR[dow]}</span></b>${sub ? `<small>${sub}</small>` : ''}</td>
-        <td class="col-chg">${f.income > 0 ? `<span class="in">+${fmtShort(f.income)}</span>` : ''}${fixedOut > 0 || f.est ? `<span class="out${!fixedOut ? ' est' : ''}">-${fmtShort(f.expense)}</span>` : ''}${!f.income && !f.expense ? '<span class="zero">-</span>' : ''}</td>
+        <td class="col-chg">${f.income > 0 ? `<span class="in">+${fmtShort(f.income)}</span>` : ''}${fixedOut > 0 || f.est ? `<span class="out${!fixedOut ? ' est' : ''}">\u2212${fmtShort(f.expense)}</span>` : ''}${!f.income && !f.expense ? '<span class="zero">-</span>' : ''}</td>
         <td class="col-bal${isDanger ? ' danger' : ''}">${_bal(f.balance)}${net && isDanger ? '<small>기준선 아래</small>' : ''}</td>
       </tr>`;
     }

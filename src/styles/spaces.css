@@ -1,23 +1,17 @@
 /* ════════════════════════════════════════════════════════
    spaces.css — 지금체(智金體) 공간 전환 버튼과 들어설 때 소개
    ════════════════════════════════════════════════════════ */
-body {
-  --sp-money: var(--c-accent, #2F5D50);
-  --sp-health: var(--hl-good, #2fbf4f);
-  --sp-growth: var(--gr, #6b4fd8);
-  --sp-han: "Noto Serif KR", "Noto Serif CJK KR", "Source Han Serif K", "Nanum Myeongjo", "AppleMyungjo", "Batang", serif;
-}
-body[data-theme="dark"] { --sp-money: var(--c-accent-text, #7fc4ab); }
+/* 공간 색(--sp-*)과 한자 글꼴(--sp-han)은 seal.css에서 정한다 */
 
 /* 버튼: 한자 + 이름 */
 body .space-switch button,
 body[data-theme] .space-switch button { display: inline-flex; align-items: baseline; gap: 3px; padding: 5px 10px 6px; }
 .space-switch button b {
-  font-family: var(--sp-han); font-size: 16px; font-weight: 900; line-height: 1;
+  font-size: 16px;
   color: var(--c-text3, var(--text3)); transition: color .2s, transform .25s cubic-bezier(.3,1.6,.5,1);
 }
 .space-switch button span {
-  font-size: 12.5px; max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap;
+  font-size: var(--fs-label); max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap;
   transition: max-width .28s cubic-bezier(.2,.8,.2,1), opacity .2s;
 }
 /* 고른 공간만 이름을 펼친다 */
@@ -28,9 +22,7 @@ body[data-theme] .space-switch button.on,
 body[data-theme] .space-switch button[data-space="health"].on,
 body .space-switch button[data-space="health"].on { background: var(--c-seg-on, var(--bg2)); color: var(--c-text, var(--text)); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .space-switch button.on b { transform: scale(1.12); }
-.space-switch button[data-space="money"].on b { color: var(--sp-money); }
-.space-switch button[data-space="health"].on b { color: var(--sp-health); }
-.space-switch button[data-space="growth"].on b { color: var(--sp-growth); }
+.space-switch button.on b { color: var(--seal-ink); }
 body .space-switch button:not(.on), body[data-theme] .space-switch button:not(.on) { gap: 0; padding: 5px 9px 6px; }
 @media (max-width: 340px) { .space-switch button.on span { max-width: 0; opacity: 0; } }
 
@@ -46,24 +38,13 @@ body .space-switch button:not(.on), body[data-theme] .space-switch button:not(.o
 .space-intro.out { animation: siOut .35s ease-in both; }
 @keyframes siIn { from { opacity: 0; transform: translate(-50%, -14px) scale(.96); } }
 @keyframes siOut { to { opacity: 0; transform: translate(-50%, -10px) scale(.98); } }
-.si-seal {
-  --c: var(--sp-money);
-  flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 12px;
-  font-family: var(--sp-han); font-size: 30px; font-weight: 900; line-height: 1;
-  color: #fff; background: var(--c);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, #fff 22%, transparent), 0 4px 12px color-mix(in srgb, var(--c) 40%, transparent);
-  animation: siStamp .5s cubic-bezier(.25,1.4,.45,1) .05s both;
-}
-.si-health .si-seal { --c: var(--sp-health); }
-.si-growth .si-seal { --c: var(--sp-growth); }
-@keyframes siStamp {
-  0% { opacity: 0; transform: scale(2.1) rotate(-14deg); }
-  55% { opacity: 1; transform: scale(.9) rotate(3deg); }
-  100% { transform: scale(1) rotate(0); }
+.space-intro .si-seal {
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--seal-ink) 40%, transparent);
+  animation: sealStamp .52s cubic-bezier(.3, 1.35, .5, 1) .05s both;
 }
 .si-txt { display: grid; gap: 2px; min-width: 0; }
-.si-txt b { font-size: 12px; font-weight: 800; color: var(--c-text3, var(--text3)); letter-spacing: .02em; }
-.si-line { font-size: 14.5px; font-weight: 800; line-height: 1.35; }
+.si-txt b { font-size: var(--fs-caption); font-weight: 800; color: var(--c-text3, var(--text3)); letter-spacing: .02em; }
+.si-line { font-size: var(--fs-body); font-weight: 800; line-height: 1.35; }
 .si-line i { font-style: normal; display: inline; opacity: 0; animation: siChar .22s ease-out both; white-space: pre-wrap; }
 @keyframes siChar { from { opacity: 0; } to { opacity: 1; } }
 @media (min-width: 1100px) { .space-intro { top: 84px; } }

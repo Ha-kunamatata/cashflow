@@ -19,6 +19,7 @@ import { escapeHtml, openSheet, closeSheet, toast, showBadge } from './utils';
 import { icon } from './money/icons';
 import { hubDate } from './hub';
 import { drawRingsImage, shareCanvas } from './money/shareCanvas';
+import { seal, sealInk, stamp } from './seal';
 
 const SHEET = 'rings-sheet';
 const SHARE = 'rings-share';
@@ -79,7 +80,7 @@ function singleSvg(r: R.Ring): string {
       <circle class="rg-arc${r.progress <= 0 ? ' zero' : ''}" cx="50" cy="50" r="40" stroke-width="16" pathLength="100"
         stroke-dasharray="100 100" stroke-dashoffset="${(100 - r.progress * 100).toFixed(2)}" transform="rotate(-90 50 50)"/>
     </g>
-    <text x="50" y="50" class="rg-one-seal" text-anchor="middle" dominant-baseline="central">${R.RING_SEAL[r.key]}</text>
+    <text x="50" y="50" class="rg-one-seal ${r.key}" text-anchor="middle" dominant-baseline="central">${R.RING_SEAL[r.key]}</text>
   </svg>`;
 }
 
@@ -87,8 +88,8 @@ const pct = (r: R.Ring) => `${Math.round(r.progress * 100)}%`;
 
 function legendRow(r: R.Ring): string {
   return `<li><button type="button" class="rg-leg rg-${r.key}${r.closed ? ' closed' : ''}" data-rg="${r.key}"
-      aria-label="${R.RING_SEAL[r.key]} ${R.RING_NAME[r.key]} 링 ${pct(r)}, ${escapeHtml(r.status)}. 눌러서 채우는 방법 보기">
-    <span class="rg-seal" aria-hidden="true">${R.RING_SEAL[r.key]}</span>
+      aria-label="${R.RING_NAME[r.key]} 링 ${pct(r)}, ${escapeHtml(r.status)}. 눌러서 채우는 방법 보기">
+    ${seal(r.key, { size: 'm', cls: 'rg-seal' })}
     <span class="rg-leg-tx" aria-hidden="true"><b>${R.RING_NAME[r.key]}</b><small>${escapeHtml(r.short)}</small></span>
     <span class="rg-leg-pct" aria-hidden="true">${r.closed ? icon('check', 15, 2.6) : pct(r)}</span>
   </button></li>`;
@@ -157,14 +158,18 @@ export function renderRings() {
       </button>
       <ul class="rg-legend">${R.RING_ORDER.map((k) => legendRow(day[k])).join('')}</ul>
     </div>
-    <p class="rg-line${day.allClosed ? ' all' : ''}" id="rg-line"><b>${escapeHtml(sum.title)}</b><small>${escapeHtml(sum.sub)}</small></p>
+    <p class="rg-line${day.allClosed ? ' all' : ''}" id="rg-line"><b>${escapeHtml(sum.title)}</b><small>${sum.mark ? sealInk(sum.mark) : ''}${escapeHtml(sum.sub)}</small></p>
     ${week.length ? weekStrip(week) : ''}
     <div class="rg-foot">
       <span class="rg-streak">${streakTxt}</span>
       <button type="button" class="rg-share" data-rg="share">${icon('upload', 15, 2)}공유</button>
     </div>`;
 
-  justClosed.forEach((k) => el.querySelector(`.rg-big .rg-${k}`)?.classList.add('just'));
+  justClosed.forEach((k) => {
+    el.querySelector(`.rg-big .rg-${k}`)?.classList.add('just');
+    // 링이 닫히는 순간 범례의 도장을 한 번 찍는다 (링이 다 찬 뒤)
+    stamp(el.querySelector(`.rg-leg[data-rg="${k}"] .seal`), 1050);
+  });
   if (from) {
     const arcs = [...el.querySelectorAll<SVGCircleElement>('.rg-big .rg-arc')];
     void el.getBoundingClientRect(); // 시작 값을 한 번 그린 뒤 움직인다
@@ -194,7 +199,7 @@ function ensureSheet() {
       <div class="sheet-handle"></div>
       <div class="sheet-title" id="rg-sheet-h">오늘의 링</div>
       <div class="rg-tabs" role="tablist" aria-label="링 고르기">
-        ${R.RING_ORDER.map((k) => `<button type="button" role="tab" class="rg-tab rg-${k}" data-rg-tab="${k}" aria-controls="rg-sheet-body"><span aria-hidden="true">${R.RING_SEAL[k]}</span>${R.RING_NAME[k]}</button>`).join('')}
+        ${R.RING_ORDER.map((k) => `<button type="button" role="tab" class="rg-tab rg-${k}" data-rg-tab="${k}" aria-controls="rg-sheet-body">${sealInk(k)}${R.RING_NAME[k]}</button>`).join('')}
       </div>
       <div id="rg-sheet-body" role="tabpanel" aria-labelledby="rg-sheet-h"></div>
       <button type="button" class="sheet-close-btn" data-rg-act="close">닫기</button>
@@ -228,7 +233,7 @@ function paintSheet() {
     <div class="rg-sheet-hd rg-${r.key}">
       ${singleSvg(r)}
       <div class="rg-sheet-num">
-        <small>${R.RING_SEAL[r.key]} ${R.RING_NAME[r.key]} 링</small>
+        <small>${sealInk(r.key)} ${R.RING_NAME[r.key]} 링</small>
         <b>${r.closed ? '다 채웠어요' : pct(r)}</b>
         <span>${escapeHtml(r.status)}</span>
       </div>
