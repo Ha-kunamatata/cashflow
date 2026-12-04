@@ -14,6 +14,7 @@ import { createDocStore } from '../docStore';
 import { registerSpace, setSpace } from '../space';
 import { getHealth } from '../health/store';
 import { state as moneyState } from '../state';
+import { confirmDialog, promptDialog, toast as shellToast } from '../utils';
 
 const store = createDocStore<GrowthData>({
   name: 'growth',
@@ -127,27 +128,9 @@ function syncTick() {
 }
 
 // ---------- toast ----------
-let toastEl: HTMLDivElement | null = null;
-let toastTimer: ReturnType<typeof setTimeout> | null = null;
+/** 앱 공통 알림으로 띄운다. 되돌리기가 있으면 '실행 취소' 버튼을 단다 */
 function toast(msg: string, opts: { undo?: () => void; tone?: 'good' } = {}) {
-  if (!toastEl) {
-    toastEl = document.createElement('div');
-    toastEl.className = 'hl-toast';
-    toastEl.setAttribute('role', 'status');
-    toastEl.setAttribute('aria-live', 'polite');
-    document.body.appendChild(toastEl);
-  }
-  const el = toastEl;
-  if (toastTimer) clearTimeout(toastTimer);
-  el.className = `hl-toast ${opts.tone || ''}`;
-  el.innerHTML = `<span></span>${opts.undo ? '<button type="button">실행 취소</button>' : ''}`;
-  (el.firstElementChild as HTMLElement).textContent = msg;
-  if (opts.undo) {
-    const undo = opts.undo;
-    (el.querySelector('button') as HTMLButtonElement).onclick = () => { undo(); el.classList.remove('show'); };
-  }
-  requestAnimationFrame(() => el.classList.add('show'));
-  toastTimer = setTimeout(() => el.classList.remove('show'), opts.undo ? 5000 : 2200);
+  shellToast(msg, { action: opts.undo ? { label: '실행 취소', run: opts.undo } : undefined, tone: opts.tone });
 }
 
 function vibrate(p: number | number[] = 10) {
@@ -336,13 +319,21 @@ function newSubject(name: string) {
   return s;
 }
 
-function stopTimer() {
+async function stopTimer() {
   const t = getTimer();
   if (!t) return;
   let min = Math.round(V.timerMs(t) / 60000);
   if (min > 360) {
-    const fixed = numOf(prompt(`${A.fmtMin(min)}이 쟀어요. 타이머를 켜 두고 잊었다면 실제 공부한 시간(분)으로 고쳐 주세요.`, String(min)));
+    const typed = await promptDialog({
+      title: `${A.fmtMin(min)}을 쟀어요`,
+      body: '타이머를 켜 두고 잊었다면 실제로 공부한 시간(분)으로 고쳐 주세요.',
+      ok: '기록하기',
+      input: { value: String(min), type: 'number', inputMode: 'numeric', label: '공부한 시간(분)', required: true },
+    });
+    const fixed = numOf(typed);
     if (fixed == null) return;
+    // 창이 떠 있는 동안 다른 곳에서 타이머를 멈췄으면 두 번 적지 않는다
+    if (!getTimer()) return;
     min = Math.round(fixed);
   }
   setTimer(null);
@@ -386,8 +377,8 @@ function onClick(e: Event) {
       break;
     case 'cancel-subject': ui.addSubject = false; render(); break;
     case 'add-subject-here': {
-      const name = prompt('새 과목 이름 (예: 영어, 정보처리기사)')?.trim();
-      if (name) { newSubject(name.slice(0, 20)); commit(`'${name}' 과목을 추가했어요`); }
+      void promptDialog({ title: '새 과목', ok: '추가', input: { placeholder: '예: 영어, 정보처리기사', label: '과목 이름', maxLength: 20, required: true } })
+        .then((name) => { if (name) { newSubject(name.slice(0, 20)); commit(`'${name}' 과목을 추가했어요`); } });
       break;
     }
     case 'pick-subject': ui.subject = ui.subject === id ? null : id; render(); break;
@@ -410,7 +401,7 @@ function onClick(e: Event) {
       render();
       break;
     }
-    case 'timer-stop': stopTimer(); break;
+    case 'timer-stop': void stopTimer(); break;
     case 'focus-open': ui.focus = true; render(); window.scrollTo({ top: 0 }); break;
     case 'focus-close': ui.focus = false; render(); window.scrollTo({ top: 0 }); break;
     case 'more-cards': ui.cardLimit += 80; refreshCardList(); break;
@@ -422,9 +413,14 @@ function onClick(e: Event) {
         ta?.focus({ preventScroll: true });
       });
       break;
-    case 'timer-discard':
-      if (confirm('이번 타이머 기록을 버릴까요?')) { setTimer(null); ui.focus = false; render(); }
+    case 'timer-discard': {
+      // 바로 버리고 잠깐 되돌릴 수 있게 한다 (타이머는 시작 시각으로 재므로 그대로 이어진다)
+      const prev = getTimer();
+      const wasFocus = ui.focus;
+      setTimer(null); ui.focus = false; render();
+      if (prev) toast('타이머 기록을 버렸어요', { undo: () => { if (!getTimer()) { setTimer(prev); ui.focus = wasFocus; render(); } } });
       break;
+    }
     case 'quick-min': {
       const input = t.closest('form')?.querySelector<HTMLInputElement>('[name="minutes"]');
       if (input) input.value = t.dataset.v!;
@@ -504,7 +500,6 @@ function onClick(e: Event) {
       const x = data.goals.find((y) => y.id === id);
       if (!x) break;
       const v = t.dataset.v as 'passed' | 'failed' | 'done' | 'dropped';
-      if (v === 'dropped' && !confirm(`'${x.name}' 목표를 그만둘까요? 지난 목표에 남아요.`)) break;
       undoable(() => { x.status = v; x.closedOn = D.today(); }, { passed: `합격 축하해요! ${q(x.name)} 취득한 자격증에 넣었어요`, failed: '수고했어요. 지난 목표에 남겨 둘게요', done: '목표를 이뤘어요', dropped: '목표를 내려놨어요' }[v]);
       if (v === 'passed' || v === 'done') vibrate([20, 40, 20]);
       break;
@@ -660,9 +655,11 @@ function onClick(e: Event) {
     case 'review-end': ui.review = null; render(); window.scrollTo({ top: 0 }); break;
     case 'export': exportData(); break;
     case 'reset':
-      if (confirm('성장 기록(공부, 할 일, 목표, 점수, 복습 카드, 책, 회고)을 모두 지울까요? 자금, 건강 데이터는 그대로예요.')) {
-        undoable(() => { store.replace(emptyGrowth()); }, '성장 기록을 모두 지웠어요');
-      }
+      void confirmDialog({
+        title: '성장 기록을 모두 지울까요?',
+        body: '공부, 할 일, 목표, 점수, 복습 카드, 책, 회고가 지워져요. 자금, 건강 데이터는 그대로예요.',
+        ok: '모두 지우기', danger: true,
+      }).then((ok) => { if (ok) undoable(() => { store.replace(emptyGrowth()); }, '성장 기록을 모두 지웠어요'); });
       break;
   }
 }
@@ -980,7 +977,7 @@ async function importData(file?: File) {
     const raw = JSON.parse(await file.text());
     if (!raw || typeof raw !== 'object' || !('sessions' in raw || 'books' in raw || 'goals' in raw)) throw new Error('성장 백업 파일이 아니에요.');
     const next = normalizeGrowth(raw);
-    if (!confirm('지금 성장 기록을 백업 파일 내용으로 바꿀까요?')) return;
+    if (!(await confirmDialog({ title: '백업으로 바꿀까요?', body: '지금 성장 기록이 백업 파일 내용으로 바뀌어요. 바꾼 뒤 잠깐은 되돌릴 수 있어요.', ok: '바꾸기' }))) return;
     undoable(() => { store.replace(next); }, '백업을 불러왔어요');
   } catch (err) {
     toast((err as Error).message || '불러오기에 실패했어요');

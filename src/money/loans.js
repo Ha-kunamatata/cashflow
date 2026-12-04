@@ -7,7 +7,7 @@ import { showUndo } from './undoToast';
 import { icon } from './icons';
 import { renderEntries } from './entries';
 import { renderHome } from './home';
-import { today, yyyymm, fmtShort, fmtFull, escapeHtml, uid, showBadge, openSheet, closeSheet, closeSheetOutside } from '../utils';
+import { today, yyyymm, fmtShort, fmtFull, escapeHtml, uid, showBadge, toast, openSheet, closeSheet, closeSheetOutside } from '../utils';
 import { state, save } from '../state';
 import {
   LOAN_METHODS, loanStatus, loanTimeline, totalMonths, parseDate, simulatePrepay, fmtMonths,
@@ -408,12 +408,12 @@ function saveLoan() {
   const feeRaw = $('lf-fee').value.trim();
   const memo = $('lf-memo').value.trim();
 
-  if (!name) { alert('대출 이름을 넣어 주세요'); return; }
-  if (!(principal > 0)) { alert('빌린 돈을 넣어 주세요'); return; }
-  if (!(rate >= 0) || rate > 30 || $('lf-rate').value.trim() === '') { alert('금리는 0에서 30 사이 연 %로 넣어 주세요'); return; }
-  if (!start) { alert('빌린 날을 골라 주세요'); return; }
-  if (!(months >= 1 && months <= 600)) { alert('기간은 1에서 600개월 사이로 넣어 주세요'); return; }
-  if (!(payDay >= 1 && payDay <= 31)) { alert('상환일은 1일에서 31일 사이로 넣어 주세요'); return; }
+  if (!name) { toast('대출 이름을 넣어 주세요'); return; }
+  if (!(principal > 0)) { toast('빌린 돈을 넣어 주세요'); return; }
+  if (!(rate >= 0) || rate > 30 || $('lf-rate').value.trim() === '') { toast('금리는 0에서 30 사이 연 %로 넣어 주세요'); return; }
+  if (!start) { toast('빌린 날을 골라 주세요'); return; }
+  if (!(months >= 1 && months <= 600)) { toast('기간은 1에서 600개월 사이로 넣어 주세요'); return; }
+  if (!(payDay >= 1 && payDay <= 31)) { toast('상환일은 1일에서 31일 사이로 넣어 주세요'); return; }
 
   const prev = _editId ? loans().find((x) => x.id === _editId) : null;
   let balance, balanceDate;
@@ -426,7 +426,7 @@ function saveLoan() {
   } else {
     balance = Math.max(0, Math.round(Number(balRaw) || 0)); balanceDate = todayKey();
   }
-  if (balance > principal * 1.5) { alert('남은 원금이 빌린 돈보다 너무 커요. 다시 확인해 주세요'); return; }
+  if (balance > principal * 1.5) { toast('남은 원금이 빌린 돈보다 너무 커요. 다시 확인해 주세요'); return; }
 
   const loan = {
     id: _editId || uid(), name, principal, balance, balanceDate, rate, method, startDate, months, payDay,
@@ -469,13 +469,13 @@ function _addRateChange(id) {
   const rateEl = document.getElementById('loan-rc-rate');
   const d = parseDate(dateEl?.value);
   const rate = Number(rateEl?.value);
-  if (!d) { alert('금리가 바뀌는 날을 골라 주세요'); return; }
-  if (rateEl?.value.trim() === '' || !(rate >= 0) || rate > 30) { alert('금리는 0에서 30 사이 연 %로 넣어 주세요'); return; }
+  if (!d) { toast('금리가 바뀌는 날을 골라 주세요'); return; }
+  if (rateEl?.value.trim() === '' || !(rate >= 0) || rate > 30) { toast('금리는 0에서 30 사이 연 %로 넣어 주세요'); return; }
   const start = parseDate(l.startDate);
-  if (start && d.getTime() <= start.getTime()) { alert('빌린 날 뒤의 날짜로 넣어 주세요'); return; }
+  if (start && d.getTime() <= start.getTime()) { toast('빌린 날 뒤의 날짜로 넣어 주세요'); return; }
   const from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const next = normalizeRateChanges([...(normalizeRateChanges(l.rateChanges) || []), { from, rate }]) || [];
-  if (next.length > 60) { alert('금리 변동은 60개까지 넣을 수 있어요'); return; }
+  if (next.length > 60) { toast('금리 변동은 60개까지 넣을 수 있어요'); return; }
   state.loans = loans().map((x) => (x.id === id ? { ...x, rateChanges: next } : x));
   save();
   renderLoans();

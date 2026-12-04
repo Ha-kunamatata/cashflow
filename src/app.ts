@@ -100,6 +100,7 @@ import {
   THEME_CACHE_KEY,
   openBalanceSheet,
   submitBalanceSheet,
+  revealBalanceSheet,
   openProfileSheet,
   confirmSignOut,
   showForm,
@@ -1411,6 +1412,7 @@ document.getElementById('wish-analyze-sheet')?.addEventListener('click', (e) => 
 document.querySelectorAll<HTMLElement>('[data-close-sheet]').forEach((b) =>
   b.addEventListener('click', () => closeSheet(b.dataset.closeSheet!)),
 );
+document.getElementById('btn-balance-sheet-reveal')?.addEventListener('click', revealBalanceSheet);
 document.getElementById('balance-sheet-input')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') submitBalanceSheet();
 });

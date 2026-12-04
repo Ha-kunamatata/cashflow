@@ -6,10 +6,6 @@
 body.bal-hidden .bal-amt { filter: blur(6px); user-select: none; -webkit-user-select: none; }
 body.bal-hidden text.bal-amt { filter: none; opacity: 0; }
 
-/* ── 시트가 열려 있으면 + 버튼이 입력 칸을 가리지 않게 ── */
-body:has(.sheet-overlay.show) #fab-speed-dial:not(.open),
-body:has(#form-overlay[style*="flex"]) #fab-speed-dial:not(.open) { opacity: 0; pointer-events: none; }
-
 /* ── 자금 오늘: 최근 기록 줄 = 누르면 고치기 ── */
 button.recent-tx-row {
   width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left;
@@ -79,7 +75,6 @@ body[data-theme] #page-ledger .ledger-day-fixed { font-size: 9px; gap: 1px; }
 
 /* ── 예측: 제목이 글자 중간에서 줄바꿈되지 않게 ── */
 #page-forecast .card-title, #page-forecast .fco-tile span, #page-forecast .fco-tile em { word-break: keep-all; }
-#fx-toast { z-index: 3700; }
 
 /* ── 처음 쓰는 사람: 다가오는 입출금 비었을 때 할 일 ── */
 .up-empty { flex-direction: column; gap: 12px; text-align: center; }
@@ -92,3 +87,16 @@ body[data-theme] #page-ledger .ledger-day-fixed { font-size: 9px; gap: 1px; }
 #page-ledger .ledger-sub-tab::after, #page-entries .ledger-sub-tab::after, #report-cat-trend-chips .ledger-tag-btn::after,
 #page-report .ms-open::after, #page-forecast .period-btn::after, #page-forecast .fc-est-toggle::after, #page-finance .fin-inner-tab::after,
 #page-home .home-section-hdr.sec-link::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+
+/* ── 잔고 눈 단추: 보이는 크기는 그대로, 누르는 곳은 44px (머리 줄 높이는 그대로) ── */
+#page-home #btn-toggle-balance { width: 44px; height: 44px; padding: 0; margin: -10px -12px -10px 0; border-radius: 50%; }
+#page-home #btn-toggle-balance svg { width: 18px; height: 18px; }
+
+/* ── 잔고 수정 시트: 숨긴 잔고는 '보기'를 눌러야 보인다 ── */
+#balance-sheet .sheet-current-balance { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bal-sheet-reveal {
+  position: relative; margin-left: auto; min-height: 32px; padding: 0 12px; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--c-surface, var(--bg2)); color: var(--c-accent-text, var(--accent)); font: inherit; font-size: 13px; font-weight: 700;
+}
+.bal-sheet-reveal::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+.bal-sheet-reveal[hidden] { display: none; }

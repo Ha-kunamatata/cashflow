@@ -52,3 +52,7 @@ body.app-locked { overflow: hidden; }
 .lock-switch[aria-checked="true"]::after { transform: translateX(20px); }
 .lock-switch:disabled { opacity: .4; cursor: default; }
 .lock-switch::before { content: ""; position: absolute; inset: -8px -4px; } /* 누르는 곳은 44px 넘게 */
+
+/* 잠금 화면에서 띄운 확인 창(PIN을 잊었을 때)은 잠금 화면 위에 */
+body.app-locked #app-dialog { z-index: 10001; }
+body.app-locked .sync-badge { z-index: 10002; }

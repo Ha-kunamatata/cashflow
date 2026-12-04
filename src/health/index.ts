@@ -15,6 +15,7 @@ import * as V from './view';
 import { linkInsights, type LinkInsight } from '../insights';
 import { state as moneyState } from '../state';
 import { registerSpace, setSpace, resetSpaces } from '../space';
+import { confirmDialog, toast as shellToast } from '../utils';
 
 const ui: V.UIState = {
   tab: 'today',
@@ -60,26 +61,9 @@ const h = () => getHealth();
 const motion = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 // ---------- toast ----------
-let toastEl: HTMLDivElement | null = null;
-let toastTimer: ReturnType<typeof setTimeout> | null = null;
+/** 앱 공통 알림으로 띄운다. 되돌리기가 있으면 '실행 취소' 버튼을 단다 */
 function toast(msg: string, opts: { undo?: () => void; tone?: 'good' } = {}) {
-  if (!toastEl) {
-    toastEl = document.createElement('div');
-    toastEl.className = 'hl-toast';
-    toastEl.setAttribute('role', 'status');
-    toastEl.setAttribute('aria-live', 'polite');
-    document.body.appendChild(toastEl);
-  }
-  const el = toastEl;
-  if (toastTimer) clearTimeout(toastTimer);
-  el.className = `hl-toast ${opts.tone || ''}`;
-  el.innerHTML = `<span>${V.esc(msg)}</span>${opts.undo ? '<button type="button">실행 취소</button>' : ''}`;
-  if (opts.undo) {
-    const undo = opts.undo;
-    (el.querySelector('button') as HTMLButtonElement).onclick = () => { undo(); el.classList.remove('show'); };
-  }
-  requestAnimationFrame(() => el.classList.add('show'));
-  toastTimer = setTimeout(() => el.classList.remove('show'), opts.undo ? 5000 : 2200);
+  shellToast(msg, { action: opts.undo ? { label: '실행 취소', run: opts.undo } : undefined, tone: opts.tone });
 }
 
 function vibrate(p: number | number[] = 12) {
@@ -732,9 +716,11 @@ function onClick(e: Event) {
     }
     case 'export': exportData(); break;
     case 'reset':
-      if (confirm('건강 기록(체중, 운동, 물, 수면, 컨디션)과 목표를 모두 삭제할까요? 자금 데이터는 그대로예요.')) {
-        undoable(() => { replaceHealth(emptyHealth()); }, '건강 데이터를 모두 삭제했어요');
-      }
+      void confirmDialog({
+        title: '건강 기록을 모두 지울까요?',
+        body: '체중, 운동, 물, 수면, 컨디션 기록과 목표가 지워져요. 자금 데이터는 그대로예요.',
+        ok: '모두 지우기', danger: true,
+      }).then((ok) => { if (ok) undoable(() => { replaceHealth(emptyHealth()); }, '건강 데이터를 모두 삭제했어요'); });
       break;
   }
 }
@@ -947,7 +933,7 @@ async function importData(file?: File) {
     const raw = JSON.parse(await file.text());
     if (!raw || typeof raw !== 'object' || !('weights' in raw || 'exercises' in raw)) throw new Error('건강 백업 파일이 아니에요.');
     const next = normalizeHealth(raw);
-    if (!confirm('현재 건강 기록을 백업 파일 내용으로 바꿀까요?')) return;
+    if (!(await confirmDialog({ title: '백업으로 바꿀까요?', body: '지금 건강 기록이 백업 파일 내용으로 바뀌어요. 바꾼 뒤 잠깐은 되돌릴 수 있어요.', ok: '바꾸기' }))) return;
     undoable(() => { replaceHealth(next); }, '백업을 불러왔어요');
   } catch (err) {
     toast((err as Error).message || '불러오기에 실패했어요');

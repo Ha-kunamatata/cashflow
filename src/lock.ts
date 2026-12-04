@@ -5,6 +5,7 @@
 //  잠금은 화면을 가리는 장치이고, 데이터는 계정 로그인으로 보호된다.
 // ════════════════════════════════════════════════════════
 import './styles/lock.css';
+import { confirmDialog } from './utils';
 
 const KEY = 'jalsalja_lock';
 const FAIL_KEY = 'jalsalja_lock_fail';
@@ -296,6 +297,8 @@ function onPad(e: Event) {
 
 function onKey(e: KeyboardEvent) {
   if (!el) return;
+  // 확인 창이 떠 있으면 숫자와 Esc는 그 창 몫이다
+  if (document.getElementById('app-dialog')?.classList.contains('show')) return;
   if (/^\d$/.test(e.key)) { press(e.key); e.preventDefault(); }
   else if (e.key === 'Backspace') { press('del'); e.preventDefault(); }
   else if (e.key === 'Escape' && mode !== 'unlock') close(false);
@@ -304,7 +307,12 @@ function onKey(e: KeyboardEvent) {
 let onForgot: (() => Promise<void>) | null = null;
 /** PIN을 잊었을 때: 로그아웃하면 잠금이 풀린다 (기록은 계정에 남아 있다) */
 async function forgot() {
-  if (!confirm('로그아웃하면 잠금이 풀려요. 기록은 계정에 저장돼 있어서 다시 로그인하면 그대로예요. 로그아웃할까요?')) return;
+  const ok = await confirmDialog({
+    title: '로그아웃할까요?',
+    body: '로그아웃하면 잠금이 풀려요. 기록은 계정에 저장돼 있어서 다시 로그인하면 그대로예요.',
+    ok: '로그아웃',
+  });
+  if (!ok) return;
   saveLock(null);
   setFail(null);
   close(true);

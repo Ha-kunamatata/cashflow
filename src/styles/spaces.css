@@ -105,5 +105,3 @@ body[data-theme] .section-switch button { min-height: 40px; }
 body:has(.sheet-overlay.show) :is(#fab-speed-dial, #fab-backdrop),
 body:has(#form-overlay[style*="flex"]) :is(#fab-speed-dial, #fab-backdrop) { display: none !important; }
 
-/* ── 공간이 따로 띄우는 토스트도 어떤 시트보다 위 ── */
-body .fx-toast, body .hl-toast { z-index: 4500; }

@@ -16,6 +16,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { FIREBASE_CONFIG } from './config';
+import { toast, confirmDialog } from './utils';
 
 const app = initializeApp(FIREBASE_CONFIG);
 const db = getFirestore(app);
@@ -42,7 +43,7 @@ export async function signInWithGoogle(): Promise<void> {
 
   try {
     if (isInAppBrowser()) {
-      alert('앱 내 브라우저에서는 로그인이 잘 되지 않아요.\nSafari나 기본 브라우저에서 열어주세요.');
+      void confirmDialog({ title: '기본 브라우저에서 열어 주세요', body: '앱 안의 브라우저에서는 로그인이 잘 되지 않아요. Safari나 기본 브라우저에서 열어 주세요.', cancel: null });
       return;
     }
 
@@ -66,11 +67,11 @@ export async function signInWithGoogle(): Promise<void> {
     const code = (e as { code?: string })?.code;
     const message = (e as { message?: string })?.message;
     const msgs: Record<string, string> = {
-      'auth/popup-closed-by-user': '로그인 창이 닫혔습니다.',
-      'auth/cancelled-popup-request': '로그인이 취소됐습니다.',
-      'auth/unauthorized-domain': '승인되지 않은 도메인입니다.',
+      'auth/popup-closed-by-user': '로그인 창이 닫혔어요',
+      'auth/cancelled-popup-request': '로그인을 취소했어요',
+      'auth/unauthorized-domain': '승인되지 않은 도메인이에요',
     };
-    alert(msgs[code ?? ''] || `로그인 실패: ${code || message || '알 수 없는 오류'}`);
+    toast(msgs[code ?? ''] || `로그인하지 못했어요: ${code || message || '알 수 없는 오류'}`);
     console.error('Google login error:', e);
   } finally {
     btn?.classList.remove('is-loading');

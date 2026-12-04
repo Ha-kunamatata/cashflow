@@ -130,9 +130,9 @@
             <span class="hero-month-badge" id="hero-month-badge"></span>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <button type="button" class="balance-eye-btn" id="btn-toggle-balance" title="잔고 숨기기/보기" aria-label="잔고 숨기기 또는 보기">
-              <svg id="balance-eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              <svg id="balance-eye-closed" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            <button type="button" class="balance-eye-btn" id="btn-toggle-balance" aria-label="잔고 보기" aria-pressed="false">
+              <svg id="balance-eye-open" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg id="balance-eye-closed" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
             </button>
           </div>
         </div>
@@ -810,7 +810,7 @@
     <div class="sheet-handle"></div>
     <div class="sheet-title">잔고 수정</div>
     <div class="sheet-sub">현재 잔고를 바로 수정할 수 있어요</div>
-    <div class="sheet-current-balance">현재 잔고: <strong id="balance-sheet-current">0원</strong></div>
+    <div class="sheet-current-balance">현재 잔고: <strong id="balance-sheet-current">0원</strong><button type="button" class="bal-sheet-reveal" id="btn-balance-sheet-reveal" hidden>보기</button></div>
     <input type="number" id="balance-sheet-input" class="sheet-input" placeholder="수정할 잔고 입력" inputmode="numeric">
     <div class="sheet-actions">
       <button class="sheet-secondary-btn" id="btn-balance-cancel">취소</button>

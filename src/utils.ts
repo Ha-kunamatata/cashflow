@@ -161,7 +161,12 @@ export function initRipple(): void {
 // ── 토스트 ────────────────────────────────────────────
 // 화면 아래(엄지 가까이)에 잠깐 뜨는 한 줄. 지운 뒤 되돌리기처럼 버튼을 하나 품을 수 있다.
 export interface ToastAction { label: string; run: () => void }
-export interface ToastOptions { action?: ToastAction; duration?: number }
+export interface ToastOptions {
+  action?: ToastAction;
+  duration?: number;
+  /** good: 다 끝냈을 때처럼 축하하는 알림 (초록 바탕) */
+  tone?: 'good';
+}
 
 /** 글자 수에 맞춰 읽을 시간을 준다. 버튼이 있으면 누를 시간까지 */
 export function toastDuration(text: string, hasAction = false): number {
@@ -186,6 +191,7 @@ export function toast(text: string, opts: ToastOptions = {}): void {
   el.appendChild(msg);
   const action = opts.action;
   el.classList.toggle('has-action', !!action);
+  el.classList.toggle('good', opts.tone === 'good');
   const hide = () => {
     el.classList.remove('visible');
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
@@ -396,6 +402,20 @@ export interface ConfirmOptions {
   danger?: boolean;
   /** 이 글자를 그대로 적어야 확인 버튼이 켜진다 (계정 삭제처럼 아주 큰 일) */
   typeToConfirm?: string;
+  /** 한 줄 입력을 받는다 (promptDialog) */
+  input?: PromptInput;
+}
+
+export interface PromptInput {
+  value?: string;
+  placeholder?: string;
+  /** 화면 읽기용 이름 (기본: 제목) */
+  label?: string;
+  type?: 'text' | 'number';
+  inputMode?: 'text' | 'numeric' | 'decimal';
+  maxLength?: number;
+  /** 비어 있으면 확인 버튼을 끈다 */
+  required?: boolean;
 }
 
 /** 확인 창의 초점: 적어야 하면 입력칸, 위험하면 취소, 아니면 확인 */
@@ -449,6 +469,7 @@ function _ensureDialog(): HTMLElement {
     finish(b.dataset.dlg === 'ok');
   });
   input.addEventListener('input', () => {
+    if (input.dataset.mode === 'prompt') { okBtn.disabled = !!input.required && !input.value.trim(); return; }
     okBtn.disabled = input.value.trim() !== (input.dataset.expect || '');
   });
   input.addEventListener('keydown', (e) => {
@@ -471,20 +492,34 @@ export function confirmDialog(o: ConfirmOptions): Promise<boolean> {
   okBtn.className = o.danger ? 'sheet-danger-btn' : 'sheet-primary-btn';
   cancelBtn.textContent = o.cancel || '취소';
   cancelBtn.hidden = o.cancel === null;
-  input.hidden = !o.typeToConfirm;
-  input.value = '';
+  const ask = o.input;
+  input.hidden = !o.typeToConfirm && !ask;
+  input.dataset.mode = ask ? 'prompt' : 'type';
+  input.value = ask?.value ?? '';
   input.dataset.expect = o.typeToConfirm || '';
-  input.placeholder = o.typeToConfirm ? `${o.typeToConfirm}라고 적어 주세요` : '';
-  input.setAttribute('aria-label', input.placeholder || '확인 글자');
-  okBtn.disabled = !!o.typeToConfirm;
+  input.placeholder = ask ? (ask.placeholder || '') : o.typeToConfirm ? `${o.typeToConfirm}라고 적어 주세요` : '';
+  input.setAttribute('aria-label', ask ? (ask.label || o.title) : (input.placeholder || '확인 글자'));
+  input.type = ask?.type || 'text';
+  input.inputMode = ask?.inputMode || '';
+  if (ask?.maxLength) input.maxLength = ask.maxLength; else input.removeAttribute('maxlength');
+  input.required = !!ask?.required;
+  okBtn.disabled = !!o.typeToConfirm || (!!ask?.required && !input.value.trim());
   for (const b of [okBtn, cancelBtn, input]) b.removeAttribute('data-autofocus');
-  const target = dialogFocusTarget(o);
+  const target = ask ? 'input' : dialogFocusTarget(o);
   (target === 'input' ? input : target === 'cancel' ? cancelBtn : okBtn).setAttribute('data-autofocus', '');
   return new Promise((resolve) => {
     _dialogResolve = resolve;
     openSheet(DIALOG_ID);
     onSheetClose(DIALOG_ID, () => _settleDialog(false));
   });
+}
+
+/** 한 줄을 적게 하고, 확인을 누르면 적은 글자(앞뒤 공백 뺀)를, 취소면 null. 브라우저 prompt 대신 쓴다 */
+export async function promptDialog(o: Omit<ConfirmOptions, 'typeToConfirm' | 'input' | 'danger'> & { input?: PromptInput }): Promise<string | null> {
+  const ok = await confirmDialog({ ...o, input: o.input || {} });
+  if (!ok) return null;
+  const el = document.getElementById('app-dialog-in') as HTMLInputElement | null;
+  return el ? el.value.trim() : null;
 }
 
 // ── 로딩 ──────────────────────────────────────────────

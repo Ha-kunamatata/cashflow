@@ -4,7 +4,7 @@
 // @ts-nocheck
 import { effectiveDay } from './fixedSync';
 import { INCOME_CATS, EXPENSE_CATS, LEDGER_CATEGORIES, LEDGER_INCOME_CATEGORIES, LEDGER_CAT_COLORS } from './config';
-import { uid, today, dateKey, fmtFull, fmtShort, fmtSigned, escapeHtml, showBadge, openSheet, closeSheet } from './utils';
+import { uid, today, dateKey, fmtFull, fmtShort, fmtSigned, escapeHtml, showBadge, toast, confirmDialog, openSheet, closeSheet } from './utils';
 import { publishSharedGoal, fetchSharedGoalByCode, createHousehold, joinHousehold, leaveHousehold, getCurrentHouseholdCode } from './cloud';
 import { state, save, syncLedgerToBalance, DEFAULT_CARDS, normalizeTheme, THEMES, type ThemeName } from './state';
 import * as renderModule from './render';
@@ -19,6 +19,7 @@ import { icon, catIcon, subIcon, groupIcon } from './money/icons';
 import { classify, learnHistory, merchantKey } from './bankImport';
 import { removeWhere, restoreRemoved } from './listUndo';
 import { showUndo } from './money/undoToast';
+import { isBalanceHidden } from './balanceMask';
 
 const _sameId = (a, b) => a?.id === b?.id;
 /** state[key] 목록에서 지우고 '실행 취소'를 띄운다 (확인 창 없이) */
@@ -61,11 +62,11 @@ export function saveGoal() {
   const rawDate = document.getElementById('goal-date').value.trim();
   const dm = rawDate.match(/(\d{4})\D*(\d{1,2})/);
   const targetDate = dm && +dm[2] >= 1 && +dm[2] <= 12 ? `${dm[1]}${dm[2].padStart(2, '0')}` : '';
-  if (rawDate && !targetDate) { alert('목표 시기는 202612처럼 연도와 월로 적어 주세요'); return; }
+  if (rawDate && !targetDate) { toast('목표 시기는 202612처럼 연도와 월로 적어 주세요'); return; }
   const savedAmount = Number(document.getElementById('goal-saved').value) || 0;
 
-  if (!name) { alert('목표명을 입력하세요'); return; }
-  if (!targetAmount) { alert('목표 금액을 입력하세요'); return; }
+  if (!name) { toast('목표 이름을 적어 주세요'); return; }
+  if (!targetAmount) { toast('목표 금액을 적어 주세요'); return; }
 
   if (!state.goals) state.goals = [];
 
@@ -206,19 +207,46 @@ export function setTheme(t: ThemeName) {
 }
 
 // ── 잔고 시트 ──────────────────────────────────────────
+// 잔고를 숨겨 둔 상태면 시트에서도 금액을 가리고, '보기'를 눌러야 보여 준다
+let _balanceSheetMasked = false;
+
+export function revealBalanceSheet() {
+  const cur = document.getElementById('balance-sheet-current');
+  const inp = document.getElementById('balance-sheet-input');
+  const btn = document.getElementById('btn-balance-sheet-reveal');
+  _balanceSheetMasked = false;
+  if (cur) cur.textContent = fmtFull(state.balance);
+  if (btn) btn.hidden = true;
+  if (inp && !inp.value) {
+    inp.value = state.balance || '';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  inp?.focus();
+}
+
 export function openBalanceSheet() {
   const cur = document.getElementById('balance-sheet-current');
   const inp = document.getElementById('balance-sheet-input');
+  const btn = document.getElementById('btn-balance-sheet-reveal');
+  _balanceSheetMasked = isBalanceHidden();
 
-  if (cur) cur.textContent = fmtFull(state.balance);
-  if (inp) inp.value = state.balance || '';
+  if (cur) cur.textContent = _balanceSheetMasked ? '●●●●●원' : fmtFull(state.balance);
+  if (btn) btn.hidden = !_balanceSheetMasked;
+  if (inp) {
+    inp.value = _balanceSheetMasked ? '' : (state.balance || '');
+    inp.placeholder = _balanceSheetMasked ? '새 잔고 입력' : '수정할 잔고 입력';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  }
 
   openSheet('balance-sheet');
   setTimeout(() => inp?.focus(), 80);
 }
 
 export function submitBalanceSheet() {
-  state.balance = Number(document.getElementById('balance-sheet-input')?.value) || 0;
+  const raw = document.getElementById('balance-sheet-input')?.value ?? '';
+  // 가린 채로 빈칸이면 잔고를 0으로 바꾸지 않는다 (지금 금액을 보지 않았으니)
+  if (_balanceSheetMasked && String(raw).trim() === '' && state.balance) { toast('새 잔고를 적어 주세요'); return; }
+  state.balance = Number(raw) || 0;
 
   save();
   renderModule.renderHome();
@@ -379,7 +407,7 @@ export function saveEntry() {
   const amount = Number(document.getElementById('f-amount').value);
 
   if (!name || !amount) {
-    alert('항목명과 금액을 입력해주세요');
+    toast('항목 이름과 금액을 적어 주세요');
     return;
   }
 
@@ -1225,7 +1253,7 @@ export function importData(e) {
       renderModule.renderAll();
       showBadge('가져오기 완료');
     } catch (err) {
-      alert('파일 형식 오류');
+      toast('파일 형식이 맞지 않아요. 백업 파일인지 확인해 주세요');
     }
   };
 
@@ -1535,8 +1563,8 @@ export function saveAsset() {
   const purpose = document.getElementById('asset-purpose')?.value || '자유';
   const memo    = document.getElementById('asset-memo')?.value.trim() || '';
 
-  if (!name)   { alert('자산명을 입력하세요'); return; }
-  if (!amount) { alert('금액을 입력하세요'); return; }
+  if (!name)   { toast('자산 이름을 적어 주세요'); return; }
+  if (!amount) { toast('금액을 적어 주세요'); return; }
 
   if (!state.assets) state.assets = [];
 
@@ -1645,7 +1673,7 @@ export function openGoalJoinSheet() {
 
 export async function joinGoalByCode() {
   const code = document.getElementById('goal-join-code-input')?.value.trim().toUpperCase();
-  if (!code || code.length < 6) { alert('6자리 초대 코드를 입력하세요'); return; }
+  if (!code || code.length < 6) { toast('6자리 초대 코드를 적어 주세요'); return; }
 
   // 1) 내 로컬 목표에서 먼저 검색
   const localMatch = (state.goals || []).find(g => g.sharedCode === code);
@@ -1658,7 +1686,7 @@ export async function joinGoalByCode() {
   try {
     const sharedData = await fetchSharedGoalByCode(code);
     if (!sharedData) {
-      alert('해당 코드를 찾을 수 없습니다.\n코드를 다시 확인해주세요.');
+      toast('이 코드로 찾은 목표가 없어요. 코드를 다시 확인해 주세요');
       return;
     }
 
@@ -1742,8 +1770,8 @@ export function saveCard() {
   const color  = document.getElementById('cf-color').value;
   const payDay = parseInt(document.getElementById('cf-payday').value, 10) || 1;
 
-  if (!name) { alert('카드명을 입력해주세요'); return; }
-  if (payDay < 1 || payDay > 31) { alert('결제일은 1~31일 사이여야 합니다'); return; }
+  if (!name) { toast('카드 이름을 적어 주세요'); return; }
+  if (payDay < 1 || payDay > 31) { toast('결제일은 1일에서 31일 사이로 적어 주세요'); return; }
 
   if (!state.cards) {
     state.cards = [];
@@ -1771,15 +1799,29 @@ export function saveCard() {
 }
 
 export function deleteCard(id) {
-  if (!confirm('카드를 삭제하면 해당 카드의 변동 지출 데이터도 사라집니다.\n계속할까요?')) return;
   if (!state.cards) state.cards = [];
-  state.cards = state.cards.filter(c => c.id !== id);
-  // 해당 카드 데이터도 정리
-  for (const ym of Object.keys(state.cardData)) {
-    delete state.cardData[ym][id];
+  const { list, removed } = removeWhere(state.cards, c => c.id === id);
+  if (!removed.length) return;
+  state.cards = list;
+  // 해당 카드 데이터도 정리 (되돌릴 수 있게 따로 둔다)
+  const kept = {};
+  for (const ym of Object.keys(state.cardData || {})) {
+    if (state.cardData[ym] && id in state.cardData[ym]) {
+      kept[ym] = state.cardData[ym][id];
+      delete state.cardData[ym][id];
+    }
   }
   save();
   renderModule.renderCards();
+  showUndo('카드를 지웠어요', () => {
+    state.cards = restoreRemoved(state.cards, removed, (a, b) => a.id === b.id);
+    for (const [ym, v] of Object.entries(kept)) {
+      if (!state.cardData[ym]) state.cardData[ym] = {};
+      state.cardData[ym][id] = v;
+    }
+    save();
+    renderModule.renderCards();
+  });
 }
 
 // ════════════════════════════════════════════════════════
@@ -1810,7 +1852,7 @@ export function hideWishForm() {
 export function saveWishItem() {
   const name = document.getElementById('wf-name').value.trim();
   const price = Number(document.getElementById('wf-price').value) || 0;
-  if (!name) { alert('아이템명을 입력해주세요'); return; }
+  if (!name) { toast('아이템 이름을 적어 주세요'); return; }
 
   const item = {
     id: _editWishId || uid(),
@@ -1889,7 +1931,7 @@ export function hideWatchlistForm() {
 
 export async function saveWatchlistItem() {
   const symbol = document.getElementById('wl-symbol').value.trim().toUpperCase();
-  if (!symbol) { alert('종목코드를 입력해주세요'); return; }
+  if (!symbol) { toast('종목 코드를 적어 주세요'); return; }
 
   const isHolding = document.querySelector('.fin-form-type-btn.active')?.dataset?.wltype === 'holding';
   const item = {
@@ -1912,7 +1954,7 @@ export async function saveWatchlistItem() {
     state.watchlist = state.watchlist.map(w => w.symbol === _editWatchSymbol ? item : w);
   } else {
     if (state.watchlist.some(w => w.symbol === symbol)) {
-      alert('이미 추가된 종목입니다');
+      toast('이미 추가한 종목이에요');
       return;
     }
     state.watchlist.push(item);
@@ -1937,7 +1979,7 @@ export async function createHouseholdUI() {
     const { geminiKey: _g, ...shared } = state as typeof state & { alphaVantageKey?: string };
     delete (shared as Record<string, unknown>).alphaVantageKey;
     const code = await createHousehold(shared);
-    if (!code) { alert('가계 생성에 실패했어요. 다시 시도해주세요.'); return; }
+    if (!code) { toast('가계를 만들지 못했어요. 다시 해 주세요'); return; }
     showBadge(`공유 코드: ${code}`);
     await renderModule.renderHouseholdSection();
   } finally {
@@ -1948,12 +1990,12 @@ export async function createHouseholdUI() {
 export async function joinHouseholdUI() {
   const input = document.getElementById('household-join-code');
   const code = input?.value.trim().toUpperCase();
-  if (!code || code.length !== 6) { alert('6자리 코드를 입력해주세요'); return; }
+  if (!code || code.length !== 6) { toast('6자리 코드를 적어 주세요'); return; }
   const btn = document.getElementById('btn-join-household');
   if (btn) { btn.disabled = true; btn.textContent = '참여 중...'; }
   try {
     const data = await joinHousehold(code);
-    if (data === null) { alert('코드를 찾을 수 없어요. 다시 확인해주세요.'); return; }
+    if (data === null) { toast('이 코드로 찾은 가계가 없어요. 다시 확인해 주세요'); return; }
     if (Object.keys(data).length > 0) {
       Object.assign(state, data);
       renderModule.renderAll();
@@ -1967,7 +2009,7 @@ export async function joinHouseholdUI() {
 
 export async function leaveHouseholdUI() {
   const code = getCurrentHouseholdCode();
-  if (!confirm(`공유 모드(${code})를 종료할까요? 내 개인 데이터로 돌아갑니다.`)) return;
+  if (!(await confirmDialog({ title: `공유 모드(${code})를 끝낼까요?`, body: '내 개인 데이터로 돌아가요.', ok: '끝내기' }))) return;
   await leaveHousehold();
   showBadge('공유 모드 종료됨');
   await renderModule.renderHouseholdSection();
@@ -2062,7 +2104,10 @@ function _hideOcrOverlay() {
 export async function handleReceiptOCR(file) {
   if (!file) return;
   const { analyzeReceipt, hasGeminiKey } = await import('./ai');
-  if (!hasGeminiKey()) { alert('영수증 분석을 사용하려면 Gemini API 키가 필요합니다.\n설정 탭에서 키를 등록해주세요.'); return; }
+  if (!hasGeminiKey()) {
+    await confirmDialog({ title: 'Gemini API 키가 필요해요', body: '영수증을 읽으려면 설정에서 키를 먼저 넣어 주세요.', cancel: null });
+    return;
+  }
 
   const btn = document.getElementById('btn-receipt-ocr');
   const origText = btn?.innerHTML || '';

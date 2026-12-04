@@ -332,6 +332,8 @@ body[data-theme] .sync-badge {
 }
 body[data-theme] .sync-badge.visible { opacity: 1; transform: translate(-50%, 0); }
 body[data-theme] .sync-badge.has-action { padding: 6px 6px 6px 18px; }
+/* 다 끝냈을 때처럼 축하하는 알림 (건강 운동 완료 등) */
+body[data-theme] .sync-badge.good { background: var(--c-pos); color: var(--c-on-accent, #fff); }
 .sync-badge .toast-msg { flex: 1; min-width: 0; }
 .sync-badge .toast-act {
   flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; cursor: pointer;
@@ -1250,9 +1252,6 @@ body.bal-hidden .hero-stat-val.amt::after { content: '●●●'; font-size: 15p
 .fx-foot:empty { display: none; }
 .fx-foot .fx-btn.primary { margin-left: auto; }
 .fx-more { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--accent2); padding: 6px 0; cursor: pointer; }
-.fx-toast { position: fixed; left: 50%; bottom: calc(136px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); width: min(440px, calc(100% - 32px)); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 10px 10px 16px; border-radius: 14px; background: var(--c-text); color: var(--c-bg); font-size: 13.5px; box-shadow: 0 8px 24px rgba(0,0,0,.2); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 2001; }
-.fx-toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-.fx-toast button { border: 0; background: none; color: inherit; font: inherit; font-weight: 800; padding: 6px 8px; cursor: pointer; white-space: nowrap; text-decoration: underline; }
 .entry-got { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; background: color-mix(in srgb, var(--green2) 13%, transparent); color: var(--green2); white-space: nowrap; }
 
 /* ── 월간 결산 공유 ───────────────────────── */
