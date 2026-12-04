@@ -167,7 +167,7 @@ function renderAccuracy() {
   const how = `
     <ol class="fca-how">
       <li><b>정해진 돈</b> 월급, 월세, 구독, 카드값처럼 고정 항목에 넣은 돈은 그 날짜에 그 금액 그대로 넣어요.</li>
-      <li><b>생활비</b> 지난 6개월 가계부에서 고정 항목을 뺀 지출로 하루 평균을 구해요. 달마다 합계의 중앙값을 써서 한 번 크게 쓴 달에 덜 흔들려요. 주말에 더 쓰는 것처럼 요일별 차이도 반영해요.</li>
+      <li><b>생활비</b> 지난 6개월 가계부에서 고정 항목을 뺀 지출로 하루 평균을 구해요. 달마다 합계의 중앙값을 써서 한 번 크게 쓴 달에 덜 흔들려요. 주말에 더 쓰는 것처럼 요일별 차이도 반영해요. 최근 6주 씀씀이가 그 전과 뚜렷이 달라지면 바뀐 수준을 따라가요.</li>
       <li><b>범위와 확률</b> 지난 기록의 하루하루를 같은 요일끼리 무작위로 다시 뽑아 앞날을 400번 굴려 봐요. 그중 가운데 80%가 차트의 띠이고, 위험 기준선 아래로 간 비율이 위험 확률이에요.</li>
     </ol>`;
   let body;
@@ -363,6 +363,10 @@ function _renderEstimateNote(model, fc, sim) {
     return;
   }
   let html = `<div class="fc-est-row"><span>지난 ${model.months}개월 가계부를 보고 생활비 하루 약 <b>${fmtShort(Math.round(model.daily))}</b>을 함께 뺐어요</span>${btn('빼고 보기')}</div>`;
+  if (model.shift && Math.abs(model.shift) >= 0.1) {
+    const up = model.shift > 0;
+    html += `<p class="fc-shift">최근 6주 생활비가 그 전보다 <b>${Math.round(Math.abs(model.shift) * 100)}% ${up ? '늘었어요' : '줄었어요'}</b>. 바뀐 수준으로 예측했어요.</p>`;
+  }
   if (sim) {
     const last = fc[fc.length - 1];
     const lo = sim.p10[sim.p10.length - 1], hi = sim.p90[sim.p90.length - 1];

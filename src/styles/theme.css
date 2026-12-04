@@ -1148,3 +1148,5 @@ body.bal-hidden #balance-hidden-mask { display: flex !important; }
 .fca-details summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--c-accent-text); padding: 4px 0; }
 .fca-how { margin: 8px 0 8px 18px; padding: 0; display: grid; gap: 8px; font-size: 13px; color: var(--c-text2); line-height: 1.6; }
 .fca-how b { display: block; color: var(--c-text); }
+.fc-shift { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--c-surface2); font-size: 13px; color: var(--c-text2); line-height: 1.5; }
+.fc-shift b { color: var(--c-text); }

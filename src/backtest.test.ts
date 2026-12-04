@@ -27,10 +27,13 @@ describe('backtestSpend', () => {
   });
 
   it('only uses records before each cutoff', () => {
-    // 최근 두 달만 두 배로 쓰면, 가장 최근 창의 예측은 그 전 수준이라 크게 빗나간다
+    // 10/5부터 두 배로 쓴다. 10/5에 한 예측은 그 뒤를 몰라 크게 빗나가고,
+    // 한 달 뒤 예측은 바뀐 수준을 따라가 오차가 줄어든다
     const bt = backtestSpend(ledger((d) => (d >= new Date(2026, 9, 5) ? 40000 : 20000)), [], [], today)!;
-    const first = bt.windows[0];
-    expect(first.error).toBeLessThan(-0.2);
+    const [later, atShift] = bt.windows;
+    expect(atShift.from).toBe('2026-10-05');
+    expect(atShift.error).toBeLessThan(-0.3);
+    expect(Math.abs(later.error)).toBeLessThan(Math.abs(atShift.error));
   });
 
   it('needs enough history', () => {
