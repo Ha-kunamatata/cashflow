@@ -10,6 +10,8 @@ import { isBalanceHidden, setBalanceHidden } from './balanceMask';
 import { initHealth, onHealthLogin, onHealthLogout, quickWater, openWeightEntry } from './health';
 import { initGrowth, onGrowthLogin, onGrowthLogout } from './growth';
 import { initSpaces, restoreSpace } from './space';
+import { initHub } from './hubPage';
+import { launchView } from './hub';
 import { initLock } from './lock';
 import { decideOnboard, setOnboard } from './onboard';
 import { initLockSettings } from './lockSettings';
@@ -662,13 +664,25 @@ let _shellShown = false;
 
 // 홈 화면 바로가기(manifest shortcuts)로 들어온 경우 한 번만 실행
 let _launchActionDone = false;
+/**
+ * 바로가기(?action=)로 들어왔으면 그 동작 이름. 처음 읽을 때 주소에서 지워 두어
+ * (허브 기록이 쌓이기 전에) 뒤로가기로 허브에 돌아와도 같은 동작이 다시 돌지 않게 한다.
+ */
+let _launchActionName: string | null | undefined;
+function _launchAction(): string | null {
+  if (_launchActionName !== undefined) return _launchActionName;
+  _launchActionName = null;
+  try { _launchActionName = new URLSearchParams(location.search).get('action'); } catch { /* 무시 */ }
+  if (_launchActionName) {
+    try { history.replaceState(history.state, '', location.pathname); } catch { /* 무시 */ }
+  }
+  return _launchActionName;
+}
 function _runLaunchAction() {
   if (_launchActionDone) return;
   _launchActionDone = true;
-  let action = null;
-  try { action = new URLSearchParams(location.search).get('action'); } catch { /* 무시 */ }
+  const action = _launchAction();
   if (!action) return;
-  try { history.replaceState(null, '', location.pathname); } catch { /* 무시 */ }
   setTimeout(() => {
     if (action === 'add-expense') openLedgerItemForm(dateKey(new Date()), null);
     else if (action === 'import') openImportSheet('file');
@@ -718,6 +732,7 @@ initLockSettings();
 
 // 건강, 성장 공간 이벤트 바인딩 (로그인 전 1회)
 initSpaces();
+initHub();
 initHealth();
 initGrowth();
 
@@ -738,7 +753,7 @@ initGrowth();
     applyTheme();
     onHealthLogin(cachedUid);
     onGrowthLogin(cachedUid);
-    restoreSpace();
+    restoreSpace(launchView(_launchAction()));
     renderAll();
     _showAppShell();
     _runLaunchAction();
@@ -754,7 +769,7 @@ initAuth(
     _showAppShell();
     onHealthLogin(user.uid);
     onGrowthLogin(user.uid);
-    restoreSpace();
+    restoreSpace(launchView(_launchAction()));
     _runLaunchAction();
 
     // 아바타
@@ -895,10 +910,7 @@ document.getElementById('btn-google-login')?.addEventListener('click', signInWit
 document.getElementById('btn-open-profile')?.addEventListener('click', openProfileSheet);
 document.getElementById('btn-open-balance')?.addEventListener('click', openBalanceSheet);
 document.getElementById('btn-open-settings-page')?.addEventListener('click', () => navigate('settings'));
-document.getElementById('btn-topbar-home')?.addEventListener('click', () => {
-  const homeBtn = document.querySelector('.nav-btn[data-page="home"]');
-  navigate('home', homeBtn);
-});
+// 탑바의 잘살자(btn-topbar-home)는 허브로 올라간다: space.ts initSpaces
 
 // role="button"인 비-<button> 요소(예: 탑바 로고/프로필 영역)를 Enter/Space로도
 // 활성화할 수 있게 함 — 네이티브 <button>과 달리 div는 키보드 활성화가 되지 않음

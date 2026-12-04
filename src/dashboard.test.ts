@@ -165,17 +165,28 @@ describe('masked balance', () => {
   });
 
   it('hides the money card number but keeps the savings rate', () => {
-    const input: DB.MoneyCardInput = { hasData: true, income: 3_000_000, expense: 1_800_000, savingsRate: 40, daily: [0, 1, 2], hidden: true };
+    const input: DB.MoneyCardInput = { hasData: true, income: 3_000_000, expense: 1_800_000, savingsRate: 40, daily: [0, 1, 2], todayExpense: 12_000, todayCount: 2, hidden: true };
     const c = DB.moneyCard(input);
     expect(c.value).toBe('●●●');
     expect(c.unit).toBe('');
     expect(c.sub).toBe('저축률 40%');
     const shown = DB.moneyCard({ ...input, hidden: false });
     expect(`${shown.value}${shown.unit}`).toBe('120만원');
+    // 숨김이면 오늘 쓴 돈 대신 건수만
+    expect(c.fact).toBe('오늘 2건 적었어요');
+    expect(shown.fact).toBe('오늘 1.2만원 썼어요');
+  });
+
+  it('picks the money door fact: setup progress first, then today', () => {
+    const base: DB.MoneyCardInput = { hasData: true, income: 0, expense: 0, savingsRate: null, daily: [], todayExpense: 0, todayCount: 0, hidden: false };
+    expect(DB.moneyFact(base)).toBe('오늘은 아직 안 적었어요');
+    expect(DB.moneyFact({ ...base, todayCount: 1 })).toBe('오늘은 무지출이에요');
+    expect(DB.moneyFact({ ...base, setup: { done: 2, total: 5 } })).toBe('시작하기 2/5 했어요');
+    expect(DB.moneyFact({ ...base, setup: { done: 5, total: 5 }, todayCount: 1, todayExpense: 5000 })).toBe('오늘 5,000원 썼어요');
   });
 
   it('shows spending when there is no income', () => {
-    const c = DB.moneyCard({ hasData: true, income: 0, expense: 230_000, savingsRate: null, daily: [], hidden: false });
+    const c = DB.moneyCard({ hasData: true, income: 0, expense: 230_000, savingsRate: null, daily: [], todayExpense: 0, todayCount: 0, hidden: false });
     expect(c.label).toBe('이달 지출');
     expect(c.value).toBe('23만');
   });
@@ -185,9 +196,10 @@ describe('space cards', () => {
   it('turns into a start hint without data', () => {
     expect(DB.growthCard(emptyGrowth(), today).state).toBe('empty');
     expect(DB.healthCard(emptyHealth(), today).state).toBe('empty');
-    const m = DB.moneyCard({ hasData: false, income: 0, expense: 0, savingsRate: null, daily: [], hidden: true });
+    const m = DB.moneyCard({ hasData: false, income: 0, expense: 0, savingsRate: null, daily: [], todayExpense: 0, todayCount: 0, hidden: true });
     expect(m.state).toBe('empty');
-    expect(m.action).toBe('m:ledger');
+    // 빈 자금 문은 시작하기 체크리스트가 있는 자금 오늘로
+    expect(m.action).toBe('m:home');
   });
 
   it('compares this week of study with the same days last week', () => {
@@ -201,7 +213,33 @@ describe('space cards', () => {
     expect(`${c.value}${c.unit}`).toBe('2.5시간');
     expect(c.sub).toBe('지난주보다 1시간 30분 더');
     expect(c.spark).toHaveLength(14);
-    expect(c.action).toBe('g:stats');
+    // 문은 그 공간의 오늘로 들어간다
+    expect(c.action).toBe('g:today');
+    expect(c.fact).toBe('오늘 1시간 했어요');
+  });
+
+  it('shows the nearest exam D-day as the growth fact', () => {
+    const g = emptyGrowth();
+    study(g, today, 30);
+    const exam = (id: string, name: string, date: string): Goal => ({ id, kind: 'exam', name, subjectId: null, date, targetHours: null, createdOn: '2026-10-01', status: 'active', closedOn: null, steps: [] } as unknown as Goal);
+    g.goals.push(exam('a', '토익', '2027-01-20'), exam('b', '정보처리기사', '2026-12-14'));
+    expect(DB.growthFact(g, today)).toBe('정보처리기사 D-10');
+    g.goals[1].date = today;
+    expect(DB.growthFact(g, today)).toBe('정보처리기사 D-day');
+  });
+
+  it('shows today\'s workout progress as the health fact', () => {
+    const h = healthWith((x) => {
+      x.exercises.push({ id: 'e1', name: '스쿼트', target: 30, unit: '회', days: [5], createdOn: '2026-11-01', archivedOn: null });
+      x.exercises.push({ id: 'e2', name: '플랭크', target: 3, unit: '분', days: [5], createdOn: '2026-11-01', archivedOn: null });
+      x.logs[today] = { e1: { done: true } };
+    });
+    expect(DB.healthFact(h, today)).toBe('오늘 운동 1/2개 했어요');
+    h.logs[today].e2 = { done: true };
+    expect(DB.healthFact(h, today)).toBe('오늘 운동을 다 했어요');
+    const water = healthWith((x) => { x.water[today] = 4; });
+    expect(DB.healthFact(water, today)).toBe('오늘 물 4잔 마셨어요');
+    expect(DB.healthFact(emptyHealth(), today)).toBe('');
   });
 
   it('uses the 7-day weight average, or workout days without recent weights', () => {
@@ -214,6 +252,7 @@ describe('space cards', () => {
     expect(c.value).toBe('72.5');
     expect(c.sub).toBe('지난주보다 −0.6kg');
     expect(c.spark).toEqual([73, 73.2, 72.6, 72.4]);
+    expect(c.action).toBe('h:today');
 
     const w = healthWith((x) => {
       x.weights['2026-10-01'] = 70;

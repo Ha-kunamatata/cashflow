@@ -162,6 +162,14 @@ export function showBadge(text: string): void {
 // 앱을 닫는 대신 가장 위의 시트를 닫게 한다.
 const _sheetStack: string[] = [];
 let _ignoreNextPop = false;
+/** 닫기 버튼으로 시트를 닫으며 되감은 기록이 끝난 뒤 할 일 */
+let _afterIgnoredPop: (() => void) | null = null;
+/** 열린 시트가 없을 때의 뒤로가기 (허브와 공간 사이 이동, space.ts) */
+let _plainBack: (() => void) | null = null;
+
+export function onPlainBack(fn: () => void): void {
+  _plainBack = fn;
+}
 
 function _unlockScrollIfIdle(): void {
   const stillOpen =
@@ -183,9 +191,15 @@ export function openSheet(id: string): void {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', () => {
-    if (_ignoreNextPop) { _ignoreNextPop = false; return; }
+    if (_ignoreNextPop) {
+      _ignoreNextPop = false;
+      const then = _afterIgnoredPop;
+      _afterIgnoredPop = null;
+      then?.();
+      return;
+    }
     const top = _sheetStack.pop();
-    if (!top) return;
+    if (!top) { _plainBack?.(); return; }
     document.getElementById(top)?.classList.remove('show');
     _unlockScrollIfIdle();
   });
@@ -194,20 +208,28 @@ if (typeof window !== 'undefined') {
   });
 }
 
-export function closeSheet(id: string): void {
+/**
+ * 시트를 닫는다. then을 주면 남겨 둔 기록을 다 되감은 뒤에 부른다
+ * (곧바로 다른 시트를 열거나 공간으로 들어가도 기록이 꼬이지 않게).
+ */
+export function closeSheet(id: string, then?: () => void): void {
   const el = document.getElementById(id);
-  if (!el) return;
+  if (!el) { then?.(); return; }
   el.classList.remove('show');
+  let waiting = false;
   const i = _sheetStack.lastIndexOf(id);
   if (i >= 0) {
     _sheetStack.splice(i, 1);
     // 화면의 닫기 버튼으로 닫았으면 남겨 둔 기록도 지운다
     if (history.state && (history.state as { sheet?: string }).sheet === id) {
       _ignoreNextPop = true;
+      _afterIgnoredPop = then || null;
+      waiting = !!then;
       history.back();
     }
   }
   _unlockScrollIfIdle();
+  if (then && !waiting) then();
 }
 
 export function closeSheetOutside(e: Event, id: string): void {

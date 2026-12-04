@@ -351,10 +351,10 @@ async function onShareClick(e) {
   }
 }
 
-// ── 홈 카드 ──────────────────────────────────────────────
+// ── 허브 카드 ────────────────────────────────────────────
 
 /**
- * 홈의 결산 카드. 일요일 저녁부터 월요일까지는 "이번 주 돌아보기",
+ * 잘살자 홈(허브)의 결산 카드. 일요일 저녁부터 월요일까지는 "이번 주 돌아보기",
  * 매달 1~3일은 "N월 결산", 그 밖에는 작은 "결산 보기" 링크.
  */
 export function homeReviewEntry(now = new Date()) {
@@ -372,7 +372,7 @@ export function homeReviewEntry(now = new Date()) {
 }
 
 export function renderHomeReviewEntry() {
-  const el = document.getElementById('home-review-entry');
+  const el = document.getElementById('hub-review-entry');
   if (!el) return;
   const e = homeReviewEntry();
   if (e.mode === 'link') {

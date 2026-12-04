@@ -1,16 +1,29 @@
 // ════════════════════════════════════════════════════════
-// space.ts — 자금, 건강, 성장 공간 전환
+// space.ts — 잘살자 홈(허브)과 그 아래 세 공간(智金體) 사이의 이동
+//  허브는 맨 위 화면이고, 자금, 건강, 성장은 그 아래 나란한 공간이다.
 //  자금은 기존 페이지와 하단 탭을 쓰고, 건강과 성장은 각자 페이지 하나와 하단 탭을 가진다.
+//  허브에서 공간으로 들어갈 때 기록을 하나 남겨, 뒤로가기가 허브로 올라오게 한다.
 // ════════════════════════════════════════════════════════
 import './styles/spaces.css';
+import { backTarget, type View } from './hub';
+import { onPlainBack } from './utils';
 
 export type Space = 'money' | 'health' | 'growth';
-const KEY = 'lifemgr_space';
 const ALT: Exclude<Space, 'money'>[] = ['health', 'growth'];
+const HUB_PAGE = 'page-hub';
+/** 예전에는 마지막 공간을 기억해 그리로 열었다. 이제는 늘 허브에서 시작하므로 지운다 */
+const OLD_KEY = 'lifemgr_space';
 
 interface SpaceDef { page: string; nav: string; enter: () => void }
 const defs: Partial<Record<Space, SpaceDef>> = {};
 let loggedIn = false;
+/** 허브가 보이는 중 */
+let atHub = false;
+/** 허브에서 지금 화면으로 바로 들어왔나 (공간 안에서 탭을 옮기면 false) */
+let fromHub = false;
+/** 머리의 잘살자를 눌러 기록을 되감는 중: 그 popstate는 무조건 허브로 */
+let forceHub = false;
+let hubHooks: { enter: (from: Space | null) => void } | null = null;
 
 const $ = (id: string) => document.getElementById(id);
 
@@ -18,13 +31,23 @@ export function registerSpace(space: Exclude<Space, 'money'>, def: SpaceDef) {
   defs[space] = def;
 }
 
+/** 허브 화면(hubPage.ts)이 들어올 때마다 다시 그리도록 등록한다 */
+export function registerHub(hooks: { enter: (from: Space | null) => void }) {
+  hubHooks = hooks;
+}
+
 export function currentSpace(): Space {
   return ALT.find((s) => document.body.classList.contains(`space-${s}`)) || 'money';
 }
 
+export function currentView(): View {
+  return atHub ? 'hub' : currentSpace();
+}
+
 function applySpaceUI(space: Space) {
-  for (const s of ALT) document.body.classList.toggle(`space-${s}`, space === s);
-  document.body.classList.toggle('space-alt', space !== 'money');
+  for (const s of ALT) document.body.classList.toggle(`space-${s}`, !atHub && space === s);
+  document.body.classList.toggle('space-alt', !atHub && space !== 'money');
+  document.body.classList.toggle('at-hub', atHub);
   document.querySelectorAll<HTMLElement>('[data-space]').forEach((b) => {
     const on = b.dataset.space === space;
     b.classList.toggle('on', on);
@@ -32,12 +55,31 @@ function applySpaceUI(space: Space) {
   });
   for (const s of ALT) {
     const nav = defs[s] && $(defs[s]!.nav);
-    if (nav) nav.style.display = loggedIn && space === s ? 'flex' : 'none';
+    if (nav) nav.style.display = loggedIn && !atHub && space === s ? 'flex' : 'none';
   }
 }
 
+/** 공간으로 들어갈 때 기록을 하나 남긴다 (이미 있으면 그대로) */
+function pushSpaceEntry() {
+  try {
+    const st = history.state as { jl?: string } | null;
+    if (st?.jl !== 'space') history.pushState({ jl: 'space' }, '');
+  } catch { /* 기록 불가 환경 */ }
+}
+
+/** 허브를 떠나 공간으로: 허브 페이지를 감추고 뒤로가기 기록을 남긴다 */
+function leaveHub() {
+  if (!atHub) return;
+  atHub = false;
+  fromHub = true;
+  $(HUB_PAGE)?.classList.remove('active');
+  document.body.classList.remove('at-hub');
+  pushSpaceEntry();
+}
+
+/** 옆 공간으로 (智金體 전환 버튼). 허브에서 불리면 그 공간으로 들어간다 */
 export function setSpace(space: Space) {
-  try { localStorage.setItem(KEY, space); } catch { /* 저장 불가 */ }
+  leaveHub();
   applySpaceUI(space);
   if (space !== 'money' && defs[space]) {
     document.querySelectorAll('.page').forEach((p) => p.classList.remove('active', 'nav-right', 'nav-left'));
@@ -45,31 +87,93 @@ export function setSpace(space: Space) {
     defs[space]!.enter();
   } else {
     for (const s of ALT) if (defs[s]) $(defs[s]!.page)?.classList.remove('active');
-    // 자금 공간에서 마지막으로 보던 탭(없으면 홈)으로 복귀
+    // 자금 공간에서 마지막으로 보던 탭(없으면 오늘)으로 복귀
     const btn = (document.querySelector('#bottom-nav .nav-btn.active') || document.querySelector('#bottom-nav .nav-btn[data-page="home"]')) as HTMLElement | null;
     btn?.click();
   }
 }
 
-/** 자금 화면으로 이동하는 내비게이션이 일어나면 다른 공간을 빠져나온다 (ui.ts navigate에서 호출) */
+/** 허브의 자금 문: 자금의 오늘 탭으로 */
+export function enterMoney() {
+  leaveHub();
+  for (const s of ALT) if (defs[s]) $(defs[s]!.page)?.classList.remove('active');
+  applySpaceUI('money');
+  document.querySelector<HTMLElement>('#bottom-nav .nav-btn[data-page="home"]')?.click();
+}
+
+/** 자금 화면으로 이동하는 내비게이션이 일어나면 허브나 다른 공간을 빠져나온다 (ui.ts navigate에서 호출) */
 export function exitAltSpace() {
-  if (currentSpace() === 'money') return;
-  try { localStorage.setItem(KEY, 'money'); } catch { /* 저장 불가 */ }
+  leaveHub();
+  if (currentSpace() === 'money') { applySpaceUI('money'); return; }
   for (const s of ALT) if (defs[s]) $(defs[s]!.page)?.classList.remove('active');
   applySpaceUI('money');
 }
 
-/** 로그인 직후: 지난번에 보던 공간으로 */
-export function restoreSpace() {
+/** 허브를 보여 준다 (기록은 건드리지 않는다) */
+function showHub() {
+  const from = atHub ? null : currentSpace();
+  atHub = true;
+  fromHub = false;
+  document.querySelectorAll('.page').forEach((p) => p.classList.remove('active', 'nav-right', 'nav-left'));
+  $(HUB_PAGE)?.classList.add('active');
+  applySpaceUI('money');
+  hubHooks?.enter(from);
+  window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+}
+
+/** 머리의 잘살자: 어느 공간에서든 허브로 올라간다 */
+export function goHub() {
+  if (atHub || !loggedIn) return;
+  const st = history.state as { jl?: string } | null;
+  if (st?.jl === 'space') {
+    // 공간에 들어올 때 남긴 기록을 되감아, 허브에서 한 번 더 뒤로가면 앱을 나가게 한다
+    forceHub = true;
+    history.back();
+  } else showHub();
+}
+
+/** 공간의 첫 탭(오늘)에 있나 */
+function atSpaceRoot(): boolean {
+  const space = currentSpace();
+  if (space === 'money') return !!$('page-home')?.classList.contains('active');
+  const nav = defs[space] && $(defs[space]!.nav);
+  return !!nav?.querySelector('.nav-btn')?.classList.contains('active');
+}
+
+/** 공간의 첫 탭으로 */
+function goSpaceRoot() {
+  const space = currentSpace();
+  const sel = space === 'money' ? '#bottom-nav .nav-btn[data-page="home"]' : `#${defs[space]?.nav} .nav-btn`;
+  document.querySelector<HTMLElement>(sel)?.click();
+}
+
+/** 열린 시트가 없을 때의 뒤로가기 (utils.ts의 popstate가 부른다) */
+function handleBack() {
+  if (!loggedIn) return;
+  if (forceHub) { forceHub = false; showHub(); return; }
+  const to = backTarget({ view: currentView(), atRoot: atSpaceRoot(), fromHub });
+  if (to === 'hub') showHub();
+  else if (to === 'root') {
+    goSpaceRoot();
+    fromHub = false;
+    pushSpaceEntry();
+  }
+}
+
+/** 로그인 직후 한 번: 허브(또는 바로가기, 알림이 가리키는 공간)에서 시작 */
+export function restoreSpace(view: View = 'hub') {
+  if (loggedIn) return;
   loggedIn = true;
-  let saved: Space = 'money';
-  try { saved = (localStorage.getItem(KEY) as Space) || 'money'; } catch { /* 저장 불가 */ }
-  if (saved !== 'money' && defs[saved]) setSpace(saved);
-  else applySpaceUI('money');
+  try { localStorage.removeItem(OLD_KEY); } catch { /* 저장 불가 */ }
+  showHub();
+  if (view === 'money') enterMoney();
+  else if (view !== 'hub' && defs[view]) setSpace(view);
 }
 
 export function resetSpaces() {
   loggedIn = false;
+  atHub = false;
+  fromHub = false;
   for (const s of ALT) {
     document.body.classList.remove(`space-${s}`);
     if (!defs[s]) continue;
@@ -77,7 +181,8 @@ export function resetSpaces() {
     const nav = $(defs[s]!.nav);
     if (nav) nav.style.display = 'none';
   }
-  document.body.classList.remove('space-alt');
+  document.body.classList.remove('space-alt', 'at-hub');
+  $(HUB_PAGE)?.classList.remove('active');
 }
 
 // ───────── 공간에 들어설 때 한 줄 소개 (지금체 智金體) ─────────
@@ -160,11 +265,18 @@ let bound = false;
 export function initSpaces() {
   if (bound) return;
   bound = true;
+  onPlainBack(handleBack);
   document.addEventListener('click', (e) => {
-    const sw = (e.target as HTMLElement).closest<HTMLElement>('.space-switch [data-space]');
+    const t = e.target as HTMLElement;
+    // 사람이 공간 안에서 탭을 옮기면 뒤로가기는 먼저 그 공간의 오늘로 간다
+    // (코드가 누르는 탭 버튼은 세지 않는다: 허브에서 바로 들어온 화면은 뒤로가기로 허브에 올라가야 한다)
+    if (e.isTrusted && t.closest('.bottom-nav .nav-btn, .section-switch [data-goto]')) fromHub = false;
+    if (t.closest('#btn-topbar-home')) { goHub(); return; }
+    const sw = t.closest<HTMLElement>('.space-switch [data-space]');
     if (!sw) return;
     const space = sw.dataset.space as Space;
     const same = space === currentSpace();
+    fromHub = false;
     setSpace(space);
     if (!same) showSpaceIntro(space);
   });

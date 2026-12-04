@@ -212,6 +212,12 @@ body[data-theme="warm"] .balance-amount.danger { color: #F2B8A8; }
 body[data-theme] .balance-insight-text, body[data-theme] #balance-insight { color: var(--c-hero-sub); font-size: 13.5px; }
 body[data-theme] .balance-hidden-mask span, body[data-theme] .balance-mask-dot { background: var(--c-hero-line); }
 body[data-theme] .balance-eye-btn { background: transparent; border: 0; color: var(--c-hero-sub); }
+body[data-theme] .hero-month-stats, body[data-theme] .hero-stats-row {
+  background: transparent; border: 0; box-shadow: none; padding: 0; margin-top: 14px;
+}
+body[data-theme] .hero-stat-lbl { color: var(--c-hero-sub); font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+body[data-theme] .hero-stat-val { font-size: 16px; font-weight: 700; letter-spacing: -.3px; color: var(--c-hero-text); }
+body[data-theme] .hero-stat-val.green, body[data-theme] .hero-stat-val.pos { color: var(--c-hero-pos); }
 body[data-theme] .balance-warning { background: transparent; color: var(--c-warn); border: 0; padding: 8px 0 0; }
 body[data-theme] .balance-card .btn, body[data-theme] .balance-edit-btn, body[data-theme] #btn-open-balance-edit {
   background: transparent; color: var(--c-hero-sub); border: 1px solid var(--c-hero-line); box-shadow: none;
@@ -311,6 +317,8 @@ body[data-theme] .balance-card {
   --green2: var(--c-hero-pos); --red2: var(--c-hero-text); --text: var(--c-hero-text);
   --text2: var(--c-hero-sub); --text3: var(--c-hero-sub); --accent2: var(--c-hero-text);
 }
+body[data-theme] .hero-stat-sep { background: var(--c-hero-line); }
+body[data-theme] .hero-stat-item { text-align: left; }
 body[data-theme] .balance-card-edit-chip {
   display: inline-flex; margin-top: 14px; padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
   background: var(--c-hero-line); color: var(--c-hero-text); border: 0; box-shadow: none;
@@ -343,8 +351,6 @@ body[data-theme] .alert-banner { display: flex; gap: 8px; align-items: flex-star
 .recap-grid b.pos { color: var(--c-pos); }
 .recap-note { font-size: 13.5px; color: var(--c-text2); margin-top: 12px; }
 .recap-note b { color: var(--c-text); }
-
-/* 주간 날짜 띠 */
 
 /* 다가오는 입출금 */
 body[data-theme] .event-row { border-bottom: 1px solid var(--c-line); }
