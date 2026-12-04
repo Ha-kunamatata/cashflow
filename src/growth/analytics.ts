@@ -1,7 +1,7 @@
 // 성장 계산 (순수 함수): 공부 시간, 연속 기록, 시험 대비 달성 확률, 독서 속도
 import * as D from '../health/date';
 import { permutationP } from '../insights';
-import type { Book, Goal, GrowthData, PlanItem } from './model';
+import type { Book, Goal, GrowthData, PlanItem, Routine } from './model';
 import type { LedgerData } from '../types';
 
 /** 하루 공부 시간(분). subjectId를 주면 그 과목만 */
@@ -214,13 +214,43 @@ export function yearBooks(g: GrowthData, today: string): YearBooks {
 
 // ───────── 계획 ─────────
 
-/** 가장 최근에 계획을 세운 날의 못 끝낸 일 */
+/** 가장 최근에 계획을 세운 날의 못 끝낸 일. 반복 할 일은 어차피 다시 나오니 빼고 */
 export function carryOver(g: GrowthData, today: string): { from: string; items: PlanItem[] } | null {
-  const prev = Object.keys(g.plans).filter((d) => d < today && g.plans[d].length).sort().pop();
+  const prev = Object.keys(g.plans).filter((d) => d < today && g.plans[d].some((x) => !x.rid)).sort().pop();
   if (!prev) return null;
-  const todayTexts = new Set((g.plans[today] || []).map((x) => x.text));
-  const items = g.plans[prev].filter((x) => !x.done && !todayTexts.has(x.text));
+  const todayTexts = new Set([...(g.plans[today] || []).map((x) => x.text), ...g.routines.map((r) => r.text)]);
+  const items = g.plans[prev].filter((x) => !x.done && !x.rid && !todayTexts.has(x.text));
   return items.length ? { from: prev, items } : null;
+}
+
+/** 그 요일에 나오는 반복 할 일 */
+export const routinesOn = (g: GrowthData, date: string): Routine[] => g.routines.filter((r) => r.days.includes(D.dow(date)));
+
+/**
+ * 오늘 할 공부: 저장된 할 일에, 아직 손대지 않은 반복 할 일을 덧붙인다.
+ * 덧붙인 항목은 id가 'r:반복id'이고 저장돼 있지 않다 (체크하면 그때 저장).
+ */
+export function todayPlans(g: GrowthData, today: string): PlanItem[] {
+  const saved = g.plans[today] || [];
+  const have = new Set(saved.map((x) => x.rid).filter(Boolean));
+  const virtual = routinesOn(g, today).filter((r) => !have.has(r.id))
+    .map((r) => ({ id: `r:${r.id}`, text: r.text, done: false, subjectId: r.subjectId, rid: r.id }));
+  // 반복 할 일을 먼저, 그 다음 오늘 넣은 일
+  const fromRoutine = [...saved.filter((x) => x.rid), ...virtual].sort((a, b) => g.routines.findIndex((r) => r.id === a.rid) - g.routines.findIndex((r) => r.id === b.rid));
+  return [...fromRoutine, ...saved.filter((x) => !x.rid)];
+}
+
+/** 반복 할 일을 해당 요일마다 연달아 끝낸 횟수. 오늘 아직 안 했으면 어제까지로 센다 */
+export function routineStreak(g: GrowthData, r: Routine, today: string): number {
+  const doneOn = (d: string) => (g.plans[d] || []).some((x) => x.rid === r.id && x.done);
+  let n = 0;
+  let d = doneOn(today) ? today : D.add(today, -1);
+  for (let k = 0; k < 400 && d >= r.createdOn; k++, d = D.add(d, -1)) {
+    if (!r.days.includes(D.dow(d))) continue;
+    if (!doneOn(d)) break;
+    n++;
+  }
+  return n;
 }
 
 // ───────── 통계 ─────────

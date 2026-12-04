@@ -303,3 +303,57 @@ details.hl-card.gr-past summary { padding: 2px 0; }
 .gr-cards .meta { display: flex; align-items: center; font-size: 12px; color: var(--text3); margin-top: 2px; }
 .gr-cards .meta em { font-style: normal; color: var(--gr-text); font-weight: 700; margin-left: .25em; }
 .gr-home-widget .gr-w-due { color: var(--gr-text); font-weight: 700; }
+
+/* 반복 할 일 */
+.gr-plan-form.wrap { flex-wrap: wrap; }
+.gr-plan-opts { display: flex; gap: 6px; flex-basis: 100%; }
+#page-growth .gr-plan-opts select { flex: 1 1 0; width: 0; min-width: 0; max-width: none; }
+.gr-rep { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; flex: none; font-size: 11.5px; font-weight: 700; color: var(--gr-text); white-space: nowrap; }
+.gr-rep .hl-i { width: 12px; height: 12px; }
+.gr-plans li.done .gr-rep { text-decoration: none; }
+
+/* 복습 카드 관리 */
+.gr-mini-seg { margin-bottom: 12px; }
+.gr-cards button.tx { border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.gr-cards li.off .tx b, .gr-cards li.off .tx small { color: var(--text3); }
+.gr-cards .meta em.off { color: var(--text3); }
+.gr-cards li.editing { display: block; }
+.gr-cards li.editing .gr-card-edit { padding: 12px; border-radius: 14px; background: var(--bg3); }
+.gr-card-edit-acts { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gr-card-edit-acts .hl-link.danger { margin-top: 0; }
+#gr-bulk-preview b { color: var(--gr-text); }
+.gr-inline-set { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 14px; font-size: 14px; color: var(--text2); }
+#page-growth .gr-inline-set input { width: 76px; flex: none; min-height: 38px; text-align: right; }
+.gr-inline-set .hl-btn { margin-left: auto; }
+.gr-inline-set + .hl-hint { margin-top: 8px; }
+
+/* 기억 통계 */
+.gr-sub-lbl { font-size: 13px; font-weight: 700; color: var(--text2); margin: 18px 0 8px; }
+.gr-stack { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: var(--bg4); margin: 8px 0 8px; }
+.gr-stack span { display: block; height: 100%; }
+.gr-stack .good, .hl-key.gr-k-good { background: var(--hl-good); }
+.gr-stack .warn, .hl-key.gr-k-warn { background: var(--hl-s2); }
+.gr-stack .bad, .hl-key.gr-k-bad { background: var(--hl-danger); }
+.hl-key.gr-k-fresh { background: color-mix(in srgb, var(--gr) 40%, var(--c-surface, var(--bg2))); }
+.gr-up { height: 110px; }
+.gr-up .stk { display: flex; flex-direction: column; width: 70%; max-width: 30px; min-height: 0; border-radius: 6px 6px 2px 2px; overflow: hidden; }
+.gr-up .stk i { display: block; min-height: 2px; }
+.gr-up .stk .r { background: var(--gr); }
+.gr-up .stk .f { background: color-mix(in srgb, var(--gr) 40%, var(--c-surface, var(--bg2))); }
+.gr-up .l { font-size: 11.5px; }
+.gr-leech { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); }
+.gr-leech li { display: flex; align-items: center; gap: 8px; min-height: 46px; border-top: 1px solid var(--border); font-size: 14px; }
+.gr-leech li:first-child { border-top: 0; }
+.gr-leech .tx { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; }
+.gr-leech .tx b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.gr-leech .hl-btn { flex: none; }
+.gr-leech .n { flex: none; font-size: 12.5px; color: var(--hl-danger); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 시험 준비 페이스 */
+.gr-pace { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.gr-pace-meter { position: relative; overflow: visible; }
+.gr-pace-meter span { max-width: 100%; }
+.gr-pace-meter i { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); opacity: .55; }
+.gr-pace .hl-hint b { color: var(--text); }
+.gr-suggest { display: block; text-align: left; font-size: 13.5px; }
+.gr-suggest .hl-muted { font-weight: 500; margin-left: 4px; }
