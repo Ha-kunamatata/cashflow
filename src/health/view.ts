@@ -448,8 +448,8 @@ function patternsCard(h: HealthData) {
   const ps = Coach.patterns(h).slice(0, 4);
   if (!ps.length) return '';
   return `<section class="hl-card hl-insights hl-patterns"><h2>${icon('link')}나의 패턴</h2>
-    <ul>${ps.map((p) => `<li class="${p.tone || ''}"><span class="ic">${icon(p.icon)}</span><span><b>${esc(p.title)}</b>${esc(p.text)}<em class="hl-conf">${p.strength === '뚜렷' ? '차이가 뚜렷해요' : '그런 경향이 있어요'}, ${p.n}일 기록</em></span></li>`).join('')}</ul>
-    <p class="hl-hint">최근 90일 기록에서 두 묶음을 비교하고, 무작위로 섞어도 나올 만한 차이는 뺐어요. 함께 나타난다는 뜻이지 원인이라는 뜻은 아니에요.</p></section>`;
+    <ul>${ps.map((p) => `<li class="${p.tone || ''}"><span class="ic">${icon(p.icon)}</span><span><b>${esc(p.title)}</b>${esc(p.text)}<em class="hl-conf">${p.strength === '뚜렷' ? '차이가 뚜렷해요' : '그런 경향이 있어요'}, ${esc(p.range)}, ${p.n}일 기록</em></span></li>`).join('')}</ul>
+    <p class="hl-hint">최근 90일 기록에서 두 묶음을 비교하고, 무작위로 섞어도 나올 만한 차이는 뺐어요. 여러 번 비교하면 우연히 걸리는 것도 생겨서 비교 횟수만큼 더 엄격하게 봤어요. 범위는 80% 확률로 실제 차이가 들어가는 구간이에요. 함께 나타난다는 뜻이지 원인이라는 뜻은 아니에요.</p></section>`;
 }
 
 // ---------- 기록 ----------
@@ -633,7 +633,7 @@ export function viewStats(h: HealthData, ui: UIState, link: LinkInsight[] = []) 
     <div class="hl-seg" role="group" aria-label="기간">${seg}</div>
     ${ins.length ? `<section class="hl-card hl-insights"><h2>${icon('bulb')}인사이트</h2><ul>${ins.map((i) => `<li class="${i.tone || ''}"><span class="ic">${icon(i.icon)}</span><span>${esc(i.text)}</span></li>`).join('')}</ul></section>` : ''}
     ${patternsCard(h)}
-    ${link.length ? `<section class="hl-card hl-insights hl-link"><h2>${icon('link')}돈과 건강</h2><ul>${link.map((i) => `<li class="${i.tone || ''}"><span class="ic">${icon(i.icon)}</span><span><b>${esc(i.title)}</b>${esc(i.text)}</span></li>`).join('')}</ul><p class="hl-hint">가계부 기록과 운동, 체중 기록을 함께 보고 계산했어요. 이 화면에만 보이고 가계 공유 상대에게는 보이지 않아요.</p></section>` : ''}
+    ${link.length ? `<section class="hl-card hl-insights hl-moneylink"><h2>${icon('link')}돈과 건강</h2><ul>${link.map((i) => `<li class="${i.tone || ''}"><span class="ic">${icon(i.icon)}</span><span><b>${esc(i.title)}</b>${esc(i.text)}</span></li>`).join('')}</ul><p class="hl-hint">가계부 기록과 운동, 체중 기록을 함께 보고 계산했어요. 이 화면에만 보이고 가계 공유 상대에게는 보이지 않아요.</p></section>` : ''}
     <section class="hl-tiles">
       ${tile('추세 체중', latest ? `${kg(latest.trend)}<small>kg</small>` : '—', latest ? `${latest.date === D.today() ? '오늘' : D.short(latest.date)} 측정 ${kg(latest.w)}kg` : '기록 없음')}
       ${tile('기간 변화', change != null ? `${signed(change)}<small>kg</small>` : '—', change != null ? '추세 체중 기준' : '기록 2개 이상 필요', dirCls(change))}
