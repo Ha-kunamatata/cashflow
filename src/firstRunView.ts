@@ -384,3 +384,10 @@ function onInsightClick(e: Event) {
   else if (act === 'health') openHealth('goals');
   else if (act === 'growth') openStudyTimer();
 }
+
+/** 오늘 60초 시작을 마친 새 계정인지 (허브 맨 위 문구를 첫날에 맞게 바꾼다) */
+export function startedToday(): boolean {
+  if (isDemo()) return false;
+  const rec = readRecord();
+  return !!rec?.done && rec.at === D.today() && !!rec.spaces?.length;
+}

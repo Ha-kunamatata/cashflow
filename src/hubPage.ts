@@ -31,7 +31,7 @@ import { yearReviewBanner } from './money/yearReview';
 import { icon } from './money/icons';
 import type { ForecastDay } from './types';
 import { renderRings, initRings } from './ringsView';
-import { orderDoors, renderFirstInsight } from './firstRunView';
+import { orderDoors, renderFirstInsight, startedToday } from './firstRunView';
 
 const SEAL: Record<DB.SpaceKey, string> = { growth: '智', money: '金', health: '體' };
 const SPACE_NAME: Record<DB.SpaceKey, string> = { growth: '성장', money: '자금', health: '건강' };
@@ -226,11 +226,12 @@ export function renderHub() {
   ];
   const { rows, more } = DB.pickTodos(todos);
   const did = didSomethingToday();
-  const sum = H.summaryLine(todos, did);
+  const fresh = !todos.length && safe(startedToday, false);
+  const sum = fresh ? { text: '잘살자를 시작했어요', tone: 'calm' as const } : H.summaryLine(todos, did);
   const sumEl = $('hub-summary');
   if (sumEl) {
     sumEl.className = `hub-summary tone-${sum.tone}`;
-    const sub = rows.length ? '' : DB.doneState(did).sub;
+    const sub = rows.length ? '' : fresh ? '위 링을 하나씩 채우면서 하루를 기록해 봐요' : DB.doneState(did).sub;
     sumEl.innerHTML = `<span class="hub-dot" aria-hidden="true">${sum.tone === 'done' ? icon('check', 12, 3) : ''}</span><span><b>${escapeHtml(sum.text)}</b>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</span>`;
   }
 
