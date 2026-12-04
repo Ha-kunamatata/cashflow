@@ -478,7 +478,11 @@ function _renderMonthlyRecap() {
         <div><span>저축률</span><b>${savRate}%</b></div>
       </div>
       ${topCat ? `<p class="recap-note">가장 많이 쓴 곳은 <b>${escapeHtml(topCat[0])}</b>, ${fmtShort(topCat[1])}이에요</p>` : ''}
+      <button type="button" class="recap-share" id="btn-share-recap">${icon('upload', 16)}이미지로 공유하기</button>
     </div>`;
+  document.getElementById('btn-share-recap')?.addEventListener('click', () => {
+    void import('./monthShare').then((m) => m.openMonthShare(prevY, prevM));
+  });
   document.getElementById('btn-close-recap')?.addEventListener('click', () => {
     markSeen();
     el.style.display = 'none';
