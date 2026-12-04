@@ -29,6 +29,7 @@ import { renderHomeReviewEntry, openReview } from './money/review';
 import { yearReviewBanner } from './money/yearReview';
 import { icon } from './money/icons';
 import type { ForecastDay } from './types';
+import { renderRings, initRings } from './ringsView';
 
 const SEAL: Record<DB.SpaceKey, string> = { growth: '智', money: '金', health: '體' };
 const SPACE_NAME: Record<DB.SpaceKey, string> = { growth: '성장', money: '자금', health: '건강' };
@@ -211,6 +212,7 @@ export function renderHub() {
   const tk = D.today();
   const dateEl = $('hub-date');
   if (dateEl) dateEl.textContent = H.hubDate(now);
+  try { renderRings(); } catch { /* 링이 없어도 허브는 그린다 */ }
   const g = safe(getGrowth, null);
   const h = safe(getHealth, null);
   const fc = safe(() => buildForecast(3), [] as ForecastDay[]);
@@ -378,6 +380,7 @@ let bound = false;
 export function initHub() {
   if (bound) return;
   bound = true;
+  initRings();
   registerHub({
     enter: (from) => {
       renderHub();
