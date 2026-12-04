@@ -320,7 +320,7 @@ export function renderReport() {
   const headerEl = document.getElementById('report-header-card');
   if (headerEl) {
     headerEl.onclick = (e) => {
-      if (e.target.closest('[data-ms-open]')) void import('./monthShare').then((m) => m.openMonthShare(now.getFullYear(), now.getMonth()));
+      if (e.target.closest('[data-ms-open]')) void import('./review').then((m) => m.openReview({ kind: 'month', year: now.getFullYear(), month: now.getMonth() }));
     };
     const savingsRate = curMonth.income > 0
       ? Math.round(((curMonth.income - curMonth.expense) / curMonth.income) * 100)
@@ -337,7 +337,7 @@ export function renderReport() {
       return `<span style="font-size:11px;color:${col};font-weight:700;margin-left:4px">${arrow}${Math.abs(pct)}%</span>`;
     };
     headerEl.innerHTML = `
-      <div class="report-hdr-top"><div class="report-hdr-title">${now.getFullYear()}년 ${now.getMonth() + 1}월</div><button type="button" class="ms-open" data-ms-open>${icon('upload', 15)}공유</button></div>
+      <div class="report-hdr-top"><div class="report-hdr-title">${now.getFullYear()}년 ${now.getMonth() + 1}월</div><button type="button" class="ms-open" data-ms-open>${icon('chart', 15)}결산</button></div>
       <div class="report-hdr-grid">
         <div class="report-hdr-cell">
           <div class="report-hdr-label">수입</div>

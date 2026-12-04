@@ -18,6 +18,7 @@ import { isBalanceHidden, applyBalanceVisibility } from '../balanceMask';
 import { paceAlerts, unusualPayments } from '../insights';
 import { fixedMatcher } from '../spendModel';
 import { yearReviewBanner } from './yearReview';
+import { renderHomeReviewEntry } from './review';
 import { getLedgerDay, getLedgerMonth, getMonthCashflow } from './ledgerData';
 
 // 주간 요약 카드
@@ -301,6 +302,7 @@ export function renderHome() {
   renderWeekStrip();
   renderHomeBudgetBars();
   _renderMonthlyRecap();
+  try { renderHomeReviewEntry(); } catch { /* 결산 카드는 없어도 홈은 그린다 */ }
 
   // ── 하우스 레벨 & 스트릭 ───────────────────────────────
   renderStreak();
@@ -480,10 +482,10 @@ function _renderMonthlyRecap() {
         <div><span>저축률</span><b>${savRate}%</b></div>
       </div>
       ${topCat ? `<p class="recap-note">가장 많이 쓴 곳은 <b>${escapeHtml(topCat[0])}</b>, ${fmtShort(topCat[1])}이에요</p>` : ''}
-      <button type="button" class="recap-share" id="btn-share-recap">${icon('upload', 16)}이미지로 공유하기</button>
+      <button type="button" class="recap-share" id="btn-share-recap">${icon('chart', 16)}결산 자세히 보기</button>
     </div>`;
   document.getElementById('btn-share-recap')?.addEventListener('click', () => {
-    void import('./monthShare').then((m) => m.openMonthShare(prevY, prevM));
+    void import('./review').then((m) => m.openReview({ kind: 'month', year: prevY, month: prevM }));
   });
   document.getElementById('btn-close-recap')?.addEventListener('click', () => {
     markSeen();
