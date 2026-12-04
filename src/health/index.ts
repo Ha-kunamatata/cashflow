@@ -439,6 +439,15 @@ function onClick(e: Event) {
       break;
     }
     case 'go-today': ui.date = D.today(); render(); break;
+    case 'jump': {
+      // 오늘 요약 줄: 그 카드로 이동. 체중을 아직 안 쟀으면 바로 입력할 수 있게 한다
+      const to = t.dataset.to || '';
+      const card = $(`hl-c-${to}`);
+      if (!card) break;
+      card.scrollIntoView({ block: 'start', behavior: motion() });
+      if (to === 'weight' && data.weights[ui.date] == null) card.querySelector<HTMLInputElement>('input[name="w"]')?.focus({ preventScroll: true });
+      break;
+    }
     case 'open-day': ui.date = t.dataset.date!; setTab('today'); break;
     case 'more-records': ui.recordLimit += 60; render(); break;
     case 'rec-view': ui.recView = t.dataset.v as 'calendar' | 'list'; render(); break;
@@ -483,7 +492,17 @@ function onClick(e: Event) {
       else data.water[ui.date] = next;
       vibrate(8);
       if (before < goal && next >= goal) commit('오늘 물 목표 달성!', { tone: 'good' });
-      else commit();
+      else if (t.classList.contains('hl-qadd')) {
+        // 오늘 요약에서 바로 더한 잔은 카드가 화면 밖이라 되돌리기를 함께 보여 준다
+        const date = ui.date;
+        commit(`물 한 잔 추가했어요 (${next}/${goal}잔)`, {
+          undo: () => {
+            const d = h();
+            if (before) d.water[date] = before; else delete d.water[date];
+            commit('되돌렸어요');
+          },
+        });
+      } else commit();
       break;
     }
     case 'sleep-set':
@@ -680,7 +699,7 @@ function onClick(e: Event) {
       vibrate(10);
       if (ui.tab !== 'exercise') setTab('exercise'); else render();
       toast(`'${r.name}' 시작! 첫 종목은 ${ui.liftMove}예요`);
-      requestAnimationFrame(() => $('hl-lift-card')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
+      focusLiftForm();
       break;
     }
     case 'run-go': goRunItem(Number(t.dataset.i)); break;
@@ -850,6 +869,7 @@ function onSubmit(e: Event) {
         vibrate();
         commit();
       }
+      focusLiftForm();
       break;
     }
     case 'routine': {
@@ -892,12 +912,13 @@ function onSubmit(e: Event) {
   }
 }
 
-/** 세트 입력칸으로 포커스 (키보드가 올라와도 보이게) */
+const motion = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
+/** 세트 저장 버튼이 하단 메뉴와 휴식 바 위로 보이게 (CSS scroll-margin이 그 높이만큼 띄운다) */
 function focusLiftForm() {
   requestAnimationFrame(() => {
-    const form = document.querySelector<HTMLFormElement>('[data-hform="lift-set"]');
-    if (!form) return;
-    form.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const btn = document.querySelector<HTMLElement>('[data-hform="lift-set"] button[type="submit"]');
+    btn?.scrollIntoView({ block: 'nearest', behavior: motion() });
   });
 }
 
