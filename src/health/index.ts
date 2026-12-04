@@ -6,9 +6,10 @@
 import './health.css';
 import * as D from './date';
 import * as A from './analytics';
-import { normalizeHealth, emptyHealth, uid as newId } from './model';
+import * as L from './lifts';
+import { normalizeHealth, emptyHealth, uid as newId, cleanMove, LIFT_LIMITS, type LiftSet } from './model';
 import { getHealth, commitHealth, replaceHealth, startHealthSession, stopHealthSession, getSyncState } from './store';
-import { weightChart, completionChart, type Bar } from './charts';
+import { weightChart, completionChart, liftChart, volumeChart, type Bar } from './charts';
 import * as V from './view';
 import { linkInsights, type LinkInsight } from '../insights';
 import { state as moneyState } from '../state';
@@ -24,6 +25,9 @@ const ui: V.UIState = {
   recView: 'calendar',
   month: D.today().slice(0, 7),
   celebrate: false,
+  liftMove: null,
+  liftDetail: null,
+  liftFlash: null,
 };
 
 let loggedIn = false;
@@ -116,6 +120,7 @@ function render() {
   };
   root.innerHTML = views[ui.tab]();
   ui.celebrate = false;
+  ui.liftFlash = null;
   document.querySelectorAll<HTMLElement>('#health-nav [data-htab]').forEach((b) => {
     const on = b.dataset.htab === ui.tab;
     b.classList.toggle('active', on);
@@ -123,6 +128,12 @@ function render() {
     else b.removeAttribute('aria-current');
   });
   if (ui.tab === 'stats') drawStats();
+  if (ui.tab === 'exercise') drawLift();
+}
+
+function drawLift() {
+  const el = $('hl-chart-lift');
+  if (el && ui.liftDetail) liftChart(el, L.e1rmSeries(h(), ui.liftDetail));
 }
 
 function drawStats() {
@@ -152,6 +163,13 @@ function drawStats() {
     });
   }
   completionChart(eEl, bars);
+  const vEl = $('hl-chart-liftvol');
+  if (vEl) {
+    const thisWeek = D.weekStart(D.today());
+    volumeChart(vEl, L.weeklyVolume(data, D.today(), 8).map((w) => ({
+      label: D.short(w.week), title: `${D.short(w.week)} ~ ${D.short(D.add(w.week, 6))}`, volume: w.volume, sets: w.sets, current: w.week === thisWeek,
+    })));
+  }
 }
 
 export function renderHomeWidget() {
@@ -378,6 +396,54 @@ function onClick(e: Event) {
       }, `'${ex.name}' 운동을 삭제했어요`);
       break;
     }
+    case 'lift-pick':
+      ui.liftMove = t.dataset.move || null;
+      render();
+      focusLiftForm();
+      break;
+    case 'lift-step': {
+      const form = t.closest('form') as HTMLFormElement;
+      const f = t.dataset.f === 'reps' ? 'reps' : 'kg';
+      const input = form.elements.namedItem(f) as HTMLInputElement;
+      const n = Number(t.dataset.n);
+      const base = numOf(input.value) ?? 0;
+      input.value = f === 'reps'
+        ? String(Math.max(1, Math.min(LIFT_LIMITS.reps, Math.round(base + n))))
+        : L.fmtKg(Math.max(0, Math.min(LIFT_LIMITS.kg, roundTo(base + n, 0.25))));
+      vibrate(5);
+      break;
+    }
+    case 'lift-copy': {
+      const move = ui.liftMove;
+      if (!move) break;
+      const before = L.sessions(data, move).filter((s) => s.date < ui.date);
+      const last = before[before.length - 1];
+      if (!last) break;
+      const date = ui.date;
+      const room = LIFT_LIMITS.setsPerDay - (data.lifts[date]?.length || 0);
+      if (room <= 0) { toast('하루에 기록할 수 있는 세트가 꽉 찼어요'); break; }
+      const copies = last.sets.slice(0, room).map((s) => ({ ...s, id: newId(), move }));
+      undoable(() => { (data.lifts[date] ||= []).push(...copies); }, `${D.short(last.date)} 세트 ${copies.length}개를 복사했어요`);
+      break;
+    }
+    case 'lift-del': {
+      const date = ui.date;
+      const list = data.lifts[date] || [];
+      const i = list.findIndex((s) => s.id === t.dataset.id);
+      if (i < 0) break;
+      const s = list[i];
+      undoable(() => {
+        list.splice(i, 1);
+        if (!list.length) delete data.lifts[date];
+      }, `${s.move} ${s.kg > 0 ? `${L.fmtKg(s.kg)}kg × ` : ''}${s.reps}회 세트를 삭제했어요`);
+      break;
+    }
+    case 'lift-detail':
+      ui.liftDetail = t.dataset.move || null;
+      render();
+      $('hl-lift-detail')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      break;
+    case 'lift-detail-close': ui.liftDetail = null; render(); break;
     case 'export': exportData(); break;
     case 'reset':
       if (confirm('건강 기록(체중, 운동, 물, 수면, 컨디션)과 목표를 모두 삭제할까요? 자금 데이터는 그대로예요.')) {
@@ -461,6 +527,46 @@ function onSubmit(e: Event) {
       commit(editing ? '운동을 수정했어요' : `'${name}' 운동을 추가했어요`);
       break;
     }
+    case 'lift-move': {
+      const name = cleanMove(fd.get('move'));
+      if (!name) return toast('종목 이름을 입력해주세요');
+      const known = L.movesFromHistory(data).find((m) => L.moveKey(m.name) === L.moveKey(name))
+        || L.COMMON_MOVES.map((m) => ({ name: m })).find((m) => L.moveKey(m.name) === L.moveKey(name));
+      ui.liftMove = known ? known.name : name;
+      render();
+      focusLiftForm();
+      break;
+    }
+    case 'lift-set': {
+      const move = ui.liftMove;
+      if (!move) return;
+      const kgV = numOf(fd.get('kg'));
+      const reps = numOf(fd.get('reps'));
+      if (kgV == null) return toast('무게를 입력해주세요 (맨몸은 0)');
+      if (kgV < 0 || kgV > LIFT_LIMITS.kg) return toast(`무게는 0~${LIFT_LIMITS.kg}kg 사이로 입력해주세요`);
+      if (reps == null || reps < 1 || reps > LIFT_LIMITS.reps || Math.round(reps) !== reps) return toast(`횟수는 1~${LIFT_LIMITS.reps}회 사이 정수로 입력해주세요`);
+      const date = ui.date;
+      if ((data.lifts[date]?.length || 0) >= LIFT_LIMITS.setsPerDay) return toast('하루에 기록할 수 있는 세트가 꽉 찼어요');
+      const set: LiftSet = { id: newId(), move, kg: Math.round(kgV * 100) / 100, reps };
+      const rpe = numOf(fd.get('rpe'));
+      if (rpe != null && rpe >= 5 && rpe <= 10) set.rpe = rpe;
+      const note = String(fd.get('note') || '').trim().slice(0, LIFT_LIMITS.note);
+      if (note) set.note = note;
+      const pr = L.checkPR(L.priorSets(data, move, date), set);
+      (data.lifts[date] ||= []).push(set);
+      if (pr.e1rm || pr.repMax) {
+        ui.liftFlash = set.id;
+        vibrate([20, 40, 20]);
+        const e = L.e1rm(set.kg, set.reps);
+        commit(pr.e1rm && e != null
+          ? `새 기록이에요! ${move} 추정 1RM ${L.fmtKg(Math.round(e * 10) / 10)}kg`
+          : `새 기록이에요! ${move} ${set.reps}회 최고 무게 ${L.fmtKg(set.kg)}kg`, { tone: 'good' });
+      } else {
+        vibrate();
+        commit();
+      }
+      break;
+    }
     case 'profile': {
       const g = numOf(fd.get('goalWeight')), hgt = numOf(fd.get('height')), s = numOf(fd.get('startWeight'));
       const water = numOf(fd.get('waterGoal')), step = numOf(fd.get('milestoneStep')), sleepG = numOf(fd.get('sleepGoal'));
@@ -478,6 +584,15 @@ function onSubmit(e: Event) {
       break;
     }
   }
+}
+
+/** 세트 입력칸으로 포커스 (키보드가 올라와도 보이게) */
+function focusLiftForm() {
+  requestAnimationFrame(() => {
+    const form = document.querySelector<HTMLFormElement>('[data-hform="lift-set"]');
+    if (!form) return;
+    form.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
 }
 
 function exportData() {
@@ -520,7 +635,11 @@ export function initHealth() {
   let resizeT: ReturnType<typeof setTimeout> | null = null;
   window.addEventListener('resize', () => {
     if (resizeT) clearTimeout(resizeT);
-    resizeT = setTimeout(() => { if (ui.tab === 'stats' && document.body.classList.contains('space-health')) drawStats(); }, 150);
+    resizeT = setTimeout(() => {
+      if (!document.body.classList.contains('space-health')) return;
+      if (ui.tab === 'stats') drawStats();
+      if (ui.tab === 'exercise') drawLift();
+    }, 150);
   });
 
   // 자정 넘어 앱으로 돌아오면 '오늘'로 맞춤

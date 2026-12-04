@@ -164,3 +164,112 @@ export function completionChart(el: HTMLElement, bars: Bar[]) {
   });
   svg.addEventListener('pointerleave', () => { clear(); tip.hide(); });
 }
+
+const kgTxt = (v: number) => String(+v.toFixed(1));
+const bigNum = (v: number) => (v >= 10000 ? `${+(v / 1000).toFixed(v >= 100000 ? 0 : 1)}k` : Math.round(v).toLocaleString('ko-KR'));
+
+export interface LiftPoint { date: string; e1rm: number; best: number }
+
+/** 근력 종목 추정 1RM 추이 (세션 최고값 선 + 지금까지 최고 기록 계단선) */
+export function liftChart(el: HTMLElement, pts: LiftPoint[]) {
+  el.innerHTML = '';
+  if (pts.length < 2) {
+    el.innerHTML = '<p class="hl-empty">2번 이상 기록하면 추정 1RM 그래프가 보여요.</p>';
+    return;
+  }
+  const W = Math.max(260, el.clientWidth);
+  const H = 170;
+  const m = { t: 12, r: 12, b: 26, l: 40 };
+  const lo0 = Math.min(...pts.map((p) => p.e1rm)), hi0 = Math.max(...pts.map((p) => p.best));
+  const pad = Math.max(1, (hi0 - lo0) * 0.1);
+  const t = niceTicks(lo0 - pad, hi0 + pad, 4);
+  const n = pts.length;
+  // 세션 간격이 들쭉날쭉해도 읽기 쉽게 순서대로 같은 간격으로 놓는다
+  const X = (i: number) => m.l + (i / (n - 1)) * (W - m.l - m.r);
+  const Y = (v: number) => m.t + (1 - (v - t.lo) / (t.hi - t.lo || 1)) * (H - m.t - m.b);
+  const grid = t.ticks.map((v) => `
+    <line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/>
+    <text x="${m.l - 8}" y="${Y(v)}" class="axis" text-anchor="end" dominant-baseline="middle">${v}</text>`).join('');
+  const idx = [...new Set([0, Math.floor((n - 1) / 2), n - 1])];
+  const xl = idx.map((i, k) => `<text x="${X(i)}" y="${H - 8}" class="axis" text-anchor="${k === 0 ? 'start' : k === idx.length - 1 ? 'end' : 'middle'}">${D.short(pts[i].date)}</text>`).join('');
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p.e1rm).toFixed(1)}`).join('');
+  const step = pts.map((p, i) => (i ? `H${X(i).toFixed(1)}V${Y(p.best).toFixed(1)}` : `M${X(0).toFixed(1)},${Y(p.best).toFixed(1)}`)).join('');
+  const isTop = (p: LiftPoint) => p.e1rm >= p.best - 1e-9;
+  const dots = n <= 40 ? pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.e1rm)}" r="${isTop(p) ? 4.5 : 3.5}" class="dot ${isTop(p) ? 's2' : 's1'}"/>`).join('') : '';
+  el.innerHTML = `
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="추정 1RM 추이 그래프">
+      ${grid}${xl}
+      <path d="${step}" class="line s2 thin dash"/>
+      <path d="${line}" class="line s1"/>
+      ${dots}
+      <g class="hover" style="display:none"><line class="crosshair" y1="${m.t}" y2="${H - m.b}"/><circle r="5" class="dot s1 ring hv"/></g>
+      <rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/>
+    </svg>`;
+  const svg = el.querySelector('svg') as SVGSVGElement;
+  const hover = svg.querySelector('.hover') as SVGGElement;
+  const tip = tooltip(el);
+  const move = (ev: PointerEvent) => {
+    const r = svg.getBoundingClientRect();
+    const px = ((ev.clientX - r.left) / (r.width || W)) * W;
+    const i = Math.max(0, Math.min(n - 1, Math.round(((px - m.l) / (W - m.l - m.r)) * (n - 1))));
+    const p = pts[i];
+    hover.style.display = '';
+    const ch = hover.querySelector('.crosshair')!;
+    ch.setAttribute('x1', String(X(i))); ch.setAttribute('x2', String(X(i)));
+    const hv = hover.querySelector('.hv')!; hv.setAttribute('cx', String(X(i))); hv.setAttribute('cy', String(Y(p.e1rm)));
+    tip.show(`<strong>${esc(D.label(p.date))}</strong><div><i class="hl-key s1"></i>추정 1RM <b>${kgTxt(p.e1rm)}kg</b></div><div><i class="hl-key s2"></i>최고 기록 <b>${kgTxt(p.best)}kg</b></div>`, X(i), Y(p.e1rm), W);
+  };
+  svg.addEventListener('pointermove', move);
+  svg.addEventListener('pointerdown', move);
+  svg.addEventListener('pointerleave', () => { hover.style.display = 'none'; tip.hide(); });
+}
+
+export interface VolBar { label: string; title: string; volume: number; sets: number; current?: boolean }
+
+/** 주간 볼륨 막대 (무게 × 횟수 합). 이번 주는 강조색 */
+export function volumeChart(el: HTMLElement, bars: VolBar[]) {
+  el.innerHTML = '';
+  const max = Math.max(0, ...bars.map((b) => b.volume));
+  if (max <= 0) {
+    el.innerHTML = '<p class="hl-empty">최근 8주 동안 무게를 든 기록이 없어요.</p>';
+    return;
+  }
+  const W = Math.max(260, el.clientWidth);
+  const H = 180;
+  const m = { t: 12, r: 8, b: 26, l: 44 };
+  const mag = 10 ** Math.floor(Math.log10(max));
+  const stepV = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => max / s <= 4) || 10 * mag;
+  const hi = Math.ceil(max / stepV) * stepV;
+  const ticks: number[] = [];
+  for (let v = 0; v <= hi + stepV / 2; v += stepV) ticks.push(v);
+  const band = (W - m.l - m.r) / bars.length;
+  const bw = Math.max(4, Math.min(30, band - 8));
+  const Y = (v: number) => m.t + (1 - v / hi) * (H - m.t - m.b);
+  const grid = ticks.map((v) => `
+    <line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/>
+    <text x="${m.l - 8}" y="${Y(v)}" class="axis" text-anchor="end" dominant-baseline="middle">${bigNum(v)}</text>`).join('');
+  const every = Math.ceil(bars.length / 4);
+  const labels = bars.map((b, i) => ((bars.length - 1 - i) % every === 0
+    ? `<text x="${m.l + band * i + band / 2}" y="${H - 8}" class="axis" text-anchor="middle">${esc(b.label)}</text>` : '')).join('');
+  const rects = bars.map((b, i) => {
+    const x = m.l + band * i + (band - bw) / 2;
+    const body = b.volume > 0
+      ? `<path d="${barPath(x, Y(b.volume), bw, Y(0) - Y(b.volume), 4)}" class="bar ${b.current ? 's2' : 's1'}"/>`
+      : `<line x1="${x}" x2="${x + bw}" y1="${Y(0)}" y2="${Y(0)}" class="none-mark"/>`;
+    return `<g class="bar-g" data-i="${i}">${body}<rect x="${m.l + band * i}" y="${m.t}" width="${band}" height="${H - m.t - m.b}" fill="transparent"/></g>`;
+  }).join('');
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="주간 근력 운동 볼륨 그래프">${grid}${rects}${labels}</svg>`;
+  const svg = el.querySelector('svg') as SVGSVGElement;
+  const tip = tooltip(el);
+  const clear = () => svg.querySelectorAll('.bar-g.active').forEach((g) => g.classList.remove('active'));
+  svg.addEventListener('pointermove', (ev) => {
+    const g = (ev.target as Element).closest('.bar-g') as SVGGElement | null;
+    clear();
+    if (!g) return tip.hide();
+    g.classList.add('active');
+    const i = Number(g.dataset.i);
+    const b = bars[i];
+    tip.show(`<strong>${esc(b.title)}</strong><div>${b.volume > 0 ? `볼륨 <b>${Math.round(b.volume).toLocaleString('ko-KR')}kg</b>, ${b.sets}세트` : '기록 없음'}</div>`, m.l + band * i + band / 2, Y(b.volume), W);
+  });
+  svg.addEventListener('pointerleave', () => { clear(); tip.hide(); });
+}
