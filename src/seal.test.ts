@@ -1,4 +1,4 @@
-// 智金體 도장: 공간 색은 seal.css 한 곳에서만, 모든 테마에서 읽히고 서로 다르게.
+// 공간 표시: 공간 색은 seal.css 한 곳에서만, 모든 테마에서 읽히고 서로 다르게.
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -87,18 +87,19 @@ describe('space colours (one truth in seal.css)', () => {
 
   it('aliases point at the seal tokens', () => {
     expect(base['--sp-money']).toBe('var(--seal-ink-money)');
-    expect(base['--ring-h']).toBe('var(--seal-ink-health)');
-    expect(base['--sp-han']).toMatch(/^'Jalsalja Seal'/);
+    expect(base['--ring-h']).toBe('var(--seal-fill-health, var(--seal-ink-health))');
   });
 
-  it('the font files are tiny and licensed', () => {
-    for (const w of [700, 900]) {
-      const size = statSync(join(ROOT, `src/styles/fonts/jalsalja-seal-${w}.woff2`)).size;
-      expect(size).toBeLessThan(4096);
-      expect(SEAL_CSS).toContain(`./fonts/jalsalja-seal-${w}.woff2`);
+  it('light-theme ring fills still read as graphics (3:1 on the page)', () => {
+    const fills = tokens(SEAL_CSS, 'body:not([data-theme="dark"])');
+    for (const t of ['warm', 'clean'] as const) {
+      for (const sp of SEAL_ORDER) expect(contrast(fills[`--seal-fill-${sp}`], bg(t)), `${t} ${sp}`).toBeGreaterThanOrEqual(3);
     }
-    expect(read('src/styles/fonts/OFL.txt')).toContain('SIL Open Font License');
-    expect(read('index.html')).toContain('jalsalja-seal-900.woff2');
+  });
+
+  it('no hanja font is shipped or preloaded any more', () => {
+    expect(SEAL_CSS).not.toContain('@font-face');
+    expect(read('index.html')).not.toContain('jalsalja-seal');
   });
 });
 

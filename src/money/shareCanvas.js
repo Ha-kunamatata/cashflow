@@ -3,16 +3,38 @@
 //  연말 결산과 월간 결산이 같이 쓴다.
 // ════════════════════════════════════════════════════════
 import { showBadge } from '../utils';
-import { SEAL_HAN, SEAL_ORDER, SHARE_INK, SEAL_FONT, sealFontReady } from '../seal';
+import { SEAL_HAN, SEAL_ORDER, SHARE_INK, sealKey } from '../seal';
+import { PICTO_PATHS } from '../pictos';
 
 const FF = "'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
-// 한자 도장은 앱과 같은 묶음 글꼴(Jalsalja Seal)로 그린다: 기기마다 다른 명조로 바뀌지 않게
-const SERIF = SEAL_FONT;
-// 공간 색: 앱의 공간 색과 같은 이름(智 보라, 金 금, 體 산호)을 숲색 바탕에 맞게 밝게 (seal.ts SHARE_INK)
+// 공간 색: 앱의 공간 색과 같은 이름(남색, 호박색, 산호)을 초록 바탕에 맞게 밝게 (seal.ts SHARE_INK)
 const MARK_COLOR = Object.fromEntries(SEAL_ORDER.map((k) => [SEAL_HAN[k], SHARE_INK[k]]));
-/** 본문 글꼴과 도장 글꼴을 받아 둔다 (못 받아도 기본 글꼴로 그린다) */
+/** 본문 글꼴을 받아 둔다 (못 받아도 기본 글꼴로 그린다) */
 async function fontsReady() {
-  try { await Promise.all([document.fonts?.load(`800 40px ${FF}`), sealFontReady()]); } catch { /* 글꼴 없으면 기본 글꼴 */ }
+  try { await document.fonts?.load(`800 40px ${FF}`); } catch { /* 글꼴 없으면 기본 글꼴 */ }
+}
+
+/** 공간 그림(pictos.ts)의 선들: 24칸 격자 */
+const PICTO_2D = {};
+function pictoPaths(k) {
+  if (!PICTO_2D[k]) PICTO_2D[k] = [...PICTO_PATHS[k].matchAll(/ d="([^"]+)"/g)].map((m) => new Path2D(m[1]));
+  return PICTO_2D[k];
+}
+/**
+ * 공간 그림 하나를 글자 자리에 그린다. x, y는 글자처럼 기준선(y)과 정렬(align) 기준이다.
+ * @param {CanvasRenderingContext2D} g
+ */
+function drawMark(g, m, x, y, size, color, align = 'left') {
+  const k = sealKey(m);
+  if (!k) return;
+  const s = size / 24;
+  const left = align === 'right' ? x - size : align === 'center' ? x - size / 2 : x;
+  g.save();
+  g.translate(left, y - size * 0.86);
+  g.scale(s, s);
+  g.strokeStyle = color; g.lineWidth = 2.2; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const p of pictoPaths(k)) g.stroke(p);
+  g.restore();
 }
 
 /**
@@ -55,7 +77,7 @@ export async function drawTileImage(o) {
     const y = top + Math.floor(i / 2) * (tileH + 30);
     g.fillStyle = card; rr(x, y, colW, tileH, 36);
     const pad = (tileH - 180) / 2;
-    if (mark) text(mark, x + colW - 40, y + pad + 44, 40, 700, MARK_COLOR[mark] || soft, 'right', SERIF);
+    if (mark) drawMark(g, mark, x + colW - 40, y + pad + 44, 40, MARK_COLOR[mark] || soft, 'right');
     text(fit(label, colW - (mark ? 130 : 80), 34, 600), x + 40, y + pad + 40, 34, 600, soft);
     text(fit(value, colW - 80, 64, 800), x + 40, y + pad + 124, 64, 800, i === 0 ? gold : fg);
     text(fit(sub, colW - 80, 32, 500), x + 40, y + pad + 176, 32, 500, soft);
@@ -126,7 +148,7 @@ export async function drawRingsImage(o) {
     lines.forEach((s, i) => {
       const y = 470 + i * 150;
       const mark = o.rings[i]?.mark || '';
-      text(mark, x, y, 44, 900, MARK_COLOR[mark] || soft, 'left', SERIF);
+      drawMark(g, mark, x, y, 44, MARK_COLOR[mark] || soft, 'left');
       g.font = `700 32px ${FF}`;
       // 두 줄까지 접는다
       const words = s.split(' ');
@@ -145,7 +167,7 @@ export async function drawRingsImage(o) {
       const mark = o.rings[i]?.mark || '';
       g.fillStyle = 'rgba(246,243,238,0.08)';
       g.beginPath(); g.roundRect ? g.roundRect(90, y - 66, W - 180, 92, 28) : g.rect(90, y - 66, W - 180, 92); g.fill();
-      text(mark, 140, y, 44, 900, MARK_COLOR[mark] || soft, 'left', SERIF);
+      drawMark(g, mark, 140, y, 44, MARK_COLOR[mark] || soft, 'left');
       text(fit(s, W - 180 - 150, 40, 700), 220, y - 2, 40, 700, fg);
     });
     text(o.footer, W / 2, H - 120, 40, 700, soft, 'center');
@@ -208,7 +230,7 @@ export async function drawWeeklyImage(o) {
   // 한 문장
   let y = 520;
   if (o.marks.length) {
-    o.marks.forEach((m, i) => text(m, 90 + i * 64, y - 70, 48, 900, MARK_COLOR[m] || soft, 'left', SERIF));
+    o.marks.forEach((m, i) => drawMark(g, m, 90 + i * 64, y - 70, 48, MARK_COLOR[m] || soft, 'left'));
   }
   for (const l of wrap(o.headline, W - 180, 72, 800, 4)) { text(l, 90, y + 30, 72, 800, gold); y += 96; }
 
@@ -244,7 +266,7 @@ export async function drawWeeklyImage(o) {
     g.fillStyle = 'rgba(246,243,238,0.08)';
     g.beginPath(); g.roundRect ? g.roundRect(90, y, W - 180, h, 28) : g.rect(90, y, W - 180, h); g.fill();
     if (l.mark === '링') text('링', 140, y + 66, 34, 800, gold);
-    else text(l.mark, 140, y + 68, 42, 900, MARK_COLOR[l.mark] || soft, 'left', SERIF);
+    else drawMark(g, l.mark, 140, y + 68, 42, MARK_COLOR[l.mark] || soft, 'left');
     ls.forEach((t, i) => text(t, 216, y + 65 + i * 48, 36, 700, fg));
     y += h + 20;
   });
@@ -313,7 +335,7 @@ export async function drawStoryImage(o) {
   if (water) {
     g.save();
     g.globalAlpha = 0.07;
-    text(water, W + 60, H - 140, 760, 900, accent, 'right', SERIF);
+    drawMark(g, water, W + 60, H - 140, 760, accent, 'right');
     g.restore();
   }
 
@@ -332,7 +354,7 @@ export async function drawStoryImage(o) {
     // 한자 표시
     let sx = 90;
     for (const s of [...card.seal]) {
-      text(s, sx, SEAL_Y, 64, 900, s === '智' ? MARK_COLOR['智'] : s === '金' ? MARK_COLOR['金'] : s === '體' ? MARK_COLOR['體'] : accent, 'left', SERIF);
+      drawMark(g, s, sx, SEAL_Y, 64, s === '智' ? MARK_COLOR['智'] : s === '金' ? MARK_COLOR['金'] : s === '體' ? MARK_COLOR['體'] : accent, 'left');
       sx += 84;
     }
     let y = 580;
@@ -368,7 +390,7 @@ export async function drawStoryImage(o) {
           g.fillStyle = 'rgba(246,243,238,0.1)';
           g.beginPath(); g.roundRect ? g.roundRect(90, y - 70, W - 180, 104, 28) : g.rect(90, y - 70, W - 180, 104); g.fill();
         }
-        text(ch.seal, 140, y, 52, 900, MARK_COLOR[ch.seal] || accent, 'left', SERIF);
+        drawMark(g, ch.seal, 140, y, 52, MARK_COLOR[ch.seal] || accent, 'left');
         text(ch.text, 230, y - 2, 48, 700, fg);
         y += 128;
       }

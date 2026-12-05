@@ -1,4 +1,4 @@
-// 공간 표시: 브랜드 자리는 늘 한자, 기능 자리는 설정(그림이 기본)을 따른다 (docs/brand.md)
+// 공간 표시: 어느 자리든 그림(학사모, 원 동전, 힘준 팔). 한자는 화면에 나오지 않는다 (docs/brand.md)
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -42,13 +42,12 @@ describe('pictogram set', () => {
 });
 
 describe('seal() modes', () => {
-  it('stays hanja by default (brand spots)', () => {
+  it('draws the pictogram everywhere, also where hanja used to be', () => {
     for (const k of SEAL_ORDER) {
-      const h = seal(k, { size: 'l', solid: true });
-      expect(h).toContain(`>${SEAL_HAN[k]}</span>`);
-      expect(h).not.toContain('<svg');
-      expect(h).not.toContain('data-mark-auto');
-      expect(sealInk(k)).toContain(SEAL_HAN[k]);
+      for (const h of [seal(k, { size: 'l', solid: true }), seal(SEAL_HAN[k]), sealInk(k), sealInk(SEAL_HAN[k], '', 'han'), seal(k, { mark: 'han' })]) {
+        expect(h).toContain('<svg class="picto"');
+        expect(h).not.toMatch(HANJA);
+      }
     }
   });
   it('draws the pictogram in the same seal box', () => {
@@ -70,50 +69,33 @@ describe('seal() modes', () => {
   });
 });
 
-describe('the "공간 표시" setting', () => {
+describe('the old "공간 표시" setting is retired', () => {
   const g = globalThis as unknown as { localStorage?: unknown };
   let saved: unknown;
   beforeEach(() => { saved = g.localStorage; });
   afterEach(() => { g.localStorage = saved; setMarkMode(DEFAULT_MARK); });
 
-  it('defaults to pictures, also for existing users and odd values', () => {
-    expect(DEFAULT_MARK).toBe('picto');
-    expect(normalizeMark(null)).toBe('picto');
-    expect(normalizeMark('')).toBe('picto');
-    expect(normalizeMark('kanji')).toBe('picto');
-    expect(normalizeMark('han')).toBe('han');
-    expect(markMode()).toBe('picto');
-  });
-  it('is stored per device and drives functional spots only', () => {
-    const ls = fakeStorage();
-    g.localStorage = ls;
+  it('a device that once picked hanja still gets pictures', () => {
+    g.localStorage = fakeStorage({ [MARK_KEY]: 'han' });
     setMarkMode('han');
-    expect(ls.getItem(MARK_KEY)).toBe('han');
-    expect(markMode()).toBe('han');
-    expect(seal('growth', { mark: 'auto' })).toContain('>智</span>');
-    expect(seal('growth', { mark: 'auto' })).toContain('data-mark-auto');
-    setMarkMode('picto');
-    expect(ls.getItem(MARK_KEY)).toBe('picto');
-    const auto = seal('growth', { mark: 'auto' });
-    expect(auto).toContain('<svg class="picto"');
-    expect(auto).not.toMatch(HANJA);
-    expect(sealInk('金', '', 'auto')).not.toMatch(HANJA);
-    // 브랜드 자리는 설정과 상관없이 한자
-    expect(seal('growth', { size: 'l', solid: true })).toContain('智');
+    expect(normalizeMark('han')).toBe('picto');
+    expect(markMode()).toBe('picto');
+    expect(seal('growth', { mark: 'auto' })).not.toMatch(HANJA);
   });
-  it('hub hint strip makes sense in both modes', () => {
+  it('the settings screen no longer offers the choice', () => {
+    expect(read('index.html')).not.toContain('mark-picker');
+  });
+  it('hub hint strip uses the pictures and plain words', () => {
     g.localStorage = fakeStorage();
-    setMarkMode('picto');
     const pic = sealIntroHTML('2026-12-05');
     expect(pic).not.toMatch(HANJA);
     expect(pic).toContain('공부');
     expect(pic).toContain('돈');
     expect(pic).toContain('몸');
-    expect(pic).toContain('한자 도장은 설정');
-    setMarkMode('han');
-    const han = sealIntroHTML('2026-12-05');
-    expect(han).toMatch(HANJA);
-    expect(han).toContain('길게 누르면');
+  });
+  it('index.html shows no hanja on screen', () => {
+    const body = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
+    expect(body).not.toMatch(HANJA);
   });
 });
 

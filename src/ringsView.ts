@@ -6,6 +6,7 @@
 //  · 이번 주 작은 링 일곱 개, 세 링 모두 채운 연속 일수
 //  · 처음으로 세 링이 다 찬 날 한 번만 축하(토스트, 진동)
 // ════════════════════════════════════════════════════════
+import { PICTO_PATHS } from './pictos';
 import './styles/rings.css';
 import * as D from './health/date';
 import * as R from './rings';
@@ -80,7 +81,7 @@ function singleSvg(r: R.Ring): string {
       <circle class="rg-arc${r.progress <= 0 ? ' zero' : ''}" cx="50" cy="50" r="40" stroke-width="16" pathLength="100"
         stroke-dasharray="100 100" stroke-dashoffset="${(100 - r.progress * 100).toFixed(2)}" transform="rotate(-90 50 50)"/>
     </g>
-    <text x="50" y="50" class="rg-one-seal ${r.key}" text-anchor="middle" dominant-baseline="central">${R.RING_SEAL[r.key]}</text>
+    <svg x="35" y="35" width="30" height="30" viewBox="0 0 24 24" class="rg-one-seal" fill="none" stroke-linecap="round" stroke-linejoin="round">${PICTO_PATHS[r.key]}</svg>
   </svg>`;
 }
 
