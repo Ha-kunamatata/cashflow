@@ -13,7 +13,7 @@
 - [x] `public/privacy.html` — 개인정보처리방침 + 계정·데이터 삭제 방법
       → 배포 후 주소: `https://jalsalja.pages.dev/privacy.html`
 - [x] `privacy.html` 문의 이메일 입력
-- [ ] `public/.well-known/assetlinks.json` — 4단계에서 생성
+- [x] `public/.well-known/assetlinks.json` — 업로드 키 지문으로 먼저 생성, 4단계에서 앱 서명 키 지문 추가
 
 ## 1. 플레이 콘솔 개발자 계정 🔑
 
@@ -49,7 +49,7 @@
 
 1. 플레이 콘솔 → **테스트 및 출시 → 설정 → 앱 서명** → *앱 서명 키 인증서*의 **SHA-256** 복사
    (PWABuilder zip에 들어 있는 `assetlinks.json`은 업로드 키 기준이라, Play 앱 서명을 쓰면 이 값으로 바꿔야 합니다)
-2. 저장소에 `public/.well-known/assetlinks.json` 생성:
+2. `public/.well-known/assetlinks.json`의 `sha256_cert_fingerprints` 배열에 그 값을 추가 (업로드 키 지문은 이미 들어 있음):
 
    ```json
    [{
@@ -57,13 +57,13 @@
      "target": {
        "namespace": "android_app",
        "package_name": "com.hakunamatata.jalsalja",
-       "sha256_cert_fingerprints": ["여기에_SHA-256_붙여넣기"]
+       "sha256_cert_fingerprints": ["업로드_키_SHA-256", "앱_서명_키_SHA-256"]
      }
    }]
    ```
 
-   업로드 키 지문도 함께 넣어 두면 로컬 테스트 빌드에서도 주소창이 사라집니다(배열에 두 개).
-3. 커밋·푸시 → `https://jalsalja.pages.dev/.well-known/assetlinks.json` 이 열리는지 확인
+   업로드 키 지문은 PWABuilder zip으로 만든 테스트 빌드용, 앱 서명 키 지문은 Play에서 받은 앱용입니다. 둘 다 남겨 두세요.
+3. 커밋하고 푸시 → `https://jalsalja.pages.dev/.well-known/assetlinks.json` 이 열리는지 확인
    (Vite는 `public/` 아래 점(.) 폴더도 그대로 `dist/`로 복사합니다)
 4. 폰에서 앱 데이터 삭제 후 다시 실행
 
