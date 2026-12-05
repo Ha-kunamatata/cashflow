@@ -202,8 +202,8 @@ function todaySummary(g: GrowthData, today: string) {
     <section class="hl-card gr-summary">
       ${ring(Math.min(1, min / goal), 92, 9, { label: `<b>${fm(min)}</b><small>/ ${fm(goal)}</small>`, cls: 'gr-ring' })}
       <dl class="gr-sum-facts">
-        <div><dt>${icon('flame')}연속</dt><dd>${st.current}일${st.current && !st.alive ? ' <span class="hl-muted">오늘 하면 이어져요</span>' : ''}</dd></div>
-        <div><dt>${icon('calendar')}이번 주</dt><dd>${fm(week)} <span class="hl-muted">${lastWeek || week ? `지난주 같은 때보다 ${diff >= 0 ? '+' : '−'}${fm(Math.abs(diff))}` : ''}</span></dd></div>
+        <div><dt>${icon('flame')}연속</dt><dd>${st.current}일</dd>${st.current && !st.alive ? '<span class="gr-sum-note">오늘 하면 이어져요</span>' : ''}</div>
+        <div><dt>${icon('calendar')}이번 주</dt><dd>${fm(week)}</dd>${lastWeek || week ? `<span class="gr-sum-note">지난주 대비 ${diff >= 0 ? '+' : '−'}${fm(Math.abs(diff))}</span>` : ''}</div>
         <div><dt>${icon('medal')}최고 기록</dt><dd>${st.best}일 연속</dd></div>
       </dl>
     </section>`;
