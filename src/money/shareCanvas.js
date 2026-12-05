@@ -25,7 +25,7 @@ export async function drawTileImage(o) {
   c.width = W; c.height = H;
   const g = c.getContext('2d');
   await fontsReady();
-  const bg = '#2F5D50', fg = '#F6F3EE', soft = 'rgba(246,243,238,0.7)', card = 'rgba(246,243,238,0.09)', gold = '#E9C46A';
+  const bg = '#0F6B45', fg = '#F6F3EE', soft = 'rgba(246,243,238,0.7)', card = 'rgba(246,243,238,0.09)', gold = '#E9C46A';
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.fillStyle = 'rgba(246,243,238,0.05)';
   g.beginPath(); g.arc(W - 80, 260, 420, 0, Math.PI * 2); g.fill();
@@ -78,7 +78,7 @@ export async function drawRingsImage(o) {
   await fontsReady();
   const bg = '#1F3B33', fg = '#F6F3EE', soft = 'rgba(246,243,238,0.72)';
   const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#2F5D50'); grad.addColorStop(1, bg);
+  grad.addColorStop(0, '#0F6B45'); grad.addColorStop(1, bg);
   g.fillStyle = grad; g.fillRect(0, 0, W, H);
 
   const text = (s, x, y, size, weight = 700, color = fg, align = 'left', family = FF) => {
@@ -167,7 +167,7 @@ export async function drawWeeklyImage(o) {
   await fontsReady();
   const fg = '#F6F3EE', soft = 'rgba(246,243,238,0.72)', gold = '#E9C46A';
   const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#2F5D50'); grad.addColorStop(1, '#1F3B33');
+  grad.addColorStop(0, '#0F6B45'); grad.addColorStop(1, '#0A3D2A');
   g.fillStyle = grad; g.fillRect(0, 0, W, H);
   g.fillStyle = 'rgba(246,243,238,0.05)';
   g.beginPath(); g.arc(W - 60, 240, 400, 0, Math.PI * 2); g.fill();
@@ -255,9 +255,9 @@ export async function drawWeeklyImage(o) {
 // 결산 스토리 카드의 배경 (공간마다 짙은 바탕, 글씨는 공간의 한자 색)
 const STORY_BG = {
   growth: ['#2C2458', '#17132E'],
-  money: ['#2F5D50', '#16302A'],
+  money: ['#0F6B45', '#0B3324'],
   health: ['#5A2635', '#2A1219'],
-  all: ['#2F5D50', '#1B1F2E'],
+  all: ['#0F6B45', '#1B1F2E'],
 };
 const STORY_ACCENT = { growth: MARK_COLOR['智'], money: MARK_COLOR['金'], health: MARK_COLOR['體'], all: '#F6F3EE' };
 

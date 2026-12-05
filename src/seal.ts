@@ -34,7 +34,7 @@ export const SEAL_META: Record<SealKey, SealMeta> = {
 };
 
 /**
- * 공유 이미지(캔버스) 잉크. 바탕이 숲색(#2F5D50 ~ #1F3B33)이라 다크 테마 잉크와 같은 색 이름을
+ * 공유 이미지(캔버스) 잉크. 바탕이 브랜드 초록(#0F6B45 ~ #0A3D2A)이라 다크 테마 잉크와 같은 색 이름을
  * 한 단계 밝게 쓴다 (큰 글자 3:1 이상). 화면 색은 styles/seal.css가 정한다.
  */
 export const SHARE_INK: Record<SealKey, string> = { growth: '#C3ADFF', money: '#FFC766', health: '#FF9BA6' };

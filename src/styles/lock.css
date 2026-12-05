@@ -13,13 +13,13 @@ body.app-locked { overflow: hidden; }
 .lk-box { width: min(320px, 100%); display: grid; justify-items: center; }
 .lk-mark {
   width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center;
-  background: var(--c-accent, #2F5D50); color: var(--c-on-accent, #F6F3EE); margin-bottom: 22px;
+  background: var(--c-accent, #167F52); color: var(--c-on-accent, #F6F3EE); margin-bottom: 22px;
 }
 .lk-mark svg { width: 46px; height: auto; }
 .lk-title { font-size: var(--fs-heading); font-weight: 800; text-align: center; min-height: 1.4em; }
 .lk-dots { display: flex; gap: 16px; margin: 22px 0 10px; }
 .lk-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--c-text3, #848A82); transition: background .12s, border-color .12s, transform .12s; }
-.lk-dots i.on { background: var(--c-accent, #2F5D50); border-color: var(--c-accent, #2F5D50); transform: scale(1.1); }
+.lk-dots i.on { background: var(--c-accent, #167F52); border-color: var(--c-accent, #167F52); transform: scale(1.1); }
 .lk-dots.shake { animation: lkShake .38s; }
 @keyframes lkShake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
 .lk-msg { min-height: 40px; font-size: var(--fs-label); color: var(--c-neg, #C2412D); text-align: center; line-height: 1.5; }
@@ -48,7 +48,7 @@ body.app-locked { overflow: hidden; }
 .lock-sub-rows[hidden] { display: none; }
 .lock-switch { position: relative; width: 48px; height: 28px; flex: none; border-radius: 99px; border: 0; cursor: pointer; background: var(--c-surface3, #ddd); transition: background .2s; }
 .lock-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .2s; }
-.lock-switch[aria-checked="true"] { background: var(--c-accent, #2F5D50); }
+.lock-switch[aria-checked="true"] { background: var(--c-accent, #167F52); }
 .lock-switch[aria-checked="true"]::after { transform: translateX(20px); }
 .lock-switch:disabled { opacity: .4; cursor: default; }
 .lock-switch::before { content: ""; position: absolute; inset: -8px -4px; } /* 누르는 곳은 44px 넘게 */
