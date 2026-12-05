@@ -566,8 +566,8 @@ export function renderHomeBudgetBars() {
     return `
       <div style="margin-bottom:9px">
         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
-          <span style="font-size:var(--fs-micro);color:var(--text2);font-weight:600">${escapeHtml(cat)}</span>
-          <span style="font-size:var(--fs-micro);font-family:var(--mono);font-weight:700;color:${color}">${fmtShort(act)}<span style="color:var(--text3);font-weight:400"> / ${fmtShort(bgt)}</span></span>
+          <span style="font-size:var(--fs-body-sm);color:var(--text2);font-weight:600">${escapeHtml(cat)}</span>
+          <span style="font-size:var(--fs-body-sm);font-family:var(--mono);font-weight:700;color:${color}">${fmtShort(act)}<span style="color:var(--text3);font-weight:400"> / ${fmtShort(bgt)}</span></span>
         </div>
         <div style="height:5px;background:var(--bg4);border-radius:6px;overflow:hidden">
           <div style="height:100%;width:${pct}%;background:${color};border-radius:6px;transition:width 0.5s ease"></div>
@@ -577,13 +577,12 @@ export function renderHomeBudgetBars() {
 
   el.innerHTML = pace + `
     <div class="card" style="padding:14px 16px;cursor:pointer" id="home-budget-widget-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <div style="font-size:var(--fs-caption);font-weight:800;color:var(--text)">이달 예산</div>
+      <div class="card-title" style="margin-bottom:12px">이달 예산
         <div style="display:flex;align-items:center;gap:6px">
-          <div style="height:5px;width:52px;background:var(--bg4);border-radius:6px;overflow:hidden">
+          <div aria-hidden="true" style="height:5px;width:52px;background:var(--bg4);border-radius:6px;overflow:hidden">
             <div style="height:100%;width:${Math.min(100, totalPct)}%;background:${totalColor};border-radius:6px"></div>
           </div>
-          <span style="font-size:var(--fs-micro);font-weight:700;color:${totalColor}">${totalPct}%</span>
+          <span style="font-size:var(--fs-caption);font-weight:700;color:${totalColor}">${totalPct}% 씀</span>
         </div>
       </div>
       ${rows}

@@ -92,8 +92,8 @@ body[data-theme] #page-growth .btn-add-entry:hover { background: var(--gr-soft);
 .gr-sum-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .gr-sum-facts dt { color: var(--text2); font-size: var(--fs-body-sm); display: flex; align-items: center; gap: 5px; }
 .gr-sum-facts dt .hl-i { width: 16px; height: 16px; }
-.gr-sum-facts dd { margin: 0; font-weight: 800; text-align: right; }
-.gr-sum-facts dd .hl-muted { display: block; font-size: var(--fs-caption); font-weight: 500; }
+.gr-sum-facts dd { margin: 0; font-weight: 800; text-align: right; flex: 1; min-width: 0; }
+.gr-sum-note { flex-basis: 100%; margin-top: -6px; text-align: right; color: var(--text2); font-size: var(--fs-caption); }
 
 /* D-day */
 .gr-ddays { list-style: none; display: grid; gap: 10px; }
