@@ -148,3 +148,21 @@ sealInk('health', '', 'auto')              // 글 속, 짝 표시의 기능 자�
   테마와 상관없이 같은 숲색 네모에 ㅈㅅㅈ를 쓴다(예전에는 클린에서 파랑, 다크에서 연두로 바뀌었다).
 - 이름은 한글 "잘살자" 하나다. 라틴 표기는 쓰지 않는다(글꼴 이름 "Jalsalja Seal"은 파일 안에서만 쓴다).
 - 한자는 이름 옆에 붙이지 않고 공간 표시로만 쓴다.
+
+## 앱 아이콘: 잘살자 캐릭터
+
+학사모를 쓰고 두 팔로 알통을 자랑하는 상반신 픽토그램이다. 가슴에 `ㅈㅅㅈ`를 파내고, 허리에는 ₩ 금화 버클의
+챔피언 벨트를 찼다. 학사모는 공부, 근육은 몸, 벨트는 돈을 맡는다.
+
+| 파일 | 쓰는 곳 |
+| --- | --- |
+| `public/icon.svg`, `public/icon-*.png`, `public/favicon-32.png` | 앱 아이콘, 파비콘 (입 없는 기본 버전) |
+| `public/icon-maskable.svg`, `public/icon-maskable-512.png`, `public/apple-touch-icon.png` | 런처가 모양을 자르는 아이콘 (그림을 안전 영역 안으로 줄임) |
+| `docs/store/play-icon-512.png` | 플레이 스토어 아이콘 (모서리 없는 정사각형) |
+| `docs/brand/icon.svg`, `docs/brand/icon-1024.png` | 기본 버전 원본 |
+| `docs/brand/icon-grin.svg`, `docs/brand/icon-grin-1024.png`, `docs/brand/icon-grin-maskable.svg` | 활짝 웃는 버전. 크게 보이는 곳(시작 화면, 홍보 이미지)에 쓸 예비안 |
+
+- 그림은 `scripts/brand-icon.mjs` 한 곳에서 만든다. 고친 뒤 `node scripts/brand-icon.mjs && node scripts/make-icons.mjs`.
+- 색: 배경 `#3CC985`에서 `#1C9A60`으로 내려가는 초록, 몸 `#FFFDF6`, 학사모 `#103B29`, 술 `#FFC93C`, 버클 `#FFCC3D`.
+- 스타일: 단색 면으로 된 2D 픽토그램. 그라데이션은 배경에만 쓰고, 조각 사이는 같은 두께(20px)의 틈으로 나눈다.
+- 아이콘을 바꾸면 TWA 앱(`.aab`)도 다시 만들어야 런처 아이콘이 바뀐다 (`docs/PLAY_STORE.md` 8단계).
