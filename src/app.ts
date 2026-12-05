@@ -802,7 +802,8 @@ initGrowth();
 // 로그인 확인이 오래 걸리면(느리거나 막힌 연결) 스플래시에서 멈춘 것처럼 보이지 않게 알린다
 setTimeout(() => {
   if (!document.body.classList.contains('booting')) return;
-  const hero = document.querySelector('#login-screen .lg-hero');
+  // 켤 때 화면이 덮고 있으면 그 위에, 아니면 로그인 화면 머리에 띄운다
+  const hero = document.getElementById('boot-splash') || document.querySelector('#login-screen .lg-hero');
   if (!hero || hero.querySelector('.lg-slow')) return;
   const p = document.createElement('p');
   p.className = 'lg-slow';

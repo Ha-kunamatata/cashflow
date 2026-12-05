@@ -98,7 +98,7 @@ export async function drawRingsImage(o) {
   c.width = W; c.height = H;
   const g = c.getContext('2d');
   await fontsReady();
-  const bg = '#1F3B33', fg = '#F6F3EE', soft = 'rgba(246,243,238,0.72)';
+  const bg = '#0A3D2A', fg = '#F6F3EE', soft = 'rgba(246,243,238,0.72)';
   const grad = g.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, '#0F6B45'); grad.addColorStop(1, bg);
   g.fillStyle = grad; g.fillRect(0, 0, W, H);

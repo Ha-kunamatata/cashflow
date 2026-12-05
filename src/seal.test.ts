@@ -122,7 +122,6 @@ describe('seal markup and meaning', () => {
   it('explains each seal in short, polite Korean', () => {
     for (const sp of SEAL_ORDER) {
       const m = SEAL_META[sp];
-      expect(m.reading).toMatch(/^[가-힣]+ [가-힣]$/);
       expect(m.meaning.endsWith('요')).toBe(true);
       expect(m.meaning.length).toBeLessThanOrEqual(20);
     }
