@@ -33,7 +33,7 @@ import type { ForecastDay } from './types';
 import { renderRings, initRings } from './ringsView';
 import { renderWeeklyCard, initWeeklyHub, scheduleWeeklyRefresh } from './weeklyView';
 import { orderDoors, renderFirstInsight, startedToday } from './firstRunView';
-import { seal, sealInk, sealIntroHTML } from './seal';
+import { seal, sealInk, sealIntroHTML, MARK_EVENT } from './seal';
 
 const SPACE_NAME: Record<DB.SpaceKey, string> = { growth: '성장', money: '자금', health: '건강' };
 const ORDER: DB.SpaceKey[] = ['growth', 'money', 'health'];
@@ -147,7 +147,7 @@ function renderFinding(day: string) {
   if (f === undefined) { el.innerHTML = ''; computeFindingLater(day); return; }
   el.innerHTML = f
     ? `<button type="button" class="hub-find" data-hub-act="finding">
-        <span class="hub-find-pair" aria-hidden="true">${sealInk(f.marks[0])}<i></i>${sealInk(f.marks[1])}</span>
+        <span class="hub-find-pair" aria-hidden="true">${sealInk(f.marks[0], '', 'auto')}<i></i>${sealInk(f.marks[1], '', 'auto')}</span>
         <span class="hub-find-tx"><small>함께 보면</small><b>${escapeHtml(f.text)}</b></span>
         <span class="hub-chev" aria-hidden="true">${icon('chev', 16)}</span>
       </button>`
@@ -177,7 +177,7 @@ function spark(values: number[], kind: 'line' | 'bar'): string {
 
 function todoRow(t: DB.Todo): string {
   return `<li><button type="button" class="dash-row sp-${t.space}${t.tone ? ` tone-${t.tone}` : ''}" data-dash="${t.action}">
-    ${seal(t.space, { size: 'm', cls: 'dash-seal' })}
+    ${seal(t.space, { size: 'm', cls: 'dash-seal', mark: 'auto' })}
     <span class="dash-tx"><b>${escapeHtml(t.title)}</b>${t.sub ? `<small>${escapeHtml(t.sub)}</small>` : ''}</span>
     <span class="hub-chev" aria-hidden="true">${icon('chev', 16)}</span>
   </button></li>`;
@@ -368,7 +368,7 @@ export function openRecordSheet(prefill = '') {
   resetOneLine(prefill);
   grid.innerHTML = recordOptions().map((o) => `
     <button type="button" class="hub-rec sp-${o.space}" data-rec="${o.id}">
-      ${seal(o.space, { size: 'l', cls: 'dash-seal' })}
+      ${seal(o.space, { size: 'l', cls: 'dash-seal', mark: 'auto' })}
       <span class="hub-rec-tx"><b>${o.title}</b><small>${o.sub}</small></span>
     </button>`).join('');
   openSheet(RECORD_SHEET);
@@ -399,6 +399,8 @@ export function initHub() {
     },
   });
   document.addEventListener('dash:refresh', schedule);
+  // 공간 표시를 바꾸면 도장은 그 자리에서 바뀐다. 안내 줄 같은 글은 다음 그림에서 맞춘다
+  document.addEventListener(MARK_EVENT, schedule);
   $('hub-dash')?.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-dash]');
     if (!b?.dataset.dash) return;

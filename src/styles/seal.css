@@ -110,6 +110,21 @@ body:not([data-theme="dark"]) { --seal-fill-money: #C27C00; }
 .seal[data-seal="money"] { padding-top: calc(var(--seal-box) * .02); }
 .seal-l[data-seal="health"], .seal-xl[data-seal="health"], .seal-ink.seal-big[data-seal="health"] { font-weight: 900; }
 
+/* ── 4b. 그림 표시 (src/pictos.ts): 기능 자리에서 설정이 "그림"이면 한자 대신 ──
+   같은 네모, 같은 잉크, 같은 크기. 선 굵기는 한자 900 획의 무게(한 변의 약 5.7%)에 맞추고,
+   작은 도장은 흐려지지 않게 조금 굵게. 24칸 격자를 한 변의 72%로 그린다. */
+.seal-pic { --picto-w: 2.1; }
+.seal-pic.seal-s { --picto-w: 2.3; }
+.seal-pic.seal-m { --picto-w: 2.2; }
+.seal-pic > .picto {
+  display: block; width: calc(var(--seal-box) * .72); height: calc(var(--seal-box) * .72);
+  stroke-width: var(--picto-w); overflow: visible;
+}
+.seal-pic[data-seal="money"] { padding-top: 0; }
+/* 글 속, 짝 표시: 글자 한 칸 크기의 그림 */
+.seal-ink-pic { display: inline-grid; place-items: center; vertical-align: -.2em; line-height: 0; }
+.seal-ink-pic > .picto { width: 1.2em; height: 1.2em; stroke-width: 2.4; }
+
 /* ── 5. 찍는 움직임: 링이 닫힐 때, 첫 시작을 마칠 때, 공간에 들어설 때만 ── */
 .seal-stamp { animation: sealStamp .52s cubic-bezier(.3, 1.35, .5, 1) var(--seal-stamp-delay, 0s) both; }
 .seal-stamp::before {

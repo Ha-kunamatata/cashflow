@@ -24,7 +24,7 @@ import './styles/theme.css';
 import './styles/money.css';
 // 智金體 도장: 글꼴, 공간 색, 도장 부품 (공간 색은 여기서만 정한다)
 import './styles/seal.css';
-import { initSealTips } from './seal';
+import { initSealTips, applyMarkMode } from './seal';
 import { hasGeminiKey } from './ai';
 import { icon, catIcon } from './money/icons';
 import { openYearReview } from './money/yearReview';
@@ -239,6 +239,8 @@ initRipple();
   try { cached = localStorage.getItem(THEME_CACHE_KEY); } catch { /* 저장 불가 */ }
   paintTheme(normalizeTheme(cached));
 }
+// 기능 자리의 공간 표시(그림/한자)도 기기 설정대로 (body[data-mark])
+applyMarkMode();
 
 // ── AI 기능은 설정 > 고급 기능에서 키를 등록한 경우에만 노출 ──
 document.body.classList.toggle('no-ai', !hasGeminiKey());

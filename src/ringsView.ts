@@ -158,7 +158,7 @@ export function renderRings() {
       </button>
       <ul class="rg-legend">${R.RING_ORDER.map((k) => legendRow(day[k])).join('')}</ul>
     </div>
-    <p class="rg-line${day.allClosed ? ' all' : ''}" id="rg-line"><b>${escapeHtml(sum.title)}</b><small>${sum.mark ? sealInk(sum.mark) : ''}${escapeHtml(sum.sub)}</small></p>
+    <p class="rg-line${day.allClosed ? ' all' : ''}" id="rg-line"><b>${escapeHtml(sum.title)}</b><small>${sum.mark ? sealInk(sum.mark, '', 'auto') : ''}${escapeHtml(sum.sub)}</small></p>
     ${week.length ? weekStrip(week) : ''}
     <div class="rg-foot">
       <span class="rg-streak">${streakTxt}</span>
