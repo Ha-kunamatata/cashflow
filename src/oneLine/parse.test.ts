@@ -188,7 +188,8 @@ describe('수입과 지출', () => {
 
 describe('공부 과목 맞추기', () => {
   it('과목 이름 그대로', () => expect(one('정보처리기사 2시간')).toMatchObject({ subjectId: 'sCert' }));
-  it('줄임', () => expect(one('정처기 2시간').kind).toBe('unknown'));
+  it('줄임 (첫 글자부터 순서대로)', () => expect(one('정처기 2시간')).toMatchObject({ kind: 'study', subjectId: 'sCert', minutes: 120 }));
+  it('순서가 다른 줄임은 맞추지 않는다', () => expect(one('처정기 2시간').kind).toBe('unknown'));
   it('일부', () => expect(one('정보처리 1시간')).toMatchObject({ subjectId: 'sCert' }));
   it('조사', () => expect(one('영어를 40분')).toMatchObject({ subjectId: 'sEn' }));
   it('한 글자 오타', () => expect(one('정보처리기서 30분')).toMatchObject({ subjectId: 'sCert' }));
@@ -287,3 +288,24 @@ describe('칩 글씨', () => {
     expect(t.join(' ')).not.toContain('·');
   });
 });
+
+describe('운동 이름과 결제 수단', () => {
+  it('목록에 없는 운동은 공부로 적지 않고 넣으라고 알려 준다', () => {
+    const r = one('헬스 1시간');
+    expect(r.kind).toBe('unknown');
+    expect((r as { reason: string }).reason).toBe('건강의 운동 목록에 헬스를 먼저 넣어 주세요');
+    expect((one('수영 50분') as { reason: string }).reason).toBe('건강의 운동 목록에 수영을 먼저 넣어 주세요');
+  });
+  it('금액 뒤의 결제 수단은 따로 떼지 않고 메모에서 뺀다', () => {
+    const r = P('커피 4500 카드');
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ kind: 'money', amount: 4500, memo: '커피' });
+    expect(one('택시 15000 현금')).toMatchObject({ kind: 'money', memo: '택시' });
+  });
+  it('내 카드 이름이면 그 카드로 잇는다', () => {
+    const c = { ...ctx, cards: [{ id: 'c1', name: '신한카드' }, { id: 'c2', name: '현대카드' }] };
+    expect(one('신한카드 점심 12000', c)).toMatchObject({ kind: 'money', memo: '점심', cardId: 'c1' });
+    expect(one('점심 12000 현대카드', c)).toMatchObject({ cardId: 'c2' });
+  });
+});
+
