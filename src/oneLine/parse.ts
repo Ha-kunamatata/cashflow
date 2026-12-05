@@ -224,6 +224,8 @@ interface Group { words: string[]; vals: Val[]; date: DateTok | null; raw: strin
 
 /** 값 뒤에 와도 같은 기록에 붙는 말 (잤어, 마심, 결제, 공부 …) */
 const TRAIL = /^(잤|잠잤|잠|먹|마셨|마심|마셔|씀|썼|샀|삼|결제|지출|받|했|함|해|공부|운동|들어|입금|나감|나갔|줌|줬|드림|드렸|보냄|보냈|완료|정도|쯤|가량|함께|채움|채웠|뛰|달렸|걸었|들|함께)/;
+/** 결제 수단 (금액 뒤에 붙어도 따로 떼지 않고, 메모에는 남기지 않는다) */
+const PAY_KW = /^(카드|현금|체크|체크카드|신용카드|계좌이체|이체|페이|카카오페이|네이버페이|토스|토스페이|삼성페이|애플페이)$/;
 const FILLER = /^(그리고|및|또|그다음|다음|그리고요|하고|랑|이랑|아|음|어|좀|약)$/;
 
 function compatible(prev: Val, next: Val): boolean {
@@ -261,7 +263,8 @@ function groupTokens(toks: Tok[], lineStart: boolean): { groups: Group[]; sticky
     }
     if (tok.k === 'word') {
       if (cur.vals.length) {
-        const trail = TRAIL.test(stripParticle(tok.w)) && !(next && next.k === 'val');
+        const bare = stripParticle(tok.w);
+        const trail = (TRAIL.test(bare) || PAY_KW.test(bare) || /카드$/.test(bare)) && !(next && next.k === 'val');
         if (!trail) close();
         else cur.trailing = true;
       }
@@ -289,6 +292,13 @@ export function splitSegments(text: string): string[] {
 // ───────── 맞추기 ─────────
 
 const keyOf = (s: string) => String(s || '').toLowerCase().replace(/[\s\-_.·()]/g, '');
+
+/** a의 글자가 b 안에 순서대로 들어 있는지 */
+function isSubseq(a: string, b: string): boolean {
+  let i = 0;
+  for (const ch of b) if (ch === a[i]) i++;
+  return i === a.length;
+}
 
 function editDistance1(a: string, b: string): boolean {
   if (Math.abs(a.length - b.length) > 1) return false;
@@ -325,6 +335,8 @@ export function fuzzyPick<T extends { name: string }>(words: string[], list: T[]
       else if (c.length >= 2 && k.length >= 2 && (k.startsWith(c) || c.startsWith(k))) score = Math.max(score, 2.5);
       else if (c.length >= 2 && k.length >= 2 && (k.includes(c) || c.includes(k))) score = Math.max(score, 2);
       else if (c.length >= 3 && k.length >= 3 && editDistance1(c, k)) score = Math.max(score, 1);
+      // 줄임말: '정처기' → 정보처리기사 (첫 글자가 같고, 글자가 순서대로 들어 있다)
+      else if (c.length >= 3 && k.length > c.length && c[0] === k[0] && isSubseq(c, k)) score = Math.max(score, 1.5);
     }
     if (!score) continue;
     if (score > best) { best = score; hits = [item]; }
@@ -337,6 +349,8 @@ const has = (words: string[], re: RegExp) => words.some((w) => re.test(stripPart
 
 const WEIGHT_KW = /^(체중|몸무게|공복체중|아침체중|저녁체중|체중계)$/;
 const SLEEP_KW = /^(잠|수면|잤|잠잤|잤어|잤음|잤다|잤어요|숙면|취침|잠잠|자고|어젯밤|어제밤|밤잠)/;
+/** 흔한 운동 이름: 내 운동 목록에 없으면 무엇을 하면 되는지 알려 준다 */
+const EXERCISE_KW = /^(러닝|런닝|달리기|조깅|헬스|웨이트|요가|필라테스|수영|자전거|사이클|실내자전거|등산|산책|줄넘기|크로스핏|클라이밍|테니스|배드민턴|탁구|축구|농구|골프|홈트|스트레칭|복싱|에어로빅|줌바|스피닝|계단|걷기|걸음)/;
 const WATER_KW = /^(물|생수|식수)$/;
 const STUDY_KW = /^(공부|독서|강의|인강|복습|예습|과제|숙제|코딩|프로그래밍|문제풀이|기출|단어|암기|필사|스터디|영어|수학|국어|과학|한국사|토익|토플|오픽|텝스|일본어|중국어|자격증|회계)/;
 const INCOME_STRONG = /^(월급|급여|상여|상여금|보너스|성과급|환불|캐시백|이자|환급|알바비|부수입|용돈받|입금|정산받|수입|연말정산|배당)/;
@@ -421,7 +435,15 @@ function resolve(g: Group, date: DateTok, ctx: ParseContext, key: string): Item 
   const vals = g.vals;
   const by = <T extends Val['t']>(t: T) => vals.filter((v) => v.t === t) as Extract<Val, { t: T }>[];
   const money = by('money');
-  const memoWords = words.filter((w) => !MEMO_DROP.test(w));
+  // 결제 수단: '신한카드'처럼 내 카드 이름이면 그 카드로, 아니면 메모에서만 뺀다
+  let cardId: string | undefined;
+  const payWords = words.filter((w) => PAY_KW.test(stripParticle(w)) || /카드$/.test(stripParticle(w)));
+  for (const w of payWords) {
+    if (cardId || !ctx.cards?.length || PAY_KW.test(stripParticle(w))) continue;
+    const hit = fuzzyPick([w], ctx.cards).hit;
+    if (hit) cardId = hit.id;
+  }
+  const memoWords = words.filter((w) => !MEMO_DROP.test(w) && !payWords.includes(w));
   const moneyMemo = memoWords.join(' ');
 
   if (!vals.length) {
@@ -446,7 +468,7 @@ function resolve(g: Group, date: DateTok, ctx: ParseContext, key: string): Item 
     let check = base.check;
     if (softIncome) check ||= '받은 돈으로 봤어요';
     else if (!cat.sure) check ||= '분류를 골라 주세요';
-    return { ...base, kind: 'money', type, amount, memo, category: cat.category, ...(check ? { check } : {}) };
+    return { ...base, kind: 'money', type, amount, memo, category: cat.category, ...(cardId && type === 'expense' ? { cardId } : {}), ...(check ? { check } : {}) };
   }
 
   // ── 體: 근력 운동 (무게나 횟수 + 종목) ──
@@ -517,6 +539,15 @@ function resolve(g: Group, date: DateTok, ctx: ParseContext, key: string): Item 
   if (exPick.hit) {
     const v = valueInUnit(vals, exPick.hit.unit);
     if (v != null && v > 0) return { ...base, kind: 'exercise', exId: exPick.hit.id, name: exPick.hit.name, value: v, unit: exPick.hit.unit };
+  }
+
+  // 운동 이름인데 내 운동 목록에 없으면: 공부로 잘못 적지 않고 추가하라고 알려 준다
+  const exWord = words.find((w) => EXERCISE_KW.test(stripParticle(w)));
+  if (exWord && !has(words, STUDY_KW) && (min || by('km').length || by('steps').length)) {
+    const name = stripParticle(exWord);
+    const last = name.charCodeAt(name.length - 1) - 0xac00;
+    const eul = last >= 0 && last < 11172 && last % 28 ? '을' : '를';
+    return unknown(base, `건강의 운동 목록에 ${name}${eul} 먼저 넣어 주세요`);
   }
 
   // ── 智: 공부 ──
