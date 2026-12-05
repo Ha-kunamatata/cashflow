@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.hakunamatata.jalsalja",
+      "sha256_cert_fingerprints": [
+        "08:A3:FD:AB:E1:CD:C8:00:74:40:15:37:A5:03:E8:16:A4:2C:FB:5E:34:ED:48:6C:B2:14:5C:F9:9D:36:32:6C"
+      ]
+    }
+  }
+]
