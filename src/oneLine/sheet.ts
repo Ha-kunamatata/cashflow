@@ -101,7 +101,7 @@ function chip(it: Item): string {
   const cls = `ol-chip ${sp ? `sp-${sp}` : 'sp-none'}${unknown ? ' unknown' : it.check ? ' check' : ''}${editing === it.key ? ' editing' : ''}`;
   return `<li class="${cls}">
     <button type="button" class="ol-chip-main" data-ol="edit" data-key="${esc(it.key)}" aria-label="${esc(`${title}${subLine ? `, ${subLine}` : ''}${note ? `, ${note}` : ''}. 고치기`)}">
-      ${sp ? seal(sp, { size: 's', cls: 'ol-seal' }) : '<span class="ol-seal ol-seal-none" aria-hidden="true">?</span>'}
+      ${sp ? seal(sp, { size: 's', cls: 'ol-seal', mark: 'auto' }) : '<span class="ol-seal ol-seal-none" aria-hidden="true">?</span>'}
       <span class="ol-tx"><b>${esc(title)}</b>${subLine ? `<small>${esc(subLine)}</small>` : ''}${note ? `<em>${esc(note)}</em>` : ''}</span>
     </button>
     <button type="button" class="ol-x" data-ol="remove" data-key="${esc(it.key)}" aria-label="${esc(title)} 빼기">

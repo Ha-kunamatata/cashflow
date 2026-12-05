@@ -131,7 +131,7 @@ export function renderWeeklyCard() {
   if (c!.quiet === 'none') { el.innerHTML = ''; return; }
   const sub = c!.text || '한 주를 한 화면에 모아 봤어요';
   el.innerHTML = `<button type="button" class="rv-entry wk-entry" data-wk-open="${week.first}">
-      <span class="rv-entry-seals" aria-hidden="true">${SEAL_ORDER.map((k) => sealMark(k, { size: 's', solid: true })).join('')}</span>
+      <span class="rv-entry-seals" aria-hidden="true">${SEAL_ORDER.map((k) => sealMark(k, { size: 's', solid: true, mark: 'auto' })).join('')}</span>
       <span class="rv-entry-txt"><b>이번 주 잘살자</b><small>${escapeHtml(sub)}</small></span>
       ${icon('chev', 18)}
     </button>`;
@@ -167,7 +167,7 @@ const QUIET_TEXT: Record<NonNullable<W.WeeklyResult['quiet']>, string> = {
 
 /** 줄 앞 표시: 한자는 공간 도장(이름을 읽는다), '링'은 글자 그대로 */
 function seal(mark: W.WeeklyLine['mark']): string {
-  if (sealKey(mark)) return sealMark(mark, { size: 'm', label: true });
+  if (sealKey(mark)) return sealMark(mark, { size: 'm', label: true, mark: 'auto' });
   return `<span class="wk-seal wk-r" aria-hidden="true">${mark}</span>`;
 }
 
@@ -186,7 +186,7 @@ function paint() {
   const marks = r.head?.marks || [];
   body.innerHTML = `
     <section class="rv-hero wk-hero">
-      ${marks.length ? `<span class="wk-marks" aria-hidden="true">${marks.map((m) => sealInk(m)).join('')}</span>` : ''}
+      ${marks.length ? `<span class="wk-marks" aria-hidden="true">${marks.map((m) => sealInk(m, '', 'auto')).join('')}</span>` : ''}
       <p>${escapeHtml(r.text || QUIET_TEXT[r.quiet || 'sparse'])}</p>
       ${r.basis ? `<small>${escapeHtml(r.basis)}</small>` : ''}
     </section>

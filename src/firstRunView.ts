@@ -373,7 +373,7 @@ export function renderFirstInsight(): void {
   slot.innerHTML = `<div class="hf-hd"><h2 class="hub-h" id="hub-first-h">바로 보이는 것</h2>
       <button type="button" class="hf-x" data-hf="hide" aria-label="첫 발견 닫기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <ul class="hf-list">${list.map((i) => `<li><button type="button" class="hf-row sp-${i.space}" data-hf="${i.space}">
-      ${seal(i.space, { size: 'm', cls: 'dash-seal' })}
+      ${seal(i.space, { size: 'm', cls: 'dash-seal', mark: 'auto' })}
       <span class="hf-tx"><b>${escapeHtml(i.text)}</b><small>${escapeHtml(i.sub)}</small></span>
     </button></li>`).join('')}</ul>
     ${setup ? '<button type="button" class="hf-more" data-hf="setup">고정 지출까지 넣으면 1년 잔고 흐름이 보여요</button>' : ''}`;
