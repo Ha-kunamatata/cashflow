@@ -298,7 +298,7 @@ export function showSpaceIntro(space: Space) {
   // 처음 한 번은 이름 풀이 (지덕체를 비튼 지금체)
   let first = false;
   try { first = !localStorage.getItem('jalsalja_seen_jgc'); localStorage.setItem('jalsalja_seen_jgc', '1'); } catch { /* 저장 불가 */ }
-  const line = first ? '지금체(智金體): 머리, 돈, 몸을 지금 챙겨요' : info.lines[i];
+  const line = first ? '잘살자: 머리, 돈, 몸을 지금 챙겨요' : info.lines[i];
   // 화면 읽기는 한자를 "지 금 체"로 읽지 않게 한자를 뺀 문장을 듣는다
   const spoken = line.replace(/\(?[智金體]+\)?/g, '').replace(/\s+:/, ':').trim();
   el.innerHTML = `${seal(space, { size: 'l', solid: true, cls: 'si-seal' })}<span class="si-txt"><b>${info.name}</b><span class="si-line" aria-hidden="true"></span><span class="seal-sr">${spoken}</span></span>`;

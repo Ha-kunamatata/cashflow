@@ -8,7 +8,6 @@ import { renderHouseholdSection } from './money/settings';
 import { state } from './state';
 import { dangerHint, formatAmountInput, parseAmountInput } from './utils';
 import { initWeeklySettings, paintWeeklySettings } from './weeklyView';
-import { markMode, setMarkMode, seal, SEAL_ORDER, type MarkMode } from './seal';
 
 const $ = (id: string) => document.getElementById(id);
 
@@ -20,31 +19,10 @@ export function paintDangerInput(value: number = Number(state.dangerLine) || 0):
   if (hint) hint.textContent = dangerHint(value);
 }
 
-/** 공간 표시(그림/한자) 고르기: 미리 보기 세 도장과 고른 쪽 표시 */
-export function paintMarkSettings(): void {
-  document.querySelectorAll<HTMLElement>('[data-mk-prev]').forEach((el) => {
-    if (el.childElementCount) return;
-    const m = el.dataset.mkPrev as MarkMode;
-    el.innerHTML = SEAL_ORDER.map((k) => seal(k, { size: 's', mark: m })).join('');
-  });
-  const cur = markMode();
-  document.querySelectorAll<HTMLElement>('.mark-option[data-mark-opt]').forEach((b) => {
-    const on = b.dataset.markOpt === cur;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-checked', String(on));
-  });
-}
-
 let bound = false;
 function bind(): void {
   if (bound) return;
   bound = true;
-  document.querySelector('.mark-picker')?.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>('.mark-option[data-mark-opt]');
-    if (!b) return;
-    setMarkMode(b.dataset.markOpt as MarkMode);
-    paintMarkSettings();
-  });
   const input = $('setting-danger') as HTMLInputElement | null;
   input?.addEventListener('input', () => {
     // 적는 동안 쉼표를 다시 넣되 커서가 끝으로 튀지 않게 끝에서부터의 거리를 지킨다
@@ -63,7 +41,6 @@ export function openSettings(): void {
   bind();
   openAppPage('page-settings', '설정');
   paintDangerInput();
-  paintMarkSettings();
   initWeeklySettings();
   paintWeeklySettings();
   void renderHouseholdSection();

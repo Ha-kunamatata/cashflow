@@ -1,11 +1,11 @@
 // ════════════════════════════════════════════════════════
-// seal.ts — 智金體 도장 하나: 뜻, 마크업, 글꼴 준비, 찍는 움직임, 뜻 풀이
-//  모양과 색은 styles/seal.css, 결정과 까닭은 docs/brand.md.
-//  - 도장은 늘 seal()/sealInk()로 만든다 (data-seal로 공간을 알린다)
-//  - 화면 읽기: 옆에 이름이 있으면 한자는 숨기고(aria-hidden), 혼자 있으면 이름("성장")을 읽는다
-//  - 길게 누르면 뜻("智 지혜 지, 공부와 성장")이 잠깐 뜬다. 혼자 있는 도장은 눌러도 뜬다
-//  - 표시 방식: 브랜드 자리는 늘 한자(mark 기본 'han'), 기능 자리는 mark: 'auto'로
-//    설정 "공간 표시"(그림/한자, 기기마다)를 따른다. 그림은 pictos.ts
+// seal.ts — 공간 표시 하나: 뜻, 마크업, 찍는 움직임, 뜻 풀이
+//  모양과 색은 styles/seal.css, 그림은 pictos.ts, 결정과 까닭은 docs/brand.md.
+//  - 표시는 늘 seal()/sealInk()로 만든다 (data-seal로 공간을 알린다)
+//  - 화면 읽기: 옆에 이름이 있으면 그림은 숨기고(aria-hidden), 혼자 있으면 이름("성장")을 읽는다
+//  - 길게 누르면 뜻("성장, 공부와 성장을 챙기는 곳")이 잠깐 뜬다
+//  - 한자(智金體)는 화면에 쓰지 않는다. 기록 데이터 안에서 공간을 가리키는 값으로만 남아 있다
+//  - mark 옵션('han', 'auto')은 예전 호출과 맞추려고 남겼고, 늘 그림을 그린다
 // ════════════════════════════════════════════════════════
 
 import { PICTO } from './pictos';
@@ -37,10 +37,9 @@ export const SEAL_META: Record<SealKey, SealMeta> = {
  * 공유 이미지(캔버스) 잉크. 바탕이 브랜드 초록(#0F6B45 ~ #0A3D2A)이라 다크 테마 잉크와 같은 색 이름을
  * 한 단계 밝게 쓴다 (큰 글자 3:1 이상). 화면 색은 styles/seal.css가 정한다.
  */
-export const SHARE_INK: Record<SealKey, string> = { growth: '#C3ADFF', money: '#FFC766', health: '#FF9BA6' };
+export const SHARE_INK: Record<SealKey, string> = { growth: '#C0C8FF', money: '#FFC766', health: '#FFA3AD' };
 
 /** 캔버스에서 쓰는 글꼴 이름 (seal.css의 @font-face와 같다) */
-export const SEAL_FONT = "'Jalsalja Seal', 'Noto Serif KR', 'Noto Serif CJK KR', 'AppleMyungjo', 'Batang', serif";
 
 /** '智'나 'growth' 어느 쪽이든 공간 키로 */
 export function sealKey(x: string | null | undefined): SealKey | null {
@@ -73,7 +72,8 @@ export const MARK_EVENT = 'jalsalja:mark';
 /** 처음 쓰는 사람도, 예전부터 쓰던 사람도 그림부터 */
 export const DEFAULT_MARK: MarkMode = 'picto';
 
-export const normalizeMark = (v: unknown): MarkMode => (v === 'han' ? 'han' : DEFAULT_MARK);
+/** 한자 표시는 거뒀다: 예전에 한자를 고른 기기도 그림으로 */
+export const normalizeMark = (_v?: unknown): MarkMode => DEFAULT_MARK;
 
 let markCache: MarkMode | null = null;
 /** 지금 기능 자리에 쓰는 표시 */
@@ -85,10 +85,10 @@ export function markMode(): MarkMode {
   return markCache;
 }
 
-const resolve = (m: SealMark | undefined): MarkMode => (m === 'auto' ? markMode() : m === 'picto' ? 'picto' : 'han');
+const resolve = (_m?: SealMark): MarkMode => 'picto';
 
 /** 도장 안에 들어갈 것: 한자 한 글자 또는 그림 */
-const glyph = (k: SealKey, m: MarkMode) => (m === 'picto' ? PICTO[k] : SEAL_HAN[k]);
+const glyph = (k: SealKey, _m: MarkMode) => PICTO[k];
 
 /** body[data-mark]를 맞춘다 (CSS가 보고 바꿀 수 있게). 앱이 뜰 때 한 번 */
 export function applyMarkMode(): void {
@@ -129,21 +129,6 @@ export function sealInk(x: string, cls = '', mark: SealMark = 'han'): string {
   const m = resolve(mark);
   const c = ['seal-ink', m === 'picto' ? 'seal-ink-pic' : '', cls].filter(Boolean).join(' ');
   return `<span class="${c}" data-seal="${k}"${mark === 'auto' ? ' data-mark-auto' : ''} aria-hidden="true">${glyph(k, m)}</span>`;
-}
-
-// ───────── 글꼴 ─────────
-
-let fontReady: Promise<boolean> | null = null;
-/** 도장 글꼴 두 굵기를 받아 둔다 (캔버스는 그리기 전에 꼭 기다린다). 못 받으면 false */
-export function sealFontReady(): Promise<boolean> {
-  if (fontReady) return fontReady;
-  const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
-  if (!fonts?.load) return Promise.resolve(false);
-  fontReady = Promise.all([
-    fonts.load("900 40px 'Jalsalja Seal'", '智金體'),
-    fonts.load("700 40px 'Jalsalja Seal'", '智金體'),
-  ]).then((r) => r.every((x) => x.length > 0), () => false);
-  return fontReady;
 }
 
 // ───────── 찍는 움직임 ─────────
@@ -195,12 +180,9 @@ export function sealIntroHTML(today: string): string {
   const rec = readIntro();
   if (!showSealIntro(today, rec)) return '';
   if (!rec) writeIntro({ first: today });
-  const pic = markMode() === 'picto';
-  const tx = pic
-    ? `<b><span aria-hidden="true">${sealInk('growth', '', 'picto')} 공부, ${sealInk('money', '', 'picto')} 돈, ${sealInk('health', '', 'picto')} 몸을 뜻해요</span><span class="seal-sr">세 그림은 성장, 자금, 건강 공간의 표시예요</span></b><small>한자 도장은 설정의 공간 표시에서 고를 수 있어요</small>`
-    : `<b><span aria-hidden="true">${sealInk('growth')} 지혜, ${sealInk('money')} 돈, ${sealInk('health')} 몸을 뜻해요</span><span class="seal-sr">세 도장은 성장, 자금, 건강 공간의 표시예요</span></b><small>도장을 길게 누르면 뜻이 나와요</small>`;
+  const tx = `<b><span aria-hidden="true">${sealInk('growth')} 공부, ${sealInk('money')} 돈, ${sealInk('health')} 몸을 뜻해요</span><span class="seal-sr">세 그림은 성장, 자금, 건강 공간의 표시예요</span></b><small>그림을 길게 누르면 뜻이 나와요</small>`;
   return `<div class="seal-intro" role="note">
-    <span class="seal-intro-marks">${SEAL_ORDER.map((k) => seal(k, { size: 's', mark: pic ? 'picto' : 'han' })).join('')}</span>
+    <span class="seal-intro-marks">${SEAL_ORDER.map((k) => seal(k, { size: 's' })).join('')}</span>
     <span class="seal-intro-tx">${tx}</span>
     <button type="button" class="seal-intro-x" data-seal-intro="hide" aria-label="도장 안내 닫기"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>`;
@@ -234,9 +216,7 @@ export function showSealTip(target: HTMLElement): void {
   el.className = 'seal-tip';
   el.dataset.seal = k;
   el.setAttribute('role', 'status');
-  // 누른 것이 그림이면 뜻 풀이도 그림 도장으로 (글은 같다: 한자와 훈음도 같이 알려 준다)
-  const pic = target.classList.contains('seal-pic') || target.classList.contains('seal-ink-pic');
-  el.innerHTML = `${seal(k, { size: 'l', solid: true, mark: pic ? 'picto' : 'han' })}<span class="seal-tip-tx"><b>${m.name}<span aria-hidden="true">${sealInk(k)} ${m.reading}</span></b><small>${m.meaning}</small></span>`;
+  el.innerHTML = `${seal(k, { size: 'l', solid: true })}<span class="seal-tip-tx"><b>${m.name}</b><small>${m.meaning}</small></span>`;
   document.body.appendChild(el);
   const r = target.getBoundingClientRect();
   const w = el.offsetWidth, h = el.offsetHeight;

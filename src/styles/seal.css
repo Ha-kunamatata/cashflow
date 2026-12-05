@@ -1,64 +1,33 @@
 /* ════════════════════════════════════════════════════════
-   seal.css — 智金體 도장: 글꼴, 공간 색, 도장 부품 하나 (docs/brand.md)
+   seal.css — 공간 표시(학사모, 원 동전, 힘준 팔): 공간 색, 표시 부품 하나 (docs/brand.md)
    세 공간의 색은 여기 한 곳에서만 정한다. 링, 공간 문, 스토리, 공간 전환,
    첫 화면, 로그인은 모두 아래 토큰을 쓴다 (--sp-*, --ring-*는 이 토큰의 다른 이름).
    공유 이미지(캔버스)의 색은 src/seal.ts의 SHARE_INK가 같은 계열로 따른다.
    ════════════════════════════════════════════════════════ */
 
-/* ── 1. 글꼴: Noto Serif KR에서 智 金 體 세 글자만 떼어 낸 1.7KB짜리 두 굵기 (OFL, ./fonts/OFL.txt)
-   ascent/descent를 한자 네모(880/-120)에 맞춰 line-height:1에서 글자가 칸 가운데에 온다. */
-@font-face {
-  font-family: 'Jalsalja Seal';
-  font-style: normal;
-  font-weight: 100 799;
-  font-display: swap;
-  src: url('./fonts/jalsalja-seal-700.woff2') format('woff2');
-  unicode-range: U+667A, U+91D1, U+9AD4;
-  ascent-override: 88%; descent-override: 12%; line-gap-override: 0%;
-}
-@font-face {
-  font-family: 'Jalsalja Seal';
-  font-style: normal;
-  font-weight: 800 1000;
-  font-display: swap;
-  src: url('./fonts/jalsalja-seal-900.woff2') format('woff2');
-  unicode-range: U+667A, U+91D1, U+9AD4;
-  ascent-override: 88%; descent-override: 12%; line-gap-override: 0%;
-}
-/* 글꼴이 오기 전(보통 첫 그림 전에 온다): 기기에 있는 명조를 같은 칸 크기로 맞춰 바뀔 때 흔들리지 않게 */
-@font-face {
-  font-family: 'Jalsalja Seal Fallback';
-  src: local('Noto Serif KR Black'), local('NotoSerifKR-Black'), local('Noto Serif CJK KR Black'), local('NotoSerifCJKkr-Black'),
-       local('Source Han Serif K Heavy'), local('Noto Serif KR'), local('Noto Serif CJK KR'),
-       local('AppleMyungjo'), local('Nanum Myeongjo ExtraBold'), local('NanumMyeongjoExtraBold'), local('Batang');
-  unicode-range: U+667A, U+91D1, U+9AD4;
-  size-adjust: 100%; ascent-override: 88%; descent-override: 12%; line-gap-override: 0%;
-}
-
-/* ── 2. 토큰 ── */
+/* ── 1. 토큰 ── */
 body {
-  --sp-han: 'Jalsalja Seal', 'Jalsalja Seal Fallback', 'Noto Serif KR', 'Noto Serif CJK KR', 'Source Han Serif K', 'AppleMyungjo', 'Batang', serif;
   /* 도장 크기 네 단계 (한 변) */
   --seal-size-s: 26px; --seal-size-m: 30px; --seal-size-l: 44px; --seal-size-xl: 56px;
-  /* 공간 색 (잉크). 테마마다 바탕 위 글자 4.5:1 이상, 세 색은 색 이름이 다르다: 보라, 금, 산호 */
-  --seal-ink-growth: #6243C4; --seal-ink-money: #8C5800; --seal-ink-health: #B23A55;
+  /* 공간 색 (잉크). 테마마다 바탕 위 글자 4.5:1 이상, 세 색은 색 이름이 다르다: 남색, 호박색, 산호 */
+  --seal-ink-growth: #3D4FD1; --seal-ink-money: #8E5300; --seal-ink-health: #B52F48;
   /* 채운 도장 위 글자색, 옅은 도장 바탕(종이) 농도 */
   --seal-on: #FFFFFF; --seal-paper: 12%;
 }
 body[data-theme="clean"] {
-  --seal-ink-growth: #6A3FDF; --seal-ink-money: #935B00; --seal-ink-health: #C0294F;
+  --seal-ink-growth: #3B4CCF; --seal-ink-money: #8A5000; --seal-ink-health: #B02C45;
 }
 body[data-theme="dark"] {
-  --seal-ink-growth: #B496FF; --seal-ink-money: #FFB84D; --seal-ink-health: #FF7A8A;
+  --seal-ink-growth: #9AA8FF; --seal-ink-money: #FFC15C; --seal-ink-health: #FF8A94;
   --seal-on: #0B0C0F; --seal-paper: 18%;
 }
 /* 예전 이름: 공간 색(--sp-*)과 링 색(--ring-*)은 같은 잉크다 */
 body {
   --sp-growth: var(--seal-ink-growth); --sp-money: var(--seal-ink-money); --sp-health: var(--seal-ink-health);
-  --ring-g: var(--seal-ink-growth); --ring-m: var(--seal-fill-money, var(--seal-ink-money)); --ring-h: var(--seal-ink-health);
+  --ring-g: var(--seal-fill-growth, var(--seal-ink-growth)); --ring-m: var(--seal-fill-money, var(--seal-ink-money)); --ring-h: var(--seal-fill-health, var(--seal-ink-health));
 }
-/* 링 같은 그림은 3:1이면 충분하다: 밝은 테마에서 金 링만 글자 잉크보다 밝은 금색으로 */
-body:not([data-theme="dark"]) { --seal-fill-money: #C27C00; }
+/* 링 같은 그림은 3:1이면 충분하다: 밝은 테마에서 링은 글자 잉크보다 한 단계 밝게 */
+body:not([data-theme="dark"]) { --seal-fill-growth: #5468EE; --seal-fill-money: #C47A00; --seal-fill-health: #E14A5C; }
 
 /* ── 3. 어느 공간의 도장인지: data-seal 또는 공간 클래스에서 --seal-ink를 고른다 ── */
 [data-seal="growth"] { --seal-ink: var(--seal-ink-growth); }
@@ -71,7 +40,7 @@ body:not([data-theme="dark"]) { --seal-fill-money: #C27C00; }
    .seal-s/m/l/xl   크기 네 단계. L, XL에는 안쪽 테두리 한 줄
    .seal-ink        네모 없이 글자만 (워터마크, 짝 표시, 탭) */
 .seal, .seal-ink {
-  font-family: var(--sp-han); font-style: normal; font-weight: 900; line-height: 1;
+  font-style: normal; font-weight: 900; line-height: 1;
   letter-spacing: 0; text-indent: 0; font-synthesis: none; font-kerning: none;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }

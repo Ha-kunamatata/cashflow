@@ -1,17 +1,16 @@
 /* ════════════════════════════════════════════════════════
    growth.css — 잘살자 '성장' 공간
-   건강 공간의 카드, 버튼, 입력 스타일(health.css)을 함께 쓰고, 색만 보라 계열로 바꾼다.
+   건강 공간의 카드, 버튼, 입력 스타일(health.css)을 함께 쓰고, 색만 성장 남색으로 바꾼다.
    ════════════════════════════════════════════════════════ */
+/* 성장 색은 공간 표시 잉크(seal.css의 남색) 하나에서 온다: 공간 전환, 링, 버튼이 같은 색 */
 body {
-  --gr: #8b6cf0;
-  --gr-text: #a996ff;
+  --gr: var(--seal-ink-growth);
+  --gr-text: var(--seal-ink-growth);
   --gr-soft: color-mix(in srgb, var(--gr) 16%, transparent);
-  --gr-0: #8b6cf0; --gr-1: #3d8bfd; --gr-2: #14b8a6; --gr-3: #f59e0b; --gr-4: #ec4899; --gr-5: #84cc16;
+  --gr-0: var(--seal-ink-growth); --gr-1: #a78bfa; --gr-2: #14b8a6; --gr-3: #f59e0b; --gr-4: #ec4899; --gr-5: #84cc16;
 }
 body.light-theme {
-  --gr: #6b4fd8;
-  --gr-text: #5a3fc4;
-  --gr-0: #6b4fd8; --gr-1: #2563eb; --gr-2: #0d9488; --gr-3: #d97706; --gr-4: #db2777; --gr-5: #65a30d;
+  --gr-0: var(--seal-ink-growth); --gr-1: #7C3AED; --gr-2: #0d9488; --gr-3: #d97706; --gr-4: #db2777; --gr-5: #65a30d;
 }
 #page-growth, #growth-nav {
   --hl-s1: var(--gr);

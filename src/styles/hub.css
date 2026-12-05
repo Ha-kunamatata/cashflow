@@ -25,7 +25,9 @@ body.at-hub #topbar, body.at-hub .bottom-nav, body.at-hub #fab-speed-dial, body.
   margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
   font-size: var(--fs-display-lg); font-weight: var(--fw-heavy); letter-spacing: var(--ls-hero); line-height: 1.05; color: var(--text);
 }
-.hub-mark { display: block; width: 40px; height: 40px; border-radius: 10px; }
+.hub-word { min-height: 44px; justify-content: center; }
+/* 왼쪽 위 ㅈㅅㅈ: 테마와 상관없이 브랜드 초록 (앱 아이콘과 같은 색) */
+.hub-mark { display: block; width: 84px; height: 28px; color: var(--c-brand, #167F52); }
 .hub-date { margin: 6px 0 0; font-size: var(--fs-body-sm); font-weight: 600; color: var(--text3); }
 .hub-gear {
   flex: none; width: 44px; height: 44px; margin-top: 3px; display: grid; place-items: center; border-radius: 50%;
