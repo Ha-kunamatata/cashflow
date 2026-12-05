@@ -136,12 +136,12 @@ function renderPick(f: Flow) {
         const at = f.chosen.indexOf(p.key);
         return `<button type="button" class="fr-pick sp-${p.key}${at >= 0 ? ' on' : ''}" data-pick="${p.key}" aria-pressed="${at >= 0}">
           ${seal(p.key, { size: 'l', solid: at >= 0, cls: 'fr-seal' })}
-          <span class="fr-pick-tx"><b>${p.name}<span class="fr-read" aria-hidden="true">${sealInk(p.key)} ${SEAL_META[p.key].reading}</span></b><small>${p.desc}</small></span>
+          <span class="fr-pick-tx"><b>${p.name}</b><small>${p.desc}</small></span>
           <span class="fr-order" aria-hidden="true">${at >= 0 ? at + 1 : ''}</span>
         </button>`;
       }).join('')}
     </div>
-    <p class="fr-hint fr-seal-hint">세 도장은 앱 어디서나 이 세 공간을 가리켜요. 길게 누르면 뜻이 나와요.</p>`;
+    <p class="fr-hint fr-seal-hint">세 그림은 앱 어디서나 이 세 공간을 가리켜요.</p>`;
   const foot = `<button type="button" class="fr-primary" data-fr="next" ${f.chosen.length ? '' : 'disabled'}>다음</button>`;
   shell(f, body, foot, 1);
 }

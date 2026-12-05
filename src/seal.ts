@@ -21,16 +21,14 @@ export interface SealMeta {
   han: string;
   /** 공간 이름 (화면 읽기 이름도 이것) */
   name: string;
-  /** 훈과 음 */
-  reading: string;
   /** 짧은 뜻 */
   meaning: string;
 }
 
 export const SEAL_META: Record<SealKey, SealMeta> = {
-  growth: { han: '智', name: '성장', reading: '지혜 지', meaning: '공부와 성장을 챙기는 곳이에요' },
-  money: { han: '金', name: '자금', reading: '쇠 금', meaning: '돈과 살림을 챙기는 곳이에요' },
-  health: { han: '體', name: '건강', reading: '몸 체', meaning: '몸과 건강을 챙기는 곳이에요' },
+  growth: { han: '智', name: '성장', meaning: '공부와 성장을 챙기는 곳이에요' },
+  money: { han: '金', name: '자금', meaning: '돈과 살림을 챙기는 곳이에요' },
+  health: { han: '體', name: '건강', meaning: '몸과 건강을 챙기는 곳이에요' },
 };
 
 /**
@@ -184,7 +182,7 @@ export function sealIntroHTML(today: string): string {
   return `<div class="seal-intro" role="note">
     <span class="seal-intro-marks">${SEAL_ORDER.map((k) => seal(k, { size: 's' })).join('')}</span>
     <span class="seal-intro-tx">${tx}</span>
-    <button type="button" class="seal-intro-x" data-seal-intro="hide" aria-label="도장 안내 닫기"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button type="button" class="seal-intro-x" data-seal-intro="hide" aria-label="그림 안내 닫기"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>`;
 }
 

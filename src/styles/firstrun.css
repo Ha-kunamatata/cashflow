@@ -47,7 +47,6 @@ body.fr-open { overflow: hidden; }
 .fr-pick:focus-visible, .fr-chip:focus-visible, .fr-primary:focus-visible, .fr-later:focus-visible, .fr-skip:focus-visible { outline: 2px solid var(--c-accent, var(--accent)); outline-offset: 2px; }
 /* 도장(.seal)은 seal.css. 질문 화면의 큰 도장만 아래 여백 */
 .fr-seal.seal-xl { margin-bottom: 18px; }
-.fr-read { margin-left: 8px; font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--sp); }
 .fr-seal-hint { margin-top: 14px; }
 .fr-pick-tx { flex: 1; min-width: 0; }
 .fr-pick-tx b { display: block; font-size: var(--fs-heading); font-weight: 800; letter-spacing: var(--ls-heading); }

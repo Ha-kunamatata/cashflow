@@ -90,6 +90,8 @@ body[data-theme] {
 body[data-theme] * { text-shadow: none !important; }
 /* 키보드로 옮겨 다닐 때 어디에 있는지 늘 보이게 (모든 화면 너비) */
 body[data-theme] :focus-visible { outline: 2px solid var(--c-accent-text); outline-offset: 2px; }
+/* 코드로 옮긴 초점(제목 같은 tabindex="-1")에는 테두리를 그리지 않는다: 누를 수 있는 것이 아니다 */
+body[data-theme] [tabindex="-1"]:focus-visible { outline: none; }
 body[data-theme] :focus:not(:focus-visible) { outline: none; }
 /* 입력칸은 테두리와 그림자로 초점을 보여 준다 (두 겹 테두리 없이) */
 body[data-theme] :is(.form-input, .form-select, .setting-input, .sheet-input):focus-visible { outline: none; }
@@ -1457,3 +1459,18 @@ body[data-theme] .empty-state > :is(button, .hl-btn, .empty-state-action) { marg
 /* ── 목록에 하나 더 넣는 버튼은 어디서나 점선 칸 (화면의 주된 할 일 하나만 꽉 찬 버튼) ── */
 body[data-theme] .btn-add-entry { min-height: 48px; }
 body[data-theme] .btn-add-entry .hl-i { width: 16px; height: 16px; stroke-width: 2.5; }
+
+/* ── 켤 때 화면 (booting 동안만) ──
+   안드로이드 앱은 먼저 바탕색 위 가운데 아이콘을 보여 준다(TWA 스플래시). 웹이 뜰 때도 같은 자리, 같은 크기의
+   아이콘에서 시작해 튀지 않게 이어지고, 준비되면 살짝 커지며 사라진다. */
+#boot-splash {
+  position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; align-content: center; gap: 0;
+  background: var(--c-bg, #F6F3EE); transition: opacity .28s ease, visibility .28s;
+}
+#boot-splash .bs-icon { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 14px 34px rgba(22,127,82,.22); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+#boot-splash .lg-slow { position: absolute; left: 24px; right: 24px; bottom: max(48px, env(safe-area-inset-bottom)); justify-content: center; text-align: center; }
+body:not(.booting) #boot-splash { opacity: 0; visibility: hidden; pointer-events: none; }
+body:not(.booting) #boot-splash .bs-icon { transform: scale(1.08); }
+@media (prefers-reduced-motion: reduce) {
+  #boot-splash, #boot-splash .bs-icon { transition: none; }
+}
