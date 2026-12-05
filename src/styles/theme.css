@@ -18,15 +18,15 @@ body[data-theme="warm"] {
   --c-bg: #F6F3EE; --c-surface: #FFFDF9; --c-surface2: #F1EDE6; --c-surface3: #E9E4DB;
   --c-line: #E9E4DB; --c-line2: #DCD5C9;
   --c-text: #1F2420; --c-text2: #4F574F; --c-text3: #62685F; --c-text4: #B3B7B0;
-  --c-accent: #2F5D50; --c-on-accent: #F6F3EE; --c-accent-soft: #E3EBE5; --c-accent-text: #2F5D50;
+  --c-accent: #167F52; --c-on-accent: #F6F3EE; --c-accent-soft: #E1F1E8; --c-accent-text: #14784D;
   --c-pos: #2F7A55; --c-neg: #A84A37; --c-warn: #94600F; --c-info: #3E6C9E;
-  --c-hero: #2F5D50; --c-hero-text: #F6F3EE; --c-hero-sub: rgba(246,243,238,.78); --c-hero-warn: #F0CD8A; --c-hero-pos: #E8C27A;
-  --c-hero-track: rgba(246,243,238,.18); --c-hero-bar: #E8C27A; --c-hero-line: rgba(246,243,238,.14);
+  --c-hero: #14784D; --c-hero-text: #F6F3EE; --c-hero-sub: rgba(246,243,238,.88); --c-hero-warn: #F0CD8A; --c-hero-pos: #E8C27A;
+  --c-hero-track: rgba(246,243,238,.22); --c-hero-bar: #E8C27A; --c-hero-line: rgba(246,243,238,.14);
   --c-nav: rgba(255,253,249,.94); --c-seg: #EBE6DD; --c-seg-on: #FFFDF9;
   --c-shadow: 0 1px 2px rgba(60,50,30,.04);
   --c-shadow-pop: 0 12px 32px rgba(60,50,30,.14);
-  --c-fab-shadow: 0 10px 24px rgba(47,93,80,.32);
-  --k0: #F7EBD9; --k0t: #B7791F; --k1: #E3EBE5; --k1t: #2F5D50; --k2: #EEE7F1; --k2t: #7A5C8E;
+  --c-fab-shadow: 0 10px 24px rgba(22,127,82,.30);
+  --k0: #F7EBD9; --k0t: #B7791F; --k1: #E1F1E8; --k1t: #14784D; --k2: #EEE7F1; --k2t: #7A5C8E;
   --k3: #F6E4E0; --k3t: #B5533F; --k4: #E2EAF2; --k4t: #3E6C9E; --k5: #EFEDE4; --k5t: #6E6A55;
 }
 body[data-theme="clean"] {
@@ -112,10 +112,9 @@ body[data-theme] #login-screen::before, body[data-theme] #login-screen::after { 
 }
 @keyframes lgIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .lg-mark {
-  width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center;
-  /* 앱 아이콘(public/icon.svg)과 같은 숲색 바탕에 ㅈㅅㅈ: 테마가 바뀌어도 브랜드 표시는 그대로 */
-  background: #2F5D50; color: #F6F3EE;
-  font-size: 30px; font-weight: 800; letter-spacing: -1px;
+  /* 앱 아이콘(public/icon.svg) 그대로: 테마가 바뀌어도 브랜드 표시는 같다 */
+  display: block; width: 72px; height: 72px; border-radius: 16px;
+  box-shadow: 0 8px 20px rgba(22,127,82,.22);
 }
 .lg-title { font-size: var(--fs-display-lg); font-weight: 800; letter-spacing: var(--ls-hero); margin-top: 24px; color: var(--c-text); }
 .lg-tag { font-size: var(--fs-title); line-height: 1.38; font-weight: 700; letter-spacing: var(--ls-title); color: var(--c-text); margin-top: 8px; word-break: keep-all; }
@@ -403,7 +402,7 @@ body[data-theme]:has(.sheet-overlay.show) .sync-badge.visible { transform: trans
 .mk-prev .seal { pointer-events: none; }
 .tp-swatch { width: 100%; height: 44px; border-radius: 10px; display: flex; align-items: flex-end; gap: 4px; padding: 7px; }
 .tp-swatch i { display: block; height: 8px; border-radius: 4px; flex: 1; }
-.tp-warm { background: #F6F3EE; border: 1px solid #E9E4DB; } .tp-warm i:nth-child(1) { background: #2F5D50; flex: 2; } .tp-warm i:nth-child(2) { background: #E8C27A; } .tp-warm i:nth-child(3) { background: #FFFDF9; }
+.tp-warm { background: #F6F3EE; border: 1px solid #E9E4DB; } .tp-warm i:nth-child(1) { background: #167F52; flex: 2; } .tp-warm i:nth-child(2) { background: #E8C27A; } .tp-warm i:nth-child(3) { background: #FFFDF9; }
 .tp-clean { background: #F2F4F6; border: 1px solid #E5E8EB; } .tp-clean i:nth-child(1) { background: #3182F6; flex: 2; } .tp-clean i:nth-child(2) { background: #FFFFFF; } .tp-clean i:nth-child(3) { background: #B0B8C1; }
 .tp-dark { background: #0B0C0F; border: 1px solid #22252B; } .tp-dark i:nth-child(1) { background: #C8F169; flex: 2; } .tp-dark i:nth-child(2) { background: #2A2D34; } .tp-dark i:nth-child(3) { background: #7C818B; }
 
@@ -1064,7 +1063,7 @@ body[data-theme] .budget-suggest-card .btn { flex: none; background: var(--c-acc
 .yr-top { position: absolute; top: 0; right: 0; left: 0; display: flex; justify-content: flex-end; padding: calc(8px + env(safe-area-inset-top)) 10px 0; z-index: 2; pointer-events: none; }
 .yr-icon { pointer-events: auto; width: 44px; height: 44px; border: 0; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, #000 18%, transparent); color: #F6F3EE; cursor: pointer; }
 .yr-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
-.yr-hero { background: #2F5D50; color: #F6F3EE; padding: calc(64px + env(safe-area-inset-top)) 24px 36px; border-radius: 0 0 28px 28px; }
+.yr-hero { background: #14784D; color: #F6F3EE; padding: calc(64px + env(safe-area-inset-top)) 24px 36px; border-radius: 0 0 28px 28px; }
 .yr-hero small { font-size: var(--fs-body-sm); font-weight: 700; opacity: .75; }
 .yr-hero h1 { font-size: var(--fs-display); line-height: 1.3; font-weight: 800; letter-spacing: var(--ls-display); margin: 8px 0 10px; }
 .yr-hero p { font-size: var(--fs-body-sm); opacity: .75; }
@@ -1299,7 +1298,7 @@ body.bal-hidden .hero-stat-val.amt::after { content: '●●●'; font-size: var
 .ms-x { width: 44px; height: 44px; border: 0; border-radius: 14px; display: grid; place-items: center; background: none; color: var(--c-text2); cursor: pointer; }
 .ms-body { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 12px; display: flex; flex-direction: column; gap: 14px; }
 .ms-frame { flex: 1; min-height: 0; display: grid; place-items: center; }
-.ms-frame img { display: block; max-width: 100%; max-height: calc(100dvh - 260px); aspect-ratio: 9 / 16; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.18); background: #2F5D50; }
+.ms-frame img { display: block; max-width: 100%; max-height: calc(100dvh - 260px); aspect-ratio: 9 / 16; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.18); background: #14784D; }
 .ms-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--c-surface2); cursor: pointer; }
 .ms-row b { display: block; font-size: var(--fs-body); font-weight: 700; color: var(--c-text); }
 .ms-row small { display: block; font-size: var(--fs-label); color: var(--c-text3); margin-top: 2px; }

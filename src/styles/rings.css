@@ -131,7 +131,7 @@ body[data-theme] #rings-sheet .sheet-close-btn { background: var(--c-surface2); 
 
 /* ── 공유 시트 ── */
 .rg-share-panel .ms-frame img.sq { aspect-ratio: 1; }
-.rg-share-panel .ms-frame img { background: #2F5D50; }
+.rg-share-panel .ms-frame img { background: #14784D; }
 .rg-format { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 13px; background: var(--c-seg, var(--bg3)); }
 .rg-format button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-size: var(--fs-body-sm); font-weight: 700; color: var(--text2); cursor: pointer; }
 .rg-format button[aria-checked="true"] { background: var(--c-seg-on, var(--bg2)); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }

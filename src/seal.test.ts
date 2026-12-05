@@ -70,8 +70,8 @@ describe('space colours (one truth in seal.css)', () => {
     });
   }
 
-  it('share image inks stay readable on the forest background (large text)', () => {
-    for (const sp of SEAL_ORDER) expect(contrast(SHARE_INK[sp], '#2F5D50')).toBeGreaterThanOrEqual(3);
+  it('share image inks stay readable on the brand green background (large text)', () => {
+    for (const sp of SEAL_ORDER) expect(contrast(SHARE_INK[sp], '#0F6B45')).toBeGreaterThanOrEqual(3);
   });
 
   it('no other stylesheet defines a space colour or the hanja font', () => {
